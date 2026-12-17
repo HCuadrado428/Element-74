@@ -31,7 +31,7 @@ import java.util.List;
 
 /** Crea un mundo plano, prepara escenas y guarda una captura de cada una. */
 public class ScreenshotBot implements ClientModInitializer {
-    private record Step(int wait, Runnable action) {}
+    private record Step(int delay, Runnable action) {}
 
     private final Minecraft mc = Minecraft.getInstance();
     private final List<Step> steps = new ArrayList<>();
@@ -61,7 +61,7 @@ public class ScreenshotBot implements ClientModInitializer {
             mc.stop();
             return;
         }
-        if (++waited < steps.get(index).wait()) return;
+        if (++waited < steps.get(index).delay()) return;
         waited = 0;
         steps.get(index++).action().run();
     }

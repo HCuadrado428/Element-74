@@ -125,8 +125,7 @@ public class StickyMineEntity extends OwnedProjectile {
         setDeltaMovement(getDeltaMovement().scale(0.99).add(0, -GRAVITY, 0));
     }
 
-    @Override
-    protected boolean canHitEntity(Entity target) {
+    private boolean canHitEntity(Entity target) {
         if (!(target instanceof LivingEntity) || !target.isAlive() || target.isSpectator()) return false;
         if (isOwnedBy(target.getUUID()) && tickCount < OWNER_GRACE) return false;
         if (target instanceof Player player && getOwner() instanceof Player owner && !owner.canHarmPlayer(player)) return false;

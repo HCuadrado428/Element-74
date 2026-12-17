@@ -18,7 +18,7 @@
   "message.element74.too_many_discs": "Demasiados discos en el aire",
   "tooltip.element74.saw_launcher.fire": "Clic derecho: dispara un disco",
   "tooltip.element74.saw_launcher.grind": "Mantener clic izquierdo: sierra",
-  "tooltip.element74.sticky_mine.throw": "Clic derecho: lanzar",
+  "tooltip.element74.sticky_mine.throw": "Clic derecho: colocar de cerca, lanzar de lejos",
   "tooltip.element74.sticky_mine.detonate": "Agachado + clic derecho: detonar todas",
   "death.attack.element74.saw": "%1$s acabó en rodajas",
   "death.attack.element74.saw.player": "%2$s hizo rodajas a %1$s",

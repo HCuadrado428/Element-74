@@ -28,6 +28,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -73,7 +74,23 @@ public class StickyMineEntity extends OwnedProjectile {
         setOwner(player);
         this.recoverable = recoverable;
         setPos(player.getX(), player.getEyeY() - 0.3, player.getZ());
-        setDeltaMovement(player.getLookAngle().scale(1.1));
+        setDeltaMovement(player.getLookAngle().scale(0.75).add(0, 0.25, 0));
+    }
+
+    /** La pega al bloque o criatura que el jugador tiene delante y a su alcance. Falso si no hay nada. */
+    public boolean placeWhereLooking(Player player) {
+        HitResult block = player.pick(player.blockInteractionRange(), 1, false);
+        Vec3 eye = player.getEyePosition();
+        Vec3 end = block.getLocation();
+        EntityHitResult entity = ProjectileUtil.getEntityHitResult(level(), player, eye, end, new AABB(eye, end).inflate(1),
+                e -> e != player && canHitEntity(e));
+        if (entity != null && entity.getEntity() instanceof LivingEntity target) {
+            attachTo(target);
+            return true;
+        }
+        if (block.getType() != HitResult.Type.BLOCK) return false;
+        attachTo((BlockHitResult) block);
+        return true;
     }
 
     public int age() {

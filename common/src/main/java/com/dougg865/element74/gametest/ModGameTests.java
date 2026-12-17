@@ -96,6 +96,8 @@ public class ModGameTests {
         add(tests, "nailed_enemy_hangs_on_wall", ModGameTests::hangs);
         add(tests, "mine_hops_before_exploding", ModGameTests::mineHops);
         add(tests, "hopping_mine_can_be_parried", ModGameTests::mineParry);
+        add(tests, "mine_is_placed_in_reach", ModGameTests::minePlaced);
+        add(tests, "mine_is_lobbed_out_of_reach", ModGameTests::mineLobbed);
         add(tests, "detonation_flings_discs", ModGameTests::detonationFlings);
         return tests;
     }
@@ -538,6 +540,41 @@ public class ModGameTests {
             helper.assertTrue(arrow.getOwner() == player, "No la devuelve");
             arrow.discard();
             finish(helper, player);
+        });
+    }
+
+    private static StickyMineEntity useMine(GameTestHelper helper, ServerPlayer player) {
+        ItemStack stack = new ItemStack(ModItems.STICKY_MINE, 4);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        stack.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        List<StickyMineEntity> mines = helper.getLevel().getEntitiesOfClass(StickyMineEntity.class, player.getBoundingBox().inflate(8), m -> m.isOwnedBy(player.getUUID()));
+        helper.assertTrue(mines.size() == 1, "Minas: " + mines.size());
+        return mines.get(0);
+    }
+
+    private static void minePlaced(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 2.5);
+        player.setXRot(45);
+        helper.runAfterDelay(2, () -> {
+            StickyMineEntity mine = useMine(helper, player);
+            helper.assertTrue(mine.isAttached() && mine.face() == Direction.UP, "No se coloca al momento");
+            finish(helper, player);
+        });
+    }
+
+    private static void mineLobbed(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 1.5);
+        helper.runAfterDelay(2, () -> {
+            StickyMineEntity mine = useMine(helper, player);
+            double start = mine.getY();
+            helper.assertFalse(mine.isAttached(), "Se pega sin tener nada delante");
+            double[] top = {start};
+            helper.onEachTick(() -> top[0] = Math.max(top[0], mine.getY()));
+            helper.runAfterDelay(25, () -> {
+                helper.assertTrue(top[0] - start > 0.4, "No hace arco, sube " + (top[0] - start));
+                helper.assertTrue(mine.isAttached(), "No llega a pegarse");
+                finish(helper, player);
+            });
         });
     }
 

@@ -34,8 +34,10 @@ public class StickyMineItem extends Item {
             MineManager.makeRoom(server);
             StickyMineEntity mine = new StickyMineEntity(ModEntities.STICKY_MINE, level);
             mine.throwFrom(player, !player.getAbilities().instabuild);
+            // Con algo a mano se pega ahí; si no, sale en arco.
+            boolean placed = mine.placeWhereLooking(player);
             level.addFreshEntity(mine);
-            level.playSound(null, player.blockPosition(), SoundEvents.SNOWBALL_THROW, SoundSource.PLAYERS, 0.6F, 0.7F);
+            if (!placed) level.playSound(null, player.blockPosition(), SoundEvents.SNOWBALL_THROW, SoundSource.PLAYERS, 0.6F, 0.7F);
         }
         stack.consume(1, player);
         player.getCooldowns().addCooldown(this, 8);

@@ -18,7 +18,7 @@
   "message.element74.too_many_discs": "Too many blades in the air",
   "tooltip.element74.saw_launcher.fire": "Right click: fire a blade",
   "tooltip.element74.saw_launcher.grind": "Hold left click: saw",
-  "tooltip.element74.sticky_mine.throw": "Right click: throw",
+  "tooltip.element74.sticky_mine.throw": "Right click: place up close, throw from afar",
   "tooltip.element74.sticky_mine.detonate": "Sneak + right click: detonate all",
   "death.attack.element74.saw": "%1$s was sliced",
   "death.attack.element74.saw.player": "%1$s was sliced by %2$s",

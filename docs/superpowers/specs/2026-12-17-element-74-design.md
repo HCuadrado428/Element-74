@@ -76,8 +76,8 @@ Lanzasierras, pistola, guantelete y mochila tienen durabilidad y se reparan con 
 
 ### Emisor de escudo
 - **Clic derecho en el suelo:** lo coloca y abre una bola de energía de 4 bloques de radio durante 10 s.
-- **Desde fuera** para proyectiles y explosiones. **Desde dentro** tus disparos salen, incluidos los discos.
-- Una explosión dentro no daña a quien esté fuera, ni al revés. Dentro no te protege: si detonas a tus pies, los daños son tuyos.
+- Para los proyectiles y explosiones que vienen de fuera. Desde dentro, tus disparos salen, incluidos los discos.
+- **Tus minas dentro de tu escudo:** la explosión no te daña a ti ni a los jugadores que estén dentro, y sale hacia fuera como tus disparos. Puedes detonar a tus pies.
 - Los jugadores entran y salen. A los mobs hostiles los empuja fuera al abrirse y no los deja entrar.
 - Aguanta 60 de daño; si se agota, se rompe antes de tiempo. La opacidad baja con el daño.
 - Al terminar, el emisor vuelve al inventario (o cae al suelo) y tarda 45 s en poder usarse. Uno activo por jugador.
@@ -104,7 +104,7 @@ Lanzasierras, pistola, guantelete y mochila tienen durabilidad y se reparan con 
 | Mina pegada a un mob + discos | Igual, pero la trituradora se mueve con él |
 | Guantelete + mina | Pegas la mina, lo lanzas contra su grupo y detonas |
 | Dron + mina | Reparto a distancia |
-| Escudo + mina | Contiene la explosión |
+| Escudo + mina | Detonas a tus pies: los de dentro, a salvo; los de fuera se la comen |
 | Clavos + lo que sea | El enemigo no puede escapar |
 
 Solo interactúan las cosas del mismo jugador, para que nadie te robe los discos con su mina.

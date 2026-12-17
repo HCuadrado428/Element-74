@@ -1,0 +1,39 @@
+package com.dougg865.element74.neoforge;
+
+import com.dougg865.element74.Config;
+import com.dougg865.element74.Element74;
+import com.dougg865.element74.item.SawLauncherItem;
+import com.dougg865.element74.network.DetonatePayload;
+import com.dougg865.element74.network.GrindPayload;
+import com.dougg865.element74.registry.ModBlocks;
+import com.dougg865.element74.registry.ModEntities;
+import com.dougg865.element74.registry.ModItems;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import net.neoforged.neoforge.registries.RegisterEvent;
+
+@Mod(Element74.MOD_ID)
+public class Element74NeoForge {
+    public Element74NeoForge(IEventBus bus) {
+        Config.load();
+        bus.addListener(Element74NeoForge::register);
+        bus.addListener(Element74NeoForge::registerPayloads);
+    }
+
+    private static void register(RegisterEvent event) {
+        event.register(Registries.BLOCK, helper -> ModBlocks.register((name, block) -> helper.register(Element74.id(name), block)));
+        event.register(Registries.ITEM, helper -> ModItems.register((name, item) -> helper.register(Element74.id(name), item)));
+        event.register(Registries.ENTITY_TYPE, helper -> ModEntities.register((name, type) -> helper.register(Element74.id(name), type)));
+        event.register(Registries.CREATIVE_MODE_TAB, helper -> helper.register(Element74.id("main"), ModItems.createTab()));
+    }
+
+    private static void registerPayloads(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar registrar = event.registrar("1");
+        registrar.playToServer(DetonatePayload.TYPE, DetonatePayload.CODEC, (payload, context) -> DetonatePayload.handle((ServerPlayer) context.player()));
+        registrar.playToServer(GrindPayload.TYPE, GrindPayload.CODEC, (payload, context) -> SawLauncherItem.grind((ServerPlayer) context.player()));
+    }
+}

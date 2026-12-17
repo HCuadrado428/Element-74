@@ -1,0 +1,20 @@
+package com.dougg865.element74.registry;
+
+import com.dougg865.element74.Element74;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+
+public final class ModDamage {
+    public static final ResourceKey<DamageType> SAW = ResourceKey.create(Registries.DAMAGE_TYPE, Element74.id("saw"));
+    public static final ResourceKey<DamageType> MINE = ResourceKey.create(Registries.DAMAGE_TYPE, Element74.id("mine"));
+
+    private ModDamage() {}
+
+    public static DamageSource source(Level level, ResourceKey<DamageType> type, Entity direct, Entity owner) {
+        return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type), direct, owner);
+    }
+}

@@ -1,0 +1,45 @@
+package com.dougg865.element74;
+
+import com.dougg865.element74.platform.Platform;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/** Ajustes del servidor, en config/element74.json. */
+public final class Config {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static Config instance = new Config();
+
+    public float discDamage = 6;
+    public float discOrbitDamage = 2;
+    public float discGrindDamage = 2;
+    /** Parte del daño que te hacen tus propios discos. 0 lo desactiva. */
+    public float discSelfDamageFactor = 0.5F;
+    public int discBounces = 5;
+    public int maxDiscsPerPlayer = 5;
+    public float mineDamage = 14;
+    public float mineRadius = 4;
+    public int maxMinesPerPlayer = 3;
+
+    public static Config get() {
+        return instance;
+    }
+
+    public static void load() {
+        Path file = Platform.INSTANCE.configDir().resolve("element74.json");
+        try {
+            if (Files.exists(file)) {
+                Config read = GSON.fromJson(Files.readString(file), Config.class);
+                if (read != null) instance = read;
+            }
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, GSON.toJson(instance));
+        } catch (IOException | JsonParseException e) {
+            Element74.LOG.error("No se pudo leer {}; se usan los valores por defecto", file, e);
+        }
+    }
+}

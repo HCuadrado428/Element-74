@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " n ",
+    "n#n",
+    " n "
+  ],
+  "key": {
+    "n": {
+      "item": "element74:wolfram_nugget"
+    },
+    "#": {
+      "item": "element74:wolfram_ingot"
+    }
+  },
+  "result": {
+    "id": "element74:wolfram_gear",
+    "count": 1
+  }
+}

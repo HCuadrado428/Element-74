@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "wolfram_ingot",
+  "ingredients": [
+    {
+      "item": "element74:wolfram_block"
+    }
+  ],
+  "result": {
+    "id": "element74:wolfram_ingot",
+    "count": 9
+  }
+}

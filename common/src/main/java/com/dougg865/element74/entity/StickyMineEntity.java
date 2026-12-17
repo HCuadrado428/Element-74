@@ -1,0 +1,242 @@
+package com.dougg865.element74.entity;
+
+import com.dougg865.element74.Config;
+import com.dougg865.element74.registry.ModDamage;
+import com.dougg865.element74.registry.ModEntities;
+import com.dougg865.element74.registry.ModItems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** Mina que se pega a bloques y criaturas y explota cuando lo dice su dueño. */
+public class StickyMineEntity extends OwnedProjectile {
+    private static final double GRAVITY = 0.05;
+    private static final int OWNER_GRACE = 5;
+    private static final int FLY_TICKS = 400;
+
+    private static final byte FLYING = 0, ON_BLOCK = 1, ON_ENTITY = 2;
+    private static final EntityDataAccessor<Byte> STATE = SynchedEntityData.defineId(StickyMineEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Byte> FACE = SynchedEntityData.defineId(StickyMineEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Integer> HOST = SynchedEntityData.defineId(StickyMineEntity.class, EntityDataSerializers.INT);
+
+    private BlockPos attachedTo;
+    private int age;
+
+    public StickyMineEntity(EntityType<? extends StickyMineEntity> type, Level level) {
+        super(type, level);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(STATE, FLYING);
+        builder.define(FACE, (byte) Direction.UP.get3DDataValue());
+        builder.define(HOST, -1);
+    }
+
+    @Override
+    protected Item asItem() {
+        return ModItems.STICKY_MINE;
+    }
+
+    public void throwFrom(Player player, boolean recoverable) {
+        setOwner(player);
+        this.recoverable = recoverable;
+        setPos(player.getX(), player.getEyeY() - 0.3, player.getZ());
+        setDeltaMovement(player.getLookAngle().scale(1.1));
+    }
+
+    public int age() {
+        return age;
+    }
+
+    public boolean isAttached() {
+        return entityData.get(STATE) != FLYING;
+    }
+
+    public Direction face() {
+        return Direction.from3DDataValue(entityData.get(FACE));
+    }
+
+    public Vec3 center() {
+        return position().add(0, getBbHeight() / 2, 0);
+    }
+
+    public LivingEntity host() {
+        return entityData.get(STATE) == ON_ENTITY && level().getEntity(entityData.get(HOST)) instanceof LivingEntity living && living.isAlive() ? living : null;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        age++;
+        if (level() instanceof ServerLevel server && tickCount % 20 == 0 && ownerLeft(server)) {
+            dropAsItem();
+            return;
+        }
+        switch (entityData.get(STATE)) {
+            case ON_BLOCK -> tickOnBlock();
+            case ON_ENTITY -> tickOnEntity();
+            default -> tickFlight();
+        }
+    }
+
+    private boolean ownerLeft(ServerLevel level) {
+        return ownerId() != null && level.getServer().getPlayerList().getPlayer(ownerId()) == null;
+    }
+
+    private void tickFlight() {
+        if (!level().isClientSide && tickCount > FLY_TICKS) {
+            dropAsItem();
+            return;
+        }
+        HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
+        if (!level().isClientSide && hit instanceof EntityHitResult entityHit && entityHit.getEntity() instanceof LivingEntity target) {
+            attachTo(target);
+            return;
+        }
+        if (!level().isClientSide && hit.getType() == HitResult.Type.BLOCK) {
+            attachTo((BlockHitResult) hit);
+            return;
+        }
+        setPos(position().add(getDeltaMovement()));
+        setDeltaMovement(getDeltaMovement().scale(0.99).add(0, -GRAVITY, 0));
+    }
+
+    @Override
+    protected boolean canHitEntity(Entity target) {
+        if (!(target instanceof LivingEntity) || !target.isAlive() || target.isSpectator()) return false;
+        if (isOwnedBy(target.getUUID()) && tickCount < OWNER_GRACE) return false;
+        if (target instanceof Player player && getOwner() instanceof Player owner && !owner.canHarmPlayer(player)) return false;
+        return true;
+    }
+
+    public void attachTo(BlockHitResult hit) {
+        Direction face = hit.getDirection();
+        attachedTo = hit.getBlockPos();
+        entityData.set(FACE, (byte) face.get3DDataValue());
+        // El centro queda a medio cuerpo de la superficie, sea cual sea la cara.
+        Vec3 center = hit.getLocation().add(Vec3.atLowerCornerOf(face.getNormal()).scale(getBbHeight() / 2));
+        setPos(center.x, center.y - getBbHeight() / 2, center.z);
+        settle(ON_BLOCK);
+    }
+
+    public void attachTo(LivingEntity host) {
+        entityData.set(HOST, host.getId());
+        entityData.set(FACE, (byte) Direction.UP.get3DDataValue());
+        settle(ON_ENTITY);
+        followHost(host);
+    }
+
+    private void settle(byte state) {
+        entityData.set(STATE, state);
+        setDeltaMovement(Vec3.ZERO);
+        hasImpulse = true;
+        playSound(SoundEvents.SLIME_BLOCK_PLACE, 0.8F, 1.2F);
+    }
+
+    private void fall() {
+        attachedTo = null;
+        entityData.set(STATE, FLYING);
+        entityData.set(HOST, -1);
+        tickCount = 0;
+        hasImpulse = true;
+    }
+
+    private void tickOnBlock() {
+        if (level().isClientSide) return;
+        if (attachedTo == null || level().getBlockState(attachedTo).getCollisionShape(level(), attachedTo).isEmpty()) fall();
+    }
+
+    private void tickOnEntity() {
+        LivingEntity host = host();
+        if (host != null) followHost(host);
+        else if (!level().isClientSide) fall();
+    }
+
+    private void followHost(LivingEntity host) {
+        setPos(host.getX(), host.getY() + host.getBbHeight(), host.getZ());
+    }
+
+    public void detonate() {
+        if (!(level() instanceof ServerLevel server) || isRemoved()) return;
+        Vec3 center = center();
+        for (SawDiscEntity disc : server.getEntities(ModEntities.SAW_DISC, d -> d.orbitedMine() == this)) disc.fling(center);
+
+        Entity owner = getOwner();
+        float radius = Config.get().mineRadius;
+        discard();
+        server.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 1, 0, 0, 0, 0);
+        server.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 2, 1.1F);
+        // Daño propio en vez de Level.explode: no rompe bloques ni destruye objetos del suelo.
+        for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(radius), LivingEntity::isAlive)) {
+            Vec3 offset = target.getBoundingBox().getCenter().subtract(center);
+            double power = 1 - Math.min(1, Math.sqrt(target.getBoundingBox().distanceToSqr(center)) / radius);
+            power *= Explosion.getSeenPercent(center, target);
+            if (power <= 0) continue;
+            target.hurt(ModDamage.source(server, ModDamage.MINE, this, owner), (float) (Config.get().mineDamage * power));
+            Vec3 push = offset.normalize().scale(power * 0.9).add(0, 0.25 * power, 0);
+            target.push(push.x, push.y, push.z);
+            target.hurtMarked = true;
+        }
+    }
+
+    @Override
+    public boolean isPickable() {
+        return isAttached() && !isRemoved();
+    }
+
+    @Override
+    public InteractionResult interact(Player player, InteractionHand hand) {
+        if (!player.getItemInHand(hand).isEmpty() || !isAttached()) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer) {
+            if (!isOwnedBy(player.getUUID())) return InteractionResult.PASS;
+            if (recoverable) player.getInventory().placeItemBackInInventory(new ItemStack(asItem()));
+            discard();
+        }
+        return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("MineAge", age);
+        if (attachedTo != null) {
+            tag.putLong("AttachedTo", attachedTo.asLong());
+            tag.putByte("Face", entityData.get(FACE));
+        }
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        age = tag.getInt("MineAge");
+        if (tag.contains("AttachedTo")) {
+            attachedTo = BlockPos.of(tag.getLong("AttachedTo"));
+            entityData.set(FACE, tag.getByte("Face"));
+            entityData.set(STATE, ON_BLOCK);
+        }
+    }
+}

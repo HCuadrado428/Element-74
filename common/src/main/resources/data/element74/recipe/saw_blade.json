@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " p ",
+    "pgp",
+    " p "
+  ],
+  "key": {
+    "p": {
+      "item": "element74:wolfram_plate"
+    },
+    "g": {
+      "item": "element74:wolfram_gear"
+    }
+  },
+  "result": {
+    "id": "element74:saw_blade",
+    "count": 2
+  }
+}

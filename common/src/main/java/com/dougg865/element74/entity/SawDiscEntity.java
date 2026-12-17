@@ -1,0 +1,269 @@
+package com.dougg865.element74.entity;
+
+import com.dougg865.element74.Config;
+import com.dougg865.element74.registry.ModDamage;
+import com.dougg865.element74.registry.ModItems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/** Disco de sierra: vuela recto, atraviesa, rebota, se clava y orbita las minas de su dueño. */
+public class SawDiscEntity extends OwnedProjectile {
+    public static final double SPEED = 1.4;
+    public static final double ATTRACT_RANGE = 6;
+    public static final double ORBIT_RADIUS = 2.5;
+    public static final int ORBIT_TICKS = 100;
+    private static final int FLY_TICKS = 200;
+    private static final int STUCK_TICKS = 6000;
+    private static final int HIT_COOLDOWN = 10;
+    private static final int OWNER_GRACE = 10;
+    private static final int FLING_BOUNCES = 2;
+    private static final double ORBIT_SPEED = 0.45;
+
+    private static final byte FLYING = 0, STUCK = 1, ORBITING = 2;
+    private static final EntityDataAccessor<Byte> MODE = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Integer> MINE = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.INT);
+
+    private int bouncesLeft = Config.get().discBounces;
+    private int modeTicks;
+    private BlockPos stuckIn;
+    private final Map<UUID, Integer> lastHit = new HashMap<>();
+
+    public SawDiscEntity(EntityType<? extends SawDiscEntity> type, Level level) {
+        super(type, level);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(MODE, FLYING);
+        builder.define(MINE, -1);
+    }
+
+    @Override
+    protected Item asItem() {
+        return ModItems.SAW_BLADE;
+    }
+
+    public void shootFrom(Player player, boolean recoverable) {
+        setOwner(player);
+        this.recoverable = recoverable;
+        setPos(player.getX(), player.getEyeY() - 0.3, player.getZ());
+        launch(player.getLookAngle());
+    }
+
+    public void launch(Vec3 direction) {
+        setDeltaMovement(direction.normalize().scale(SPEED));
+        hasImpulse = true;
+    }
+
+    public boolean isStuck() {
+        return entityData.get(MODE) == STUCK;
+    }
+
+    public boolean isOrbiting() {
+        return entityData.get(MODE) == ORBITING;
+    }
+
+    public int bouncesLeft() {
+        return bouncesLeft;
+    }
+
+    /** Mina que orbita, o null. */
+    public StickyMineEntity orbitedMine() {
+        return isOrbiting() && level().getEntity(entityData.get(MINE)) instanceof StickyMineEntity mine && mine.isAlive() ? mine : null;
+    }
+
+    private void setMode(byte mode) {
+        entityData.set(MODE, mode);
+        modeTicks = 0;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        modeTicks++;
+        switch (entityData.get(MODE)) {
+            case STUCK -> tickStuck();
+            case ORBITING -> tickOrbit();
+            default -> tickFlight();
+        }
+    }
+
+    private void tickFlight() {
+        if (!level().isClientSide) {
+            if (modeTicks > FLY_TICKS || getDeltaMovement().lengthSqr() < 1.0E-4) {
+                dropAsItem();
+                return;
+            }
+            StickyMineEntity mine = findMine();
+            if (mine != null) {
+                entityData.set(MINE, mine.getId());
+                setMode(ORBITING);
+                tickOrbit();
+                return;
+            }
+        }
+        Vec3 pos = position();
+        double remaining = getDeltaMovement().length();
+        // Varios tramos por tick: en una esquina rebota en las dos caras sin atravesarla.
+        for (int i = 0; i < 4 && remaining > 1.0E-3; i++) {
+            Vec3 to = pos.add(getDeltaMovement().normalize().scale(remaining));
+            BlockHitResult hit = level().clip(new ClipContext(pos, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            boolean blocked = hit.getType() != HitResult.Type.MISS;
+            Vec3 end = blocked ? hit.getLocation() : to;
+            if (!level().isClientSide) hitAlong(pos, end, Config.get().discDamage);
+            if (isRemoved()) return;
+            remaining -= pos.distanceTo(end);
+            pos = end;
+            if (!blocked) break;
+
+            pos = pos.add(Vec3.atLowerCornerOf(hit.getDirection().getNormal()).scale(0.05));
+            if (bouncesLeft <= 0) {
+                setPos(pos);
+                if (!level().isClientSide) stick(hit);
+                return;
+            }
+            bouncesLeft--;
+            setDeltaMovement(reflect(getDeltaMovement(), hit.getDirection()));
+            hasImpulse = true;
+            if (!level().isClientSide) playSound(SoundEvents.CHAIN_HIT, 1, 1.5F);
+        }
+        setPos(pos);
+    }
+
+    public static Vec3 reflect(Vec3 v, Direction face) {
+        return switch (face.getAxis()) {
+            case X -> new Vec3(-v.x, v.y, v.z);
+            case Y -> new Vec3(v.x, -v.y, v.z);
+            case Z -> new Vec3(v.x, v.y, -v.z);
+        };
+    }
+
+    private void stick(BlockHitResult hit) {
+        stuckIn = hit.getBlockPos();
+        setDeltaMovement(Vec3.ZERO);
+        setMode(STUCK);
+        playSound(SoundEvents.ANVIL_LAND, 0.3F, 2);
+    }
+
+    private void tickStuck() {
+        if (level().isClientSide) return;
+        boolean gone = stuckIn == null || level().getBlockState(stuckIn).getCollisionShape(level(), stuckIn).isEmpty();
+        if (gone) dropAsItem();
+        else if (modeTicks > STUCK_TICKS) discard();
+    }
+
+    private StickyMineEntity findMine() {
+        StickyMineEntity best = null;
+        for (StickyMineEntity mine : level().getEntitiesOfClass(StickyMineEntity.class, getBoundingBox().inflate(ATTRACT_RANGE),
+                m -> m.isAttached() && ownerId() != null && m.isOwnedBy(ownerId()) && m.distanceToSqr(this) <= ATTRACT_RANGE * ATTRACT_RANGE)) {
+            if (best == null || mine.distanceToSqr(this) < best.distanceToSqr(this)) best = mine;
+        }
+        return best;
+    }
+
+    private void tickOrbit() {
+        StickyMineEntity mine = orbitedMine();
+        if (mine == null || modeTicks > ORBIT_TICKS) {
+            dropAsItem();
+            return;
+        }
+        // Gira en el plano de la cara donde está pegada la mina, para no meterse en la pared.
+        Vec3 normal = Vec3.atLowerCornerOf(mine.face().getNormal());
+        Vec3 u = mine.face().getAxis() == Direction.Axis.Y ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
+        Vec3 w = normal.cross(u);
+        double angle = level().getGameTime() * ORBIT_SPEED + getId() * 2.4;
+        Vec3 target = mine.center().add(normal.scale(0.35))
+                .add(u.scale(Math.cos(angle) * ORBIT_RADIUS)).add(w.scale(Math.sin(angle) * ORBIT_RADIUS));
+        Vec3 from = position();
+        Vec3 next = from.lerp(target, Math.min(1, 0.25 + modeTicks * 0.05));
+        setDeltaMovement(next.subtract(from));
+        setPos(next);
+        if (!level().isClientSide) hitAlong(from, next, Config.get().discOrbitDamage);
+    }
+
+    /** La mina explota: el disco sale hacia fuera con dos rebotes. */
+    public void fling(Vec3 center) {
+        Vec3 out = position().subtract(center);
+        entityData.set(MINE, -1);
+        setMode(FLYING);
+        bouncesLeft = FLING_BOUNCES;
+        launch(out.lengthSqr() < 1.0E-4 ? new Vec3(0, 1, 0) : out);
+    }
+
+    private void hitAlong(Vec3 from, Vec3 to, float damage) {
+        Entity owner = getOwner();
+        AABB area = new AABB(from, to).inflate(1);
+        for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, area, e -> e.isAlive() && !e.isSpectator())) {
+            boolean self = isOwnedBy(target.getUUID());
+            if (self && tickCount < OWNER_GRACE) continue;
+            AABB box = target.getBoundingBox().inflate(0.35, 0.1, 0.35);
+            if (!box.contains(from) && box.clip(from, to).isEmpty()) continue;
+            Integer last = lastHit.get(target.getUUID());
+            if (last != null && tickCount - last < HIT_COOLDOWN) continue;
+            float amount = self ? damage * Config.get().discSelfDamageFactor : damage;
+            if (amount <= 0) continue;
+            lastHit.put(target.getUUID(), tickCount);
+            if (target.hurt(ModDamage.source(level(), ModDamage.SAW, this, owner), amount)) {
+                playSound(SoundEvents.GRINDSTONE_USE, 0.5F, 2);
+            }
+        }
+    }
+
+    @Override
+    public void playerTouch(Player player) {
+        if (level().isClientSide || !isStuck() || isRemoved()) return;
+        if (!recoverable) {
+            if (player.getAbilities().instabuild) discard();
+            return;
+        }
+        if (player.getInventory().add(new ItemStack(asItem()))) {
+            player.take(this, 1);
+            discard();
+        }
+    }
+
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+        // En órbita el cliente calcula la posición; las correcciones darían tirones.
+        if (!isOrbiting()) super.lerpTo(x, y, z, yRot, xRot, steps);
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("Stuck", isStuck());
+        tag.putInt("Bounces", bouncesLeft);
+        tag.putInt("ModeTicks", modeTicks);
+        if (stuckIn != null) tag.putLong("StuckIn", stuckIn.asLong());
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        setMode(tag.getBoolean("Stuck") ? STUCK : FLYING);
+        bouncesLeft = tag.getInt("Bounces");
+        modeTicks = tag.getInt("ModeTicks");
+        stuckIn = tag.contains("StuckIn") ? BlockPos.of(tag.getLong("StuckIn")) : null;
+    }
+}

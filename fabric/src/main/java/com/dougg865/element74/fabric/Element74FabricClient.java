@@ -1,0 +1,24 @@
+package com.dougg865.element74.fabric;
+
+import com.dougg865.element74.client.ClientHooks;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+
+public class Element74FabricClient implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        ClientHooks.registerRenderers(new ClientHooks.RendererRegistrar() {
+            @Override
+            public <T extends Entity> void register(EntityType<? extends T> type, EntityRendererProvider<T> provider) {
+                EntityRendererRegistry.register(type, provider);
+            }
+        });
+        KeyBindingHelper.registerKeyBinding(ClientHooks.DETONATE);
+        ClientTickEvents.END_CLIENT_TICK.register(ClientHooks::tick);
+    }
+}

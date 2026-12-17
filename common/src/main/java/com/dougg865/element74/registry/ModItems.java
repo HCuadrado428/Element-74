@@ -1,0 +1,47 @@
+package com.dougg865.element74.registry;
+
+import com.dougg865.element74.item.SawLauncherItem;
+import com.dougg865.element74.item.StickyMineItem;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+public final class ModItems {
+    private static final Map<String, Item> ALL = new LinkedHashMap<>();
+
+    public static final Item SAW_LAUNCHER = add("saw_launcher", new SawLauncherItem(new Item.Properties().durability(500)));
+    public static final Item SAW_BLADE = add("saw_blade", new Item(new Item.Properties()));
+    public static final Item STICKY_MINE = add("sticky_mine", new StickyMineItem(new Item.Properties().stacksTo(16)));
+    public static final Item RAW_WOLFRAM = add("raw_wolfram", new Item(new Item.Properties()));
+    public static final Item WOLFRAM_INGOT = add("wolfram_ingot", new Item(new Item.Properties()));
+    public static final Item WOLFRAM_NUGGET = add("wolfram_nugget", new Item(new Item.Properties()));
+    public static final Item WOLFRAM_PLATE = add("wolfram_plate", new Item(new Item.Properties()));
+    public static final Item WOLFRAM_GEAR = add("wolfram_gear", new Item(new Item.Properties()));
+    public static final Item ENERGY_CORE = add("energy_core", new Item(new Item.Properties()));
+    public static final Item DEEPSLATE_WOLFRAM_ORE = add("deepslate_wolfram_ore", new BlockItem(ModBlocks.DEEPSLATE_WOLFRAM_ORE, new Item.Properties()));
+    public static final Item WOLFRAM_BLOCK = add("wolfram_block", new BlockItem(ModBlocks.WOLFRAM_BLOCK, new Item.Properties()));
+
+    private ModItems() {}
+
+    private static Item add(String name, Item item) {
+        ALL.put(name, item);
+        return item;
+    }
+
+    public static void register(Registrar<Item> r) {
+        ALL.forEach(r::register);
+    }
+
+    public static CreativeModeTab createTab() {
+        return CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
+                .title(Component.translatable("itemGroup.element74"))
+                .icon(() -> new ItemStack(SAW_LAUNCHER))
+                .displayItems((params, out) -> ALL.values().forEach(out::accept))
+                .build();
+    }
+}

@@ -1,0 +1,39 @@
+package com.dougg865.element74.fabric;
+
+import com.dougg865.element74.Config;
+import com.dougg865.element74.Element74;
+import com.dougg865.element74.item.SawLauncherItem;
+import com.dougg865.element74.network.DetonatePayload;
+import com.dougg865.element74.network.GrindPayload;
+import com.dougg865.element74.registry.ModBlocks;
+import com.dougg865.element74.registry.ModEntities;
+import com.dougg865.element74.registry.ModItems;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
+import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.levelgen.GenerationStep;
+
+public class Element74Fabric implements ModInitializer {
+    @Override
+    public void onInitialize() {
+        Config.load();
+        ModBlocks.register((name, block) -> Registry.register(BuiltInRegistries.BLOCK, Element74.id(name), block));
+        ModItems.register((name, item) -> Registry.register(BuiltInRegistries.ITEM, Element74.id(name), item));
+        ModEntities.register((name, type) -> Registry.register(BuiltInRegistries.ENTITY_TYPE, Element74.id(name), type));
+        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, Element74.id("main"), ModItems.createTab());
+
+        BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Decoration.UNDERGROUND_ORES,
+                ResourceKey.create(Registries.PLACED_FEATURE, Element74.id("wolfram_ore")));
+
+        PayloadTypeRegistry.playC2S().register(DetonatePayload.TYPE, DetonatePayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(GrindPayload.TYPE, GrindPayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(DetonatePayload.TYPE, (payload, context) -> DetonatePayload.handle(context.player()));
+        ServerPlayNetworking.registerGlobalReceiver(GrindPayload.TYPE, (payload, context) -> SawLauncherItem.grind(context.player()));
+    }
+}

@@ -554,27 +554,28 @@ public class ModGameTests {
 
     private static void minePlaced(GameTestHelper helper) {
         ServerPlayer player = boxer(helper, 2.5);
-        player.setXRot(45);
         helper.runAfterDelay(2, () -> {
+            float before = player.getXRot();
+            player.setXRot(45);
             StickyMineEntity mine = useMine(helper, player);
-            helper.assertTrue(mine.isAttached() && mine.face() == Direction.UP, "No se coloca al momento");
+            helper.assertTrue(mine.isAttached() && mine.face() == Direction.UP, "No se coloca al momento: pegada " + mine.isAttached() + ", cara " + mine.face()
+                    + ", portador " + mine.host() + ", jugador en " + helper.relativeVec(player.position()) + ", inclinación previa " + before
+                    + ", apunta a " + player.pick(player.blockInteractionRange(), 1, false).getType());
             finish(helper, player);
         });
     }
 
     private static void mineLobbed(GameTestHelper helper) {
         ServerPlayer player = boxer(helper, 1.5);
-        helper.runAfterDelay(2, () -> {
-            StickyMineEntity mine = useMine(helper, player);
-            double start = mine.getY();
-            helper.assertFalse(mine.isAttached(), "Se pega sin tener nada delante");
-            double[] top = {start};
-            helper.onEachTick(() -> top[0] = Math.max(top[0], mine.getY()));
-            helper.runAfterDelay(25, () -> {
-                helper.assertTrue(top[0] - start > 0.4, "No hace arco, sube " + (top[0] - start));
-                helper.assertTrue(mine.isAttached(), "No llega a pegarse");
-                finish(helper, player);
-            });
+        StickyMineEntity mine = useMine(helper, player);
+        double start = mine.getY();
+        double[] top = {start};
+        helper.assertFalse(mine.isAttached(), "Se pega sin tener nada delante");
+        helper.onEachTick(() -> top[0] = Math.max(top[0], mine.getY()));
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(top[0] - start > 0.4, "No hace arco, sube " + (top[0] - start));
+            helper.assertTrue(mine.isAttached(), "No llega a pegarse");
+            finish(helper, player);
         });
     }
 

@@ -127,7 +127,8 @@ public class SawDiscEntity extends OwnedProjectile {
         double remaining = getDeltaMovement().length();
         // Varios tramos por tick: en una esquina rebota en las dos caras sin atravesarla.
         for (int i = 0; i < 4 && remaining > 1.0E-3; i++) {
-            Vec3 to = pos.add(getDeltaMovement().normalize().scale(remaining));
+            Vec3 direction = getDeltaMovement().normalize();
+            Vec3 to = pos.add(direction.scale(remaining));
             BlockHitResult hit = level().clip(new ClipContext(pos, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
             boolean blocked = hit.getType() != HitResult.Type.MISS;
             Vec3 end = blocked ? hit.getLocation() : to;
@@ -137,7 +138,8 @@ public class SawDiscEntity extends OwnedProjectile {
             pos = end;
             if (!blocked) break;
 
-            pos = pos.add(Vec3.atLowerCornerOf(hit.getDirection().getNormal()).scale(0.05));
+            // Un paso atrás además de separarse de la cara: en una arista exacta el siguiente tramo empezaría dentro del bloque vecino.
+            pos = pos.subtract(direction.scale(0.02)).add(Vec3.atLowerCornerOf(hit.getDirection().getNormal()).scale(0.05));
             if (bouncesLeft <= 0) {
                 setPos(pos);
                 if (!level().isClientSide) stick(hit);

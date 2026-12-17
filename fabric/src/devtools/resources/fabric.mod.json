@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "id": "element74-devtools",
+  "version": "1",
+  "environment": "client",
+  "entrypoints": { "client": ["com.dougg865.element74.devtools.ScreenshotBot"] }
+}

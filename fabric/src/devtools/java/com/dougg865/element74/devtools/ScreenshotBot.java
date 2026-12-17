@@ -1,0 +1,159 @@
+package com.dougg865.element74.devtools;
+
+import com.dougg865.element74.entity.SawDiscEntity;
+import com.dougg865.element74.entity.StickyMineEntity;
+import com.dougg865.element74.registry.ModEntities;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Crea un mundo plano, prepara escenas y guarda una captura de cada una. */
+public class ScreenshotBot implements ClientModInitializer {
+    private record Step(int wait, Runnable action) {}
+
+    private final Minecraft mc = Minecraft.getInstance();
+    private final List<Step> steps = new ArrayList<>();
+    private boolean creating;
+    private int index, waited;
+
+    @Override
+    public void onInitializeClient() {
+        script();
+        ClientTickEvents.END_CLIENT_TICK.register(client -> tick());
+    }
+
+    private void tick() {
+        if (mc.level == null || mc.player == null) {
+            if (!creating && mc.getOverlay() == null && mc.screen != null && ++waited > 40) {
+                creating = true;
+                waited = 0;
+                mc.createWorldOpenFlows().createFreshLevel("capturas",
+                        new LevelSettings("capturas", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
+                        new WorldOptions(74, false, false),
+                        access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                        new TitleScreen());
+            }
+            return;
+        }
+        if (index >= steps.size()) {
+            mc.stop();
+            return;
+        }
+        if (++waited < steps.get(index).wait()) return;
+        waited = 0;
+        steps.get(index++).action().run();
+    }
+
+    private void script() {
+        step(80, () -> {
+            command("time set 4000");
+            command("gamerule doDaylightCycle false");
+            command("gamerule doMobSpawning false");
+            command("fill -12 -61 -12 12 -61 12 minecraft:smooth_stone");
+            command("fill -6 -60 7 6 -55 7 minecraft:stone_bricks");
+            command("tp @p 0.5 -60 0.5 0 10");
+            command("item replace entity @p weapon.mainhand with element74:saw_launcher");
+        });
+        shot(40, "01_primera_persona");
+        step(2, () -> camera(CameraType.THIRD_PERSON_FRONT));
+        shot(20, "02_tercera_delante");
+        step(2, () -> camera(CameraType.THIRD_PERSON_BACK));
+        step(2, () -> command("tp @p 0.5 -60 0.5 60 15"));
+        shot(20, "03_tercera_lado");
+        step(2, () -> {
+            camera(CameraType.FIRST_PERSON);
+            command("tp @p 0.5 -60 0.5 0 10");
+            command("item replace entity @p weapon.mainhand with element74:sticky_mine");
+        });
+        shot(20, "04_mina_en_mano");
+        step(2, () -> {
+            command("item replace entity @p weapon.mainhand with minecraft:air");
+            command("tp @p 0.5 -59 0.5 0 25");
+            server((level, player) -> {
+                orbit(level, player, new Vec3(-2.5, -60, 4.5), Direction.UP, new BlockPos(-3, -61, 4));
+                orbit(level, player, new Vec3(3.5, -57.5, 7), Direction.NORTH, new BlockPos(3, -58, 7));
+            });
+        });
+        shot(30, "05_orbita");
+        step(90, () -> {
+            command("kill @e[type=!player]");
+            String[] items = {"saw_launcher", "saw_blade", "sticky_mine", "raw_wolfram", "wolfram_ingot", "wolfram_nugget",
+                    "wolfram_plate", "wolfram_gear", "energy_core"};
+            for (int i = 0; i < items.length; i++) command("item replace entity @p hotbar." + i + " with element74:" + items[i]);
+            command("item replace entity @p inventory.0 with element74:deepslate_wolfram_ore");
+            command("item replace entity @p inventory.1 with element74:wolfram_block");
+            command("setblock -2 -60 5 element74:deepslate_wolfram_ore");
+            command("setblock 2 -60 5 element74:wolfram_block");
+            command("gamemode survival @p");
+        });
+        step(20, () -> mc.setScreen(new InventoryScreen(mc.player)));
+        shot(10, "06_inventario");
+        step(2, () -> mc.setScreen(null));
+        step(10, () -> {});
+    }
+
+    private static void orbit(ServerLevel level, ServerPlayer player, Vec3 at, Direction face, BlockPos block) {
+        StickyMineEntity mine = new StickyMineEntity(ModEntities.STICKY_MINE, level);
+        mine.setOwner(player);
+        mine.attachTo(new BlockHitResult(at, face, block, false));
+        level.addFreshEntity(mine);
+        for (int i = 0; i < 3; i++) {
+            SawDiscEntity disc = new SawDiscEntity(ModEntities.SAW_DISC, level);
+            disc.setOwner(player);
+            disc.setPos(mine.center().add(Vec3.atLowerCornerOf(face.getNormal())).add(i * 0.5 - 0.5, 0, 0));
+            disc.launch(new Vec3(1, 0, 0));
+            level.addFreshEntity(disc);
+        }
+    }
+
+    private interface ServerAction {
+        void run(ServerLevel level, ServerPlayer player);
+    }
+
+    private void server(ServerAction action) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        server.execute(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayers().get(0);
+            action.run(player.serverLevel(), player);
+        });
+    }
+
+    private void command(String command) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), command));
+    }
+
+    private void camera(CameraType type) {
+        mc.options.setCameraType(type);
+    }
+
+    private void step(int wait, Runnable action) {
+        steps.add(new Step(wait, action));
+    }
+
+    private void shot(int wait, String name) {
+        step(wait, () -> Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), message -> {}));
+    }
+}

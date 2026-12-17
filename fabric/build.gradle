@@ -2,6 +2,14 @@ plugins {
     id 'multiloader-loader'
     id 'fabric-loom'
 }
+// Solo para desarrollo: hace capturas del juego real. No entra en el jar.
+sourceSets {
+    devtools {
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
     mappings loom.layered {
@@ -13,6 +21,10 @@ dependencies {
 }
 
 loom {
+    mods {
+        "${mod_id}" { sourceSet sourceSets.main }
+        "${mod_id}-devtools" { sourceSet sourceSets.devtools }
+    }
     def aw = project(':common').file("src/main/resources/${mod_id}.accesswidener")
     if (aw.exists()) {
         accessWidenerPath.set(aw)
@@ -32,6 +44,13 @@ loom {
             setConfigName('Fabric Server')
             ideConfigGenerated(true)
             runDir('runs/server')
+        }
+        screenshots {
+            client()
+            setConfigName('Capturas')
+            source sourceSets.devtools
+            programArgs '--width', '1280', '--height', '720'
+            runDir('runs/screenshots')
         }
         gametest {
             server()

@@ -79,8 +79,8 @@ public class StickyMineEntity extends OwnedProjectile {
 
     /** La pega al bloque o criatura que el jugador tiene delante y a su alcance. Falso si no hay nada. */
     public boolean placeWhereLooking(Player player) {
-        HitResult block = player.pick(player.blockInteractionRange(), 1, false);
         Vec3 eye = player.getEyePosition();
+        BlockHitResult block = clip(eye, eye.add(player.getLookAngle().scale(player.blockInteractionRange())));
         Vec3 end = block.getLocation();
         EntityHitResult entity = ProjectileUtil.getEntityHitResult(level(), player, eye, end, new AABB(eye, end).inflate(1),
                 e -> e != player && canHitEntity(e));
@@ -89,7 +89,7 @@ public class StickyMineEntity extends OwnedProjectile {
             return true;
         }
         if (block.getType() != HitResult.Type.BLOCK) return false;
-        attachTo((BlockHitResult) block);
+        attachTo(block);
         return true;
     }
 

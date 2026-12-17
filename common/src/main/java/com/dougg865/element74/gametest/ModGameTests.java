@@ -555,12 +555,9 @@ public class ModGameTests {
     private static void minePlaced(GameTestHelper helper) {
         ServerPlayer player = boxer(helper, 2.5);
         helper.runAfterDelay(2, () -> {
-            float before = player.getXRot();
             player.setXRot(45);
             StickyMineEntity mine = useMine(helper, player);
-            helper.assertTrue(mine.isAttached() && mine.face() == Direction.UP, "No se coloca al momento: pegada " + mine.isAttached() + ", cara " + mine.face()
-                    + ", portador " + mine.host() + ", jugador en " + helper.relativeVec(player.position()) + ", inclinación previa " + before
-                    + ", apunta a " + player.pick(player.blockInteractionRange(), 1, false).getType());
+            helper.assertTrue(mine.isAttached() && mine.face() == Direction.UP, "No se coloca al momento");
             finish(helper, player);
         });
     }

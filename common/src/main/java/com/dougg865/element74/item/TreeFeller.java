@@ -14,10 +14,12 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -54,8 +56,10 @@ public final class TreeFeller {
     /** Un pulso de sierra. Devuelve verdadero si hay un tronco delante. */
     static boolean saw(ServerPlayer player) {
         if (JOBS.containsKey(player)) return true;
-        if (!(player.pick(REACH, 1, false) instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return false;
         ServerLevel level = player.serverLevel();
+        Vec3 eye = player.getEyePosition();
+        BlockHitResult hit = level.clip(new ClipContext(eye, eye.add(player.getLookAngle().scale(REACH)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+        if (hit.getType() != HitResult.Type.BLOCK) return false;
         BlockPos pos = hit.getBlockPos();
         BlockState state = level.getBlockState(pos);
         if (!state.is(BlockTags.LOGS) || !player.mayBuild() || !player.mayInteract(level, pos)) return false;

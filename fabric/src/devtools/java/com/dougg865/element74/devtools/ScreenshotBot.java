@@ -1,5 +1,10 @@
 package com.dougg865.element74.devtools;
 
+import com.dougg865.element74.Element74;
+import net.fabricmc.fabric.api.client.itemgroup.v1.FabricCreativeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.CreativeModeTab;
 import com.dougg865.element74.client.ClientHooks;
 import com.dougg865.element74.entity.MineManager;
 import com.dougg865.element74.entity.NailEntity;
@@ -184,6 +189,18 @@ public class ScreenshotBot implements ClientModInitializer {
         });
         step(20, () -> mc.setScreen(new InventoryScreen(mc.player)));
         shot(10, "06_inventario");
+        step(2, () -> {
+            mc.setScreen(null);
+            command("gamemode creative @p");
+        });
+        step(10, () -> mc.setScreen(new CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), false)));
+        step(5, () -> {
+            CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(Element74.id("main"));
+            FabricCreativeInventoryScreen screen = (FabricCreativeInventoryScreen) mc.screen;
+            screen.switchToPage(screen.getPage(tab));
+            screen.setSelectedItemGroup(tab);
+        });
+        shot(5, "16_pestana_creativo");
         step(2, () -> mc.setScreen(null));
         step(10, () -> {});
     }

@@ -104,7 +104,7 @@ public class ScreenshotBot implements ClientModInitializer {
             command("item replace entity @p weapon.mainhand with minecraft:air");
             command("tp @p 0.5 -58 -3.5 0 20");
             server((level, player) -> {
-                orbit(level, player, new Vec3(-2.5, -60, 4.5), Direction.UP, new BlockPos(-3, -61, 4));
+                orbit(level, player, new Vec3(-2.5, -60, 5.8), Direction.UP, new BlockPos(-3, -61, 5));
                 orbit(level, player, new Vec3(3.5, -57.5, 7), Direction.NORTH, new BlockPos(3, -58, 7));
             });
         });

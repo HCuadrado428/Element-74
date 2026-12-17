@@ -13,7 +13,7 @@ Sin dimensiones, mobs ni estructuras nuevas: solo objetos, cada uno con su propi
 | Mochila propulsora | Impulsos en el aire y planeo |
 | Dron | Recoge objetos y transporta minas |
 
-**Estado:** en diseño, todavía no hay versión jugable.
+**Estado:** en desarrollo. Ya se pueden usar el wolframio, el lanzasierras y la mina adhesiva.
 
 **Versiones previstas:** Fabric y NeoForge, empezando por la 1.21.1. Después, 1.21.11 y 1.20.1 (Fabric y Forge).
 

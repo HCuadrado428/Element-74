@@ -5,6 +5,7 @@ import com.dougg865.element74.registry.ModDamage;
 import com.dougg865.element74.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -39,6 +40,8 @@ public class SawDiscEntity extends OwnedProjectile {
     private static final int OWNER_GRACE = 10;
     private static final int FLING_BOUNCES = 2;
     private static final double ORBIT_SPEED = 0.45;
+    /** Distancia del centro del disco a la pared cuando la roza. */
+    private static final double SCRAPE_MARGIN = 0.45;
 
     private static final byte FLYING = 0, STUCK = 1, ORBITING = 2;
     private static final EntityDataAccessor<Byte> MODE = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.BYTE);
@@ -129,7 +132,7 @@ public class SawDiscEntity extends OwnedProjectile {
         for (int i = 0; i < 4 && remaining > 1.0E-3; i++) {
             Vec3 direction = getDeltaMovement().normalize();
             Vec3 to = pos.add(direction.scale(remaining));
-            BlockHitResult hit = level().clip(new ClipContext(pos, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            BlockHitResult hit = clip(pos, to);
             boolean blocked = hit.getType() != HitResult.Type.MISS;
             Vec3 end = blocked ? hit.getLocation() : to;
             if (!level().isClientSide) hitAlong(pos, end, Config.get().discDamage);
@@ -178,7 +181,8 @@ public class SawDiscEntity extends OwnedProjectile {
     private StickyMineEntity findMine() {
         StickyMineEntity best = null;
         for (StickyMineEntity mine : level().getEntitiesOfClass(StickyMineEntity.class, getBoundingBox().inflate(ATTRACT_RANGE),
-                m -> m.isAttached() && ownerId() != null && m.isOwnedBy(ownerId()) && m.distanceToSqr(this) <= ATTRACT_RANGE * ATTRACT_RANGE)) {
+                m -> m.isAttached() && ownerId() != null && m.isOwnedBy(ownerId()) && m.distanceToSqr(this) <= ATTRACT_RANGE * ATTRACT_RANGE
+                        && isClear(position(), orbitCenter(m)))) {
             if (best == null || mine.distanceToSqr(this) < best.distanceToSqr(this)) best = mine;
         }
         return best;
@@ -195,13 +199,49 @@ public class SawDiscEntity extends OwnedProjectile {
         Vec3 u = mine.face().getAxis() == Direction.Axis.Y ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
         Vec3 w = normal.cross(u);
         double angle = level().getGameTime() * ORBIT_SPEED + getId() * 2.4;
-        Vec3 target = mine.center().add(normal.scale(0.35))
-                .add(u.scale(Math.cos(angle) * ORBIT_RADIUS)).add(w.scale(Math.sin(angle) * ORBIT_RADIUS));
+        Vec3 spoke = u.scale(Math.cos(angle)).add(w.scale(Math.sin(angle)));
+        Vec3 center = orbitCenter(mine);
+        Vec3 target = center.add(spoke.scale(ORBIT_RADIUS));
+        // Si hay un bloque en medio, la órbita se aplasta y el disco recorre la pared.
+        BlockHitResult wall = clip(center, center.add(spoke.scale(ORBIT_RADIUS + SCRAPE_MARGIN)));
+        boolean scraping = wall.getType() != HitResult.Type.MISS;
+        if (scraping) target = center.add(spoke.scale(Math.max(0, center.distanceTo(wall.getLocation()) - SCRAPE_MARGIN)));
+
         Vec3 from = position();
         Vec3 next = from.lerp(target, Math.min(1, 0.25 + modeTicks * 0.05));
+        boolean clear = isClear(from, next);
+        // Al rodear una columna el atajo en línea recta la cruzaría: salta al punto siguiente, que sí está libre.
+        if (!clear) next = target;
         setDeltaMovement(next.subtract(from));
         setPos(next);
-        if (!level().isClientSide) hitAlong(from, next, Config.get().discOrbitDamage);
+
+        if (scraping) scrape(wall);
+        if (!level().isClientSide) hitAlong(clear ? from : next, next, Config.get().discOrbitDamage);
+    }
+
+    private void scrape(BlockHitResult wall) {
+        if (level().isClientSide) {
+            Vec3 at = wall.getLocation();
+            Vec3 away = Vec3.atLowerCornerOf(wall.getDirection().getNormal()).scale(0.15);
+            for (int i = 0; i < 3; i++) {
+                level().addParticle(ParticleTypes.ELECTRIC_SPARK, at.x + away.x, at.y + away.y + getBbHeight() / 2, at.z + away.z,
+                        away.x * 4 + random.nextGaussian() * 0.6, random.nextDouble() * 0.8, away.z * 4 + random.nextGaussian() * 0.6);
+            }
+        } else if (modeTicks % 6 == 0) {
+            playSound(SoundEvents.GRINDSTONE_USE, 0.25F, 1.8F);
+        }
+    }
+
+    private static Vec3 orbitCenter(StickyMineEntity mine) {
+        return mine.center().add(Vec3.atLowerCornerOf(mine.face().getNormal()).scale(0.35));
+    }
+
+    private BlockHitResult clip(Vec3 from, Vec3 to) {
+        return level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+    }
+
+    private boolean isClear(Vec3 from, Vec3 to) {
+        return clip(from, to).getType() == HitResult.Type.MISS;
     }
 
     /** La mina explota: el disco sale hacia fuera con dos rebotes. */
@@ -220,7 +260,8 @@ public class SawDiscEntity extends OwnedProjectile {
             boolean self = isOwnedBy(target.getUUID());
             if (self && tickCount < OWNER_GRACE) continue;
             AABB box = target.getBoundingBox().inflate(0.35, 0.1, 0.35);
-            if (!box.contains(from) && box.clip(from, to).isEmpty()) continue;
+            Vec3 contact = box.contains(from) ? from : box.clip(from, to).orElse(null);
+            if (contact == null || !isClear(contact, target.getBoundingBox().getCenter())) continue;
             Integer last = lastHit.get(target.getUUID());
             if (last != null && tickCount - last < HIT_COOLDOWN) continue;
             float amount = self ? damage * Config.get().discSelfDamageFactor : damage;

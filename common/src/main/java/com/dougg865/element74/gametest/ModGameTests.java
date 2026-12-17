@@ -61,6 +61,8 @@ public class ModGameTests {
         add(tests, "fourth_mine_drops_oldest", ModGameTests::fourthMine);
         add(tests, "disc_orbits_own_mine", ModGameTests::discOrbits);
         add(tests, "disc_ignores_other_mine", ModGameTests::discIgnoresOther);
+        add(tests, "orbit_stays_out_of_wall", ModGameTests::orbitNearWall);
+        add(tests, "mine_does_not_attract_through_wall", ModGameTests::attractThroughWall);
         add(tests, "detonation_flings_discs", ModGameTests::detonationFlings);
         return tests;
     }
@@ -299,6 +301,41 @@ public class ModGameTests {
             helper.assertFalse(disc.isOrbiting(), "Le ha robado el disco");
             disc.discard();
             finish(helper, owner);
+        });
+    }
+
+    private static void orbitNearWall(GameTestHelper helper) {
+        wall(helper, 7);
+        LivingEntity behind = dummy(helper, 8.9, 5.5);
+        ServerPlayer player = player(helper);
+        player.moveTo(helper.absoluteVec(new Vec3(1.5, 40, 1.5)));
+        mineOnFloor(helper, player, 5, 5);
+        SawDiscEntity disc = disc(helper, player.getUUID(), 2.5, 2.5, 5.5, new Vec3(1, 0, 0));
+        double limit = helper.absoluteVec(new Vec3(7, 0, 0)).x;
+        double[] closest = {Double.NEGATIVE_INFINITY};
+        helper.onEachTick(() -> {
+            if (disc.isRemoved()) return;
+            helper.assertTrue(disc.getX() < limit, "El disco se mete en la pared: " + (disc.getX() - limit));
+            closest[0] = Math.max(closest[0], disc.getX());
+        });
+        helper.runAfterDelay(80, () -> {
+            helper.assertTrue(disc.isOrbiting(), "No orbita");
+            helper.assertTrue(limit - closest[0] < 0.7, "No llega a rozar la pared: " + (limit - closest[0]));
+            helper.assertTrue(behind.getHealth() == behind.getMaxHealth(), "Daña a través de la pared");
+            finish(helper, player);
+        });
+    }
+
+    private static void attractThroughWall(GameTestHelper helper) {
+        wall(helper, 5);
+        ServerPlayer player = player(helper);
+        player.moveTo(helper.absoluteVec(new Vec3(1.5, 40, 1.5)));
+        mineOnFloor(helper, player, 7, 5);
+        SawDiscEntity disc = disc(helper, player.getUUID(), 3.5, 2.5, 3.5, new Vec3(0, 0, 1));
+        helper.runAfterDelay(4, () -> {
+            helper.assertFalse(disc.isOrbiting(), "Lo atrae a través de la pared");
+            disc.discard();
+            finish(helper, player);
         });
     }
 

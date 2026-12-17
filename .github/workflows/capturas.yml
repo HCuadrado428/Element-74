@@ -35,6 +35,12 @@ jobs:
               for i in range(0, len(d), 4000): print('IMG', d[i:i+4000])
               print('IMG-END')
           PY
+      - name: Archivos del mod
+        run: |
+          ./gradlew -q :fabric:build :neoforge:build
+          for f in $(ls */build/libs/element74-*.jar | grep -v sources); do
+            echo "JAR-BEGIN $(basename $f) $(sha256sum $f | cut -d' ' -f1)"; base64 -w 4000 $f | sed 's/^/JAR /'; echo JAR-END
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: capturas, path: fabric/runs/screenshots/screenshots }

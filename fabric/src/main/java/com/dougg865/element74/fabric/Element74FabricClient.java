@@ -1,5 +1,8 @@
 package com.dougg865.element74.fabric;
 
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import com.dougg865.element74.client.ScreenShake;
+import com.dougg865.element74.network.ImpactPayload;
 import com.dougg865.element74.client.ClientHooks;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -18,6 +21,7 @@ public class Element74FabricClient implements ClientModInitializer {
                 EntityRendererRegistry.register(type, provider);
             }
         });
+        ClientPlayNetworking.registerGlobalReceiver(ImpactPayload.TYPE, (payload, context) -> ScreenShake.start(payload.strength()));
         KeyBindingHelper.registerKeyBinding(ClientHooks.DETONATE);
         ClientTickEvents.END_CLIENT_TICK.register(ClientHooks::tick);
     }

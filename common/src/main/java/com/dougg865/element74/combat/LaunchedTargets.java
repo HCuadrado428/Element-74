@@ -1,5 +1,12 @@
 package com.dougg865.element74.combat;
 
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Holder;
+import com.dougg865.element74.registry.ModEffects;
+import com.dougg865.element74.network.ImpactPayload;
+import com.dougg865.element74.Feats;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.registry.ModDamage;
 import net.minecraft.core.particles.ParticleTypes;
@@ -19,6 +26,7 @@ import java.util.WeakHashMap;
 /** Enemigos que vuelan por un puñetazo: vigila si se estampan contra una pared u otro enemigo. */
 public final class LaunchedTargets {
     private static final int FLIGHT_TICKS = 20;
+    private static final int HANG_TICKS = 50;
 
     private static final class Flight {
         int ticks;
@@ -58,6 +66,13 @@ public final class LaunchedTargets {
         if (target.horizontalCollision) {
             target.hurt(ModDamage.source(level, ModDamage.GAUNTLET, puncher, puncher), Config.get().gauntletWallDamage);
             impact(level, target);
+            ImpactPayload.send(puncher, 0.5F);
+            if (target.isAlive() && target.hasEffect(holder(ModEffects.NAILED))) {
+                target.setDeltaMovement(Vec3.ZERO);
+                target.hurtMarked = true;
+                target.addEffect(new MobEffectInstance(holder(ModEffects.HUNG), HANG_TICKS));
+                Feats.award(puncher, Feats.WALL_ART);
+            }
             return true;
         }
         List<LivingEntity> others = level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(0.3),
@@ -69,7 +84,13 @@ public final class LaunchedTargets {
         other.setDeltaMovement(flight.velocity.scale(0.8));
         other.hurtMarked = true;
         impact(level, other);
+        ImpactPayload.send(puncher, 0.5F);
+        Feats.award(puncher, Feats.STRIKE);
         return true;
+    }
+
+    private static Holder<MobEffect> holder(MobEffect effect) {
+        return BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect);
     }
 
     private static void impact(ServerLevel level, LivingEntity at) {

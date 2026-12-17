@@ -1,5 +1,6 @@
 package com.dougg865.element74.platform;
 
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 import java.nio.file.Path;
@@ -14,4 +15,7 @@ public interface Platform {
 
     /** Solo se puede llamar en el cliente. */
     void sendToServer(CustomPacketPayload payload);
+
+    /** No hace nada si ese cliente no conoce el mensaje. */
+    void sendToClient(ServerPlayer player, CustomPacketPayload payload);
 }

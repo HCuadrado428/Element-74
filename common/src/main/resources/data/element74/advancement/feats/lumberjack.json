@@ -1,0 +1,21 @@
+{
+  "parent": "element74:feats/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:dark_oak_log"
+    },
+    "title": {
+      "translate": "advancement.element74.lumberjack"
+    },
+    "description": {
+      "translate": "advancement.element74.lumberjack.desc"
+    },
+    "hidden": true,
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

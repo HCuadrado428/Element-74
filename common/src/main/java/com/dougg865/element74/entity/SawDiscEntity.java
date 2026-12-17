@@ -1,5 +1,7 @@
 package com.dougg865.element74.entity;
 
+import net.minecraft.server.level.ServerLevel;
+import com.dougg865.element74.Feats;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.combat.Ricochet;
 import com.dougg865.element74.registry.ModDamage;
@@ -38,12 +40,15 @@ public class SawDiscEntity extends OwnedProjectile {
     private static final int STUCK_TICKS = 6000;
     private static final int HIT_COOLDOWN = 10;
     private static final int OWNER_GRACE = 10;
+    /** Congelado un instante tras el puñetazo. Sale hacia donde mires al acabar. */
+    private static final int HELD_TICKS = 3;
+    private static final int CLASH_COOLDOWN = 20;
     private static final int FLING_BOUNCES = 2;
     private static final double ORBIT_SPEED = 0.45;
     /** Distancia del centro del disco a la pared cuando la roza. */
     private static final double SCRAPE_MARGIN = 0.45;
 
-    private static final byte FLYING = 0, STUCK = 1, ORBITING = 2;
+    private static final byte FLYING = 0, STUCK = 1, ORBITING = 2, HELD = 3;
     private static final EntityDataAccessor<Byte> MODE = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> HOT = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> MINE = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.INT);
@@ -51,6 +56,7 @@ public class SawDiscEntity extends OwnedProjectile {
     private int bouncesLeft = Config.get().discBounces;
     private int modeTicks;
     private int safeForOwnerUntil = OWNER_GRACE;
+    private int nextClash = OWNER_GRACE;
     private BlockPos stuckIn;
     private final Map<UUID, Integer> lastHit = new HashMap<>();
 
@@ -96,18 +102,65 @@ public class SawDiscEntity extends OwnedProjectile {
     }
 
     public boolean canBeParriedBy(Player player) {
-        return !isStuck() && isOwnedBy(player.getUUID()) && tickCount >= 4;
+        return !isStuck() && entityData.get(MODE) != HELD && isOwnedBy(player.getUUID()) && tickCount >= 4;
     }
 
     public void parry(Player player) {
         entityData.set(HOT, true);
         entityData.set(MINE, -1);
-        setMode(FLYING);
+        setMode(HELD);
         bouncesLeft = Config.get().discBounces;
         safeForOwnerUntil = tickCount + OWNER_GRACE;
         lastHit.clear();
-        setPos(player.getEyePosition().add(player.getLookAngle().scale(0.5)));
-        launch(player.getLookAngle());
+        setDeltaMovement(Vec3.ZERO);
+        hold(player);
+    }
+
+    private void hold(Entity owner) {
+        Vec3 front = owner.getEyePosition().add(owner.getLookAngle().scale(1.2));
+        setPos(isClear(owner.getEyePosition(), front) ? front : owner.getEyePosition());
+        hasImpulse = true;
+    }
+
+    private void tickHeld() {
+        if (level().isClientSide) return;
+        Entity owner = getOwner();
+        if (owner == null) {
+            dropAsItem();
+            return;
+        }
+        hold(owner);
+        if (modeTicks < HELD_TICKS) return;
+        safeForOwnerUntil = tickCount + OWNER_GRACE;
+        setMode(FLYING);
+        launch(owner.getLookAngle());
+    }
+
+    /** Dos discos tuyos que se cruzan: chispazo y cada uno a por un enemigo. */
+    private boolean clash(Vec3 from, Vec3 to) {
+        if (tickCount < nextClash) return false;
+        for (SawDiscEntity other : level().getEntitiesOfClass(SawDiscEntity.class, new AABB(from, to).inflate(0.8),
+                d -> d != this && d.entityData.get(MODE) == FLYING && d.tickCount >= d.nextClash && ownerId() != null && d.isOwnedBy(ownerId()))) {
+            if (other.getDeltaMovement().normalize().dot(getDeltaMovement().normalize()) > 0.5) continue;
+            Vec3 point = other.position();
+            if (!isClear(from, point)) continue;
+            setPos(point);
+            scatter();
+            other.scatter();
+            ((ServerLevel) level()).sendParticles(ParticleTypes.ELECTRIC_SPARK, point.x, point.y, point.z, 25, 0.1, 0.1, 0.1, 0.8);
+            playSound(SoundEvents.ANVIL_LAND, 0.8F, 1.9F);
+            Feats.award(getOwner(), Feats.CLASH);
+            return true;
+        }
+        return false;
+    }
+
+    private void scatter() {
+        nextClash = tickCount + CLASH_COOLDOWN;
+        modeTicks = 0;
+        LivingEntity target = Ricochet.nearestEnemy(this, position());
+        if (target != null) launch(target.getBoundingBox().getCenter().subtract(position()));
+        else launch(new Vec3(random.nextGaussian(), random.nextDouble() * 0.3, random.nextGaussian()).add(0.01, 0, 0));
     }
 
     public int bouncesLeft() {
@@ -131,6 +184,7 @@ public class SawDiscEntity extends OwnedProjectile {
         switch (entityData.get(MODE)) {
             case STUCK -> tickStuck();
             case ORBITING -> tickOrbit();
+            case HELD -> tickHeld();
             default -> tickFlight();
         }
     }
@@ -158,7 +212,7 @@ public class SawDiscEntity extends OwnedProjectile {
             BlockHitResult hit = clip(pos, to);
             boolean blocked = hit.getType() != HitResult.Type.MISS;
             Vec3 end = blocked ? hit.getLocation() : to;
-            if (!level().isClientSide && Ricochet.redirect(this, pos, end)) return;
+            if (!level().isClientSide && (Ricochet.redirect(this, pos, end) || clash(pos, end))) return;
             if (!level().isClientSide) hitAlong(pos, end, Config.get().discDamage * (isHot() ? 2 : 1));
             if (isRemoved()) return;
             remaining -= pos.distanceTo(end);
@@ -241,7 +295,12 @@ public class SawDiscEntity extends OwnedProjectile {
         setPos(next);
 
         if (scraping) scrape(wall);
-        if (!level().isClientSide) hitAlong(clear ? from : next, next, Config.get().discOrbitDamage);
+        if (!level().isClientSide) {
+            hitAlong(clear ? from : next, next, Config.get().discOrbitDamage);
+            if (modeTicks == 20 && mine.host() != null && level().getEntitiesOfClass(SawDiscEntity.class, mine.getBoundingBox().inflate(4), d -> d.orbitedMine() == mine).size() >= 3) {
+                Feats.award(getOwner(), Feats.BLENDER);
+            }
+        }
     }
 
     private void scrape(BlockHitResult wall) {

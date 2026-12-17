@@ -22,6 +22,7 @@ public abstract class OwnedProjectile extends Entity implements TraceableEntity 
     protected boolean recoverable = true;
     /** Multiplicador de daño; sube al rebotar en fichas. */
     public float power = 1;
+    public int tokenHits;
 
     protected OwnedProjectile(EntityType<? extends OwnedProjectile> type, Level level) {
         super(type, level);

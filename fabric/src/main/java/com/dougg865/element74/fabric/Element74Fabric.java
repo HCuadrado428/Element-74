@@ -1,5 +1,6 @@
 package com.dougg865.element74.fabric;
 
+import com.dougg865.element74.network.ImpactPayload;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.Element74;
 import com.dougg865.element74.item.SawLauncherItem;
@@ -33,6 +34,7 @@ public class Element74Fabric implements ModInitializer {
         BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Decoration.UNDERGROUND_ORES,
                 ResourceKey.create(Registries.PLACED_FEATURE, Element74.id("wolfram_ore")));
 
+        PayloadTypeRegistry.playS2C().register(ImpactPayload.TYPE, ImpactPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(DetonatePayload.TYPE, DetonatePayload.CODEC);
         PayloadTypeRegistry.playC2S().register(GrindPayload.TYPE, GrindPayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(DetonatePayload.TYPE, (payload, context) -> DetonatePayload.handle(context.player()));

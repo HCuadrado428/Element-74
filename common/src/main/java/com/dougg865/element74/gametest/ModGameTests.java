@@ -1,5 +1,8 @@
 package com.dougg865.element74.gametest;
 
+import com.dougg865.element74.item.TreeFeller;
+import com.dougg865.element74.combat.NailPins;
+import com.dougg865.element74.Feats;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.Element74;
 import com.dougg865.element74.entity.MineManager;
@@ -80,6 +83,14 @@ public class ModGameTests {
         add(tests, "gauntlet_bowling", ModGameTests::gauntletBowling);
         add(tests, "gauntlet_parries_disc", ModGameTests::gauntletDisc);
         add(tests, "gauntlet_parries_arrow", ModGameTests::gauntletArrow);
+        add(tests, "feats_exist", ModGameTests::featsExist);
+        add(tests, "tree_falls_whole", ModGameTests::treeFalls);
+        add(tests, "big_tree_wears_out_disc", ModGameTests::bigTree);
+        add(tests, "log_house_is_safe", ModGameTests::logHouse);
+        add(tests, "punched_mine_explodes_on_contact", ModGameTests::punchedMine);
+        add(tests, "discs_clash", ModGameTests::discsClash);
+        add(tests, "mine_jump", ModGameTests::mineJump);
+        add(tests, "nailed_enemy_hangs_on_wall", ModGameTests::hangs);
         add(tests, "detonation_flings_discs", ModGameTests::detonationFlings);
         return tests;
     }
@@ -502,6 +513,7 @@ public class ModGameTests {
         helper.runAfterDelay(2, () -> GauntletItem.punch(player, 0));
         helper.runAfterDelay(8, () -> {
             helper.assertTrue(disc.isHot(), "No lo devuelve");
+            helper.assertTrue(disc.getDeltaMovement().x > 2, "No sale lanzado: " + disc.getDeltaMovement());
             disc.discard();
             finish(helper, player);
         });
@@ -518,6 +530,125 @@ public class ModGameTests {
         helper.runAfterDelay(6, () -> {
             helper.assertTrue(arrow.getOwner() == player, "No la devuelve");
             arrow.discard();
+            finish(helper, player);
+        });
+    }
+
+    // --- Reacciones
+
+    private static void featsExist(GameTestHelper helper) {
+        for (String feat : Feats.ALL) {
+            helper.assertTrue(helper.getLevel().getServer().getAdvancements().get(Element74.id("feats/" + feat)) != null, "Falta el logro " + feat);
+        }
+        helper.succeed();
+    }
+
+    private static boolean has(GameTestHelper helper, ServerPlayer player, String feat) {
+        return player.getAdvancements().getOrStartProgress(helper.getLevel().getServer().getAdvancements().get(Element74.id("feats/" + feat))).isDone();
+    }
+
+    private static ServerPlayer lumberjack(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        player.getAbilities().instabuild = false;
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.SAW_LAUNCHER));
+        player.getInventory().setItem(9, new ItemStack(ModItems.SAW_BLADE, 3));
+        ItemStack stack = player.getMainHandItem();
+        helper.onEachTick(() -> stack.getItem().inventoryTick(stack, helper.getLevel(), player, 0, true));
+        return player;
+    }
+
+    private static void fell(GameTestHelper helper, int width, int discsLeft) {
+        ServerPlayer player = lumberjack(helper);
+        int logs = 0;
+        for (int x = 2; x < 2 + width; x++) for (int z = 2; z < 2 + width; z++) {
+            for (int y = 2; y <= 5; y++, logs++) helper.setBlock(x, y, z, Blocks.OAK_LOG);
+            helper.setBlock(x, 6, z, Blocks.OAK_LEAVES);
+            helper.setBlock(x, 7, z, Blocks.OAK_LEAVES);
+        }
+        for (int i = 0; i < 4; i++) helper.setBlock(1, 3 + i, 2, Blocks.OAK_LEAVES);
+        TreeFeller.fell(player, helper.absolutePos(new BlockPos(2, 2, 2)));
+        helper.runAfterDelay(30, () -> {
+            for (int x = 2; x < 2 + width; x++) for (int z = 2; z < 2 + width; z++) for (int y = 2; y <= 5; y++) helper.assertBlockNotPresent(Blocks.OAK_LOG, new BlockPos(x, y, z));
+            int left = player.getInventory().countItem(ModItems.SAW_BLADE);
+            helper.assertTrue(left == discsLeft, "Quedan " + left + " discos");
+            finish(helper, player);
+        });
+    }
+
+    private static void treeFalls(GameTestHelper helper) {
+        fell(helper, 1, 3);
+    }
+
+    private static void bigTree(GameTestHelper helper) {
+        fell(helper, 3, 2);
+    }
+
+    private static void logHouse(GameTestHelper helper) {
+        ServerPlayer player = lumberjack(helper);
+        for (int y = 2; y <= 5; y++) helper.setBlock(3, y, 3, Blocks.OAK_LOG);
+        TreeFeller.fell(player, helper.absolutePos(new BlockPos(3, 2, 3)));
+        helper.runAfterDelay(10, () -> {
+            helper.assertBlockNotPresent(Blocks.OAK_LOG, new BlockPos(3, 2, 3));
+            helper.assertBlockPresent(Blocks.OAK_LOG, new BlockPos(3, 3, 3));
+            finish(helper, player);
+        });
+    }
+
+    private static void punchedMine(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 1.5);
+        Mob target = mob(helper, EntityType.HUSK, 8.5, 5.5);
+        StickyMineEntity mine = mineOnFloor(helper, player, 3, 5);
+        helper.runAfterDelay(3, () -> {
+            player.setXRot(30);
+            mine.punch(player);
+            player.setXRot(0);
+            mine.setDeltaMovement(2, 0, 0);
+        });
+        helper.runAfterDelay(12, () -> {
+            helper.assertTrue(mine.isRemoved(), "No explota");
+            helper.assertTrue(target.getHealth() < target.getMaxHealth(), "No daña al objetivo");
+            helper.assertTrue(has(helper, player, Feats.EXPRESS_DELIVERY), "No da el logro");
+            finish(helper, player);
+        });
+    }
+
+    private static void discsClash(GameTestHelper helper) {
+        ServerPlayer player = distantPlayer(helper);
+        wall(helper, 1);
+        wall(helper, 9);
+        disc(helper, player.getUUID(), 3.5, 3.5, 5.5, new Vec3(1, 0, 0));
+        disc(helper, player.getUUID(), 7.5, 3.5, 5.5, new Vec3(-1, 0, 0));
+        helper.runAfterDelay(25, () -> {
+            helper.assertTrue(has(helper, player, Feats.CLASH), "No chocan");
+            finish(helper, player);
+        });
+    }
+
+    private static void mineJump(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 5.5);
+        mineOnFloor(helper, player, 5, 5);
+        helper.runAfterDelay(3, () -> {
+            MineManager.detonateAll(player);
+            helper.assertTrue(player.getDeltaMovement().y > 0.8, "Salto " + player.getDeltaMovement().y);
+            helper.assertTrue(has(helper, player, Feats.ELEVATOR), "No da el logro");
+            finish(helper, player);
+        });
+    }
+
+    private static void hangs(GameTestHelper helper) {
+        wall(helper, 8);
+        ServerPlayer player = boxer(helper, 2.5);
+        Mob target = mob(helper, EntityType.HUSK, 4.5, 5.5);
+        keepTicking(helper, player);
+        helper.runAfterDelay(5, () -> {
+            for (int i = 0; i < NailPins.NAILS; i++) NailPins.hit(target);
+            GauntletItem.punch(player, 1);
+        });
+        helper.runAfterDelay(25, () -> {
+            var hung = BuiltInRegistries.MOB_EFFECT.wrapAsHolder(ModEffects.HUNG);
+            helper.assertTrue(target.hasEffect(hung), "No se queda colgado");
+            double height = target.getY() - helper.absoluteVec(new Vec3(0, 2, 0)).y;
+            helper.assertTrue(height > 0.1, "Está en el suelo, altura " + height);
             finish(helper, player);
         });
     }

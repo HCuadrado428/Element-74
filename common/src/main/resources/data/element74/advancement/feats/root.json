@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "id": "element74:raw_wolfram"
+    },
+    "title": {
+      "translate": "advancement.element74.root"
+    },
+    "description": {
+      "translate": "advancement.element74.root.desc"
+    },
+    "background": "element74:textures/block/wolfram_block.png"
+  },
+  "criteria": {
+    "has_wolfram": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "element74:raw_wolfram"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -29,6 +29,11 @@ public final class Config {
     public float mineDamage = 14;
     public float mineRadius = 4;
     public int maxMinesPerPlayer = 3;
+    /** Parte del daño que te hace tu propia mina al saltar con ella. */
+    public float mineSelfDamageFactor = 0.35F;
+    /** Un árbol con más troncos que estos gasta un disco. */
+    public int logsPerDisc = 32;
+    public int maxTreeLogs = 256;
 
     public static Config get() {
         return instance;

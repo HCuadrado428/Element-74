@@ -1,5 +1,8 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.entity.StickyMineEntity;
+import com.dougg865.element74.network.ImpactPayload;
+import com.dougg865.element74.Feats;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.combat.LaunchedTargets;
 import com.dougg865.element74.entity.SawDiscEntity;
@@ -109,6 +112,13 @@ public class GauntletItem extends Item {
             if (!inFront(player, disc, PARRY_REACH)) continue;
             disc.parry(player);
             parried(player, disc);
+            Feats.award(player, Feats.VOLLEY);
+            return true;
+        }
+        for (StickyMineEntity mine : player.level().getEntitiesOfClass(StickyMineEntity.class, area, m -> m.canBePunchedBy(player))) {
+            if (!inFront(player, mine, PARRY_REACH)) continue;
+            mine.punch(player);
+            parried(player, mine);
             return true;
         }
         for (Projectile shot : player.level().getEntitiesOfClass(Projectile.class, area, p -> !(p instanceof FishingHook) && p.getOwner() != player)) {
@@ -118,6 +128,7 @@ public class GauntletItem extends Item {
             shot.setDeltaMovement(look.scale(Math.max(1, speed * 1.5)));
             shot.hurtMarked = true;
             parried(player, shot);
+            Feats.award(player, Feats.RETURN_TO_SENDER);
             return true;
         }
         return false;
@@ -126,7 +137,9 @@ public class GauntletItem extends Item {
     private static void parried(ServerPlayer player, Entity shot) {
         PUNCHED_AT.remove(player);
         player.serverLevel().sendParticles(ParticleTypes.FLASH, shot.getX(), shot.getY(), shot.getZ(), 1, 0, 0, 0, 0);
-        player.level().playSound(null, player.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.7F, 1.8F);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.6F, 1.8F);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1.2F, 1.4F);
+        ImpactPayload.send(player, 1);
     }
 
     private static AABB reachBox(Player player, double reach) {

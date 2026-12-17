@@ -30,6 +30,7 @@ public final class ClientHooks {
     }
 
     public static void tick(Minecraft mc) {
+        ScreenShake.tick();
         if (mc.player == null) return;
         while (DETONATE.consumeClick()) Platform.INSTANCE.sendToServer(new DetonatePayload());
 

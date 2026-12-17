@@ -1,5 +1,6 @@
 package com.dougg865.element74.combat;
 
+import com.dougg865.element74.Feats;
 import com.dougg865.element74.entity.OwnedProjectile;
 import com.dougg865.element74.entity.TokenEntity;
 import net.minecraft.world.entity.Entity;
@@ -37,6 +38,7 @@ public final class Ricochet {
             shot.hasImpulse = true;
             shot.power = Math.min(MAX_POWER, shot.power * BOOST);
             token.spend();
+            if (++shot.tokenHits >= 3) Feats.award(shot.getOwner(), Feats.CAROM);
             return true;
         }
         return false;
@@ -48,7 +50,12 @@ public final class Ricochet {
                 t -> t != used && t.isAlive() && t.isOwnedBy(shot.ownerId())).stream();
         Entity token = nearest(shot, center, tokens);
         if (token != null) return token;
-        return nearest(shot, center, shot.level().getEntitiesOfClass(LivingEntity.class, area, e -> isEnemy(shot, e)).stream());
+        return nearestEnemy(shot, center);
+    }
+
+    public static LivingEntity nearestEnemy(OwnedProjectile shot, Vec3 center) {
+        AABB area = new AABB(center, center).inflate(RANGE);
+        return (LivingEntity) nearest(shot, center, shot.level().getEntitiesOfClass(LivingEntity.class, area, e -> isEnemy(shot, e)).stream());
     }
 
     private static Entity nearest(OwnedProjectile shot, Vec3 center, Stream<? extends Entity> options) {

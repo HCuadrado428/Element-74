@@ -1,5 +1,7 @@
 package com.dougg865.element74.entity;
 
+import com.dougg865.element74.network.ImpactPayload;
+import com.dougg865.element74.Feats;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.registry.ModDamage;
 import com.dougg865.element74.registry.ModEntities;
@@ -43,6 +45,8 @@ public class StickyMineEntity extends OwnedProjectile {
     private static final EntityDataAccessor<Integer> HOST = SynchedEntityData.defineId(StickyMineEntity.class, EntityDataSerializers.INT);
 
     private BlockPos attachedTo;
+    /** Lanzada de un puñetazo: explota al primer contacto. */
+    private boolean punched;
     private int age;
 
     public StickyMineEntity(EntityType<? extends StickyMineEntity> type, Level level) {
@@ -113,6 +117,13 @@ public class StickyMineEntity extends OwnedProjectile {
             return;
         }
         HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
+        if (!level().isClientSide && punched && hit.getType() != HitResult.Type.MISS) {
+            // Un poco antes de la superficie, para que la explosión no quede tapada por el bloque.
+            setPos(hit.getLocation().subtract(getDeltaMovement().normalize().scale(0.3)));
+            if (hit instanceof EntityHitResult) Feats.award(getOwner(), Feats.EXPRESS_DELIVERY);
+            detonate();
+            return;
+        }
         if (!level().isClientSide && hit instanceof EntityHitResult entityHit && entityHit.getEntity() instanceof LivingEntity target) {
             attachTo(target);
             return;
@@ -179,6 +190,17 @@ public class StickyMineEntity extends OwnedProjectile {
         setPos(host.getX(), host.getY() + host.getBbHeight(), host.getZ());
     }
 
+    public boolean canBePunchedBy(Player player) {
+        return isOwnedBy(player.getUUID()) && !punched && entityData.get(STATE) != ON_ENTITY && (isAttached() || tickCount >= 4);
+    }
+
+    public void punch(Player player) {
+        fall();
+        punched = true;
+        setPos(player.getEyePosition().add(player.getLookAngle().scale(0.6)));
+        setDeltaMovement(player.getLookAngle().scale(2));
+    }
+
     public void detonate() {
         if (!(level() instanceof ServerLevel server) || isRemoved()) return;
         Vec3 center = center();
@@ -195,10 +217,30 @@ public class StickyMineEntity extends OwnedProjectile {
             double power = 1 - Math.min(1, Math.sqrt(target.getBoundingBox().distanceToSqr(center)) / radius);
             power *= Explosion.getSeenPercent(center, target);
             if (power <= 0) continue;
-            target.hurt(ModDamage.source(server, ModDamage.MINE, this, owner), (float) (Config.get().mineDamage * power));
+            boolean self = isOwnedBy(target.getUUID());
+            float damage = (float) (Config.get().mineDamage * power) * (self ? Config.get().mineSelfDamageFactor : 1);
+            if (damage > 0) target.hurt(ModDamage.source(server, ModDamage.MINE, this, owner), damage);
+            if (self) {
+                mineJump(target, offset, power);
+                continue;
+            }
             Vec3 push = offset.normalize().scale(power * 0.9).add(0, 0.25 * power, 0);
             target.push(push.x, push.y, push.z);
             target.hurtMarked = true;
+        }
+    }
+
+    /** Salto con mina: te lanza hacia arriba y la caída solo cuenta desde donde despegaste. */
+    private static void mineJump(LivingEntity target, Vec3 offset, double power) {
+        Vec3 away = new Vec3(offset.x, 0, offset.z);
+        if (away.lengthSqr() > 0.01) away = away.normalize().scale(0.7 * power);
+        target.setDeltaMovement(away.x, 0.35 + 0.95 * power, away.z);
+        target.hurtMarked = true;
+        if (target instanceof ServerPlayer player) {
+            player.currentImpulseImpactPos = player.position();
+            player.setIgnoreFallDamageFromCurrentImpulse(true);
+            ImpactPayload.send(player, 0.8F);
+            if (power > 0.6) Feats.award(player, Feats.ELEVATOR);
         }
     }
 

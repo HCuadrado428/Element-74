@@ -1,5 +1,7 @@
 package com.dougg865.element74.item;
 
+import net.minecraft.world.entity.Entity;
+import net.minecraft.tags.BlockTags;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.entity.SawDiscEntity;
 import com.dougg865.element74.registry.ModDamage;
@@ -95,13 +97,20 @@ public class SawLauncherItem extends Item {
                 hit |= target.hurt(ModDamage.source(player.level(), ModDamage.SAW, player, player), Config.get().discGrindDamage);
             }
         }
+        if (!hit) TreeFeller.saw(player);
         if (hit) player.getMainHandItem().hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
         player.level().playSound(null, player.blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.PLAYERS, 0.4F, hit ? 1.3F : 1.9F);
     }
 
     @Override
     public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
-        return false;
+        // El clic izquierdo normal está anulado en el cliente; esto deja que el árbol caiga por la vía habitual.
+        return state.is(BlockTags.LOGS);
+    }
+
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+        if (selected && entity instanceof ServerPlayer player) TreeFeller.tick(player);
     }
 
     @Override
@@ -113,5 +122,6 @@ public class SawLauncherItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("tooltip.element74.saw_launcher.fire").withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tooltip.element74.saw_launcher.grind").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tooltip.element74.saw_launcher.tree").withStyle(ChatFormatting.GRAY));
     }
 }

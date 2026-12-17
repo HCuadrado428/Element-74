@@ -3,8 +3,6 @@
 Mod de Minecraft con armas y aparatos tecnológicos hechos de wolframio, el elemento 74.
 Sin dimensiones, mobs ni estructuras nuevas: solo objetos, cada uno con su propia mecánica.
 
-![Modelos](docs/img/modelos-3d.png)
-
 | Objeto | Qué hace |
 |---|---|
 | Lanzasierras | Dispara discos que atraviesan enemigos y rebotan |

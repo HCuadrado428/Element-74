@@ -1746,14 +1746,14 @@
     },
     "firstperson_righthand": {
       "rotation": [
-        0,
-        45,
+        35,
+        20,
         0
       ],
       "translation": [
         0,
-        3,
-        0
+        4,
+        -1
       ],
       "scale": [
         0.5,
@@ -1763,14 +1763,14 @@
     },
     "firstperson_lefthand": {
       "rotation": [
-        0,
-        45,
+        35,
+        20,
         0
       ],
       "translation": [
         0,
-        3,
-        0
+        4,
+        -1
       ],
       "scale": [
         0.5,

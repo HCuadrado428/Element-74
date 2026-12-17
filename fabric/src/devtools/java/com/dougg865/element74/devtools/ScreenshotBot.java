@@ -68,6 +68,7 @@ public class ScreenshotBot implements ClientModInitializer {
 
     private void script() {
         step(80, () -> {
+            command("gamerule sendCommandFeedback false");
             command("time set 4000");
             command("gamerule doDaylightCycle false");
             command("gamerule doMobSpawning false");
@@ -77,12 +78,23 @@ public class ScreenshotBot implements ClientModInitializer {
             command("item replace entity @p weapon.mainhand with element74:saw_launcher");
         });
         shot(40, "01_primera_persona");
-        step(2, () -> camera(CameraType.THIRD_PERSON_FRONT));
+        step(2, () -> {
+            mc.gui.getChat().clearMessages(false);
+            mc.options.fov().set(40);
+            camera(CameraType.THIRD_PERSON_FRONT);
+        });
         shot(20, "02_tercera_delante");
         step(2, () -> camera(CameraType.THIRD_PERSON_BACK));
-        step(2, () -> command("tp @p 0.5 -60 0.5 60 15"));
-        shot(20, "03_tercera_lado");
+        step(2, () -> command("tp @p 0.5 -60 0.5 0 0"));
+        // Cuerpo mirando al frente y cabeza girada: se ve el arma de perfil.
+        step(10, () -> {
+            camera(CameraType.THIRD_PERSON_FRONT);
+            mc.player.setYRot(45);
+            mc.player.yBodyRot = 0;
+        });
+        shot(3, "03_tercera_lado");
         step(2, () -> {
+            mc.options.fov().set(70);
             camera(CameraType.FIRST_PERSON);
             command("tp @p 0.5 -60 0.5 0 10");
             command("item replace entity @p weapon.mainhand with element74:sticky_mine");
@@ -90,7 +102,7 @@ public class ScreenshotBot implements ClientModInitializer {
         shot(20, "04_mina_en_mano");
         step(2, () -> {
             command("item replace entity @p weapon.mainhand with minecraft:air");
-            command("tp @p 0.5 -59 0.5 0 25");
+            command("tp @p 0.5 -58 -3.5 0 20");
             server((level, player) -> {
                 orbit(level, player, new Vec3(-2.5, -60, 4.5), Direction.UP, new BlockPos(-3, -61, 4));
                 orbit(level, player, new Vec3(3.5, -57.5, 7), Direction.NORTH, new BlockPos(3, -58, 7));

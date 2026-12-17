@@ -43,12 +43,15 @@ public class SawDiscEntity extends OwnedProjectile {
     /** Congelado un instante tras el puñetazo. Sale hacia donde mires al acabar. */
     private static final int HELD_TICKS = 3;
     private static final int CLASH_COOLDOWN = 20;
+    public static final double RECALL_RANGE = 32;
+    private static final double RETURN_SPEED = 1.3;
+    private static final int RETURN_TICKS = 80;
     private static final int FLING_BOUNCES = 2;
     private static final double ORBIT_SPEED = 0.45;
     /** Distancia del centro del disco a la pared cuando la roza. */
     private static final double SCRAPE_MARGIN = 0.45;
 
-    private static final byte FLYING = 0, STUCK = 1, ORBITING = 2, HELD = 3;
+    private static final byte FLYING = 0, STUCK = 1, ORBITING = 2, HELD = 3, RETURNING = 4;
     private static final EntityDataAccessor<Byte> MODE = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> HOT = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> MINE = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.INT);
@@ -122,6 +125,40 @@ public class SawDiscEntity extends OwnedProjectile {
         hasImpulse = true;
     }
 
+    /** Llamada del lanzasierras: se desclava y vuelve a la mano, cortando lo que pille. */
+    public void recall() {
+        if (!isStuck()) return;
+        stuckIn = null;
+        lastHit.clear();
+        setMode(RETURNING);
+        playSound(SoundEvents.CHAIN_HIT, 0.8F, 1.6F);
+    }
+
+    private void tickReturn() {
+        if (level().isClientSide) {
+            setPos(position().add(getDeltaMovement()));
+            return;
+        }
+        if (!(getOwner() instanceof Player owner) || !owner.isAlive()) {
+            dropAsItem();
+            return;
+        }
+        Vec3 from = position();
+        Vec3 path = owner.position().add(0, owner.getBbHeight() * 0.6, 0).subtract(from);
+        if (path.length() < RETURN_SPEED || modeTicks > RETURN_TICKS) {
+            if (recoverable) owner.getInventory().placeItemBackInInventory(new ItemStack(asItem()));
+            owner.take(this, 1);
+            discard();
+            return;
+        }
+        safeForOwnerUntil = tickCount + 2;
+        Vec3 next = from.add(path.normalize().scale(RETURN_SPEED));
+        setDeltaMovement(next.subtract(from));
+        hasImpulse = true;
+        setPos(next);
+        hitAlong(from, next, Config.get().discOrbitDamage);
+    }
+
     private void tickHeld() {
         if (level().isClientSide) return;
         Entity owner = getOwner();
@@ -163,6 +200,10 @@ public class SawDiscEntity extends OwnedProjectile {
         else launch(new Vec3(random.nextGaussian(), random.nextDouble() * 0.3, random.nextGaussian()).add(0.01, 0, 0));
     }
 
+    public void setBouncesLeft(int bounces) {
+        bouncesLeft = bounces;
+    }
+
     public int bouncesLeft() {
         return bouncesLeft;
     }
@@ -185,6 +226,7 @@ public class SawDiscEntity extends OwnedProjectile {
             case STUCK -> tickStuck();
             case ORBITING -> tickOrbit();
             case HELD -> tickHeld();
+            case RETURNING -> tickReturn();
             default -> tickFlight();
         }
     }

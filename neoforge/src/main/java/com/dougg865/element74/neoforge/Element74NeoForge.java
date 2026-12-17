@@ -1,5 +1,7 @@
 package com.dougg865.element74.neoforge;
 
+import com.dougg865.element74.item.GauntletItem;
+import com.dougg865.element74.network.PunchPayload;
 import com.dougg865.element74.client.ScreenShake;
 import com.dougg865.element74.network.ImpactPayload;
 import com.dougg865.element74.Config;
@@ -38,7 +40,8 @@ public class Element74NeoForge {
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToClient(ImpactPayload.TYPE, ImpactPayload.CODEC, (payload, context) -> ScreenShake.start(payload.strength()));
-        registrar.playToServer(DetonatePayload.TYPE, DetonatePayload.CODEC, (payload, context) -> DetonatePayload.handle((ServerPlayer) context.player()));
+        registrar.playToServer(DetonatePayload.TYPE, DetonatePayload.CODEC, (payload, context) -> payload.handle((ServerPlayer) context.player()));
+        registrar.playToServer(PunchPayload.TYPE, PunchPayload.CODEC, (payload, context) -> GauntletItem.quickPunch((ServerPlayer) context.player(), payload.pressed()));
         registrar.playToServer(GrindPayload.TYPE, GrindPayload.CODEC, (payload, context) -> SawLauncherItem.grind((ServerPlayer) context.player()));
     }
 }

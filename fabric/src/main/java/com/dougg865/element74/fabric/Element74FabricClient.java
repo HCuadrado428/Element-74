@@ -1,5 +1,6 @@
 package com.dougg865.element74.fabric;
 
+import net.minecraft.client.KeyMapping;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import com.dougg865.element74.client.ScreenShake;
 import com.dougg865.element74.network.ImpactPayload;
@@ -22,7 +23,7 @@ public class Element74FabricClient implements ClientModInitializer {
             }
         });
         ClientPlayNetworking.registerGlobalReceiver(ImpactPayload.TYPE, (payload, context) -> ScreenShake.start(payload.strength()));
-        KeyBindingHelper.registerKeyBinding(ClientHooks.DETONATE);
+        for (KeyMapping key : ClientHooks.KEYS) KeyBindingHelper.registerKeyBinding(key);
         ClientTickEvents.END_CLIENT_TICK.register(ClientHooks::tick);
     }
 }

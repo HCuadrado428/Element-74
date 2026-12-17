@@ -98,6 +98,9 @@ public class ModGameTests {
         add(tests, "hopping_mine_can_be_parried", ModGameTests::mineParry);
         add(tests, "mine_is_placed_in_reach", ModGameTests::minePlaced);
         add(tests, "mine_is_lobbed_out_of_reach", ModGameTests::mineLobbed);
+        add(tests, "quick_punch_from_inventory", ModGameTests::quickPunch);
+        add(tests, "mines_detonate_one_by_one", ModGameTests::chainDetonation);
+        add(tests, "stuck_discs_come_back", ModGameTests::recall);
         add(tests, "detonation_flings_discs", ModGameTests::detonationFlings);
         return tests;
     }
@@ -572,6 +575,56 @@ public class ModGameTests {
         helper.runAfterDelay(30, () -> {
             helper.assertTrue(top[0] - start > 0.4, "No hace arco, sube " + (top[0] - start));
             helper.assertTrue(mine.isAttached(), "No llega a pegarse");
+            finish(helper, player);
+        });
+    }
+
+    private static void quickPunch(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 2.5);
+        player.getInventory().setItem(20, player.getMainHandItem().copy());
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.SAW_LAUNCHER));
+        Mob target = mob(helper, EntityType.HUSK, 4.5, 5.5);
+        helper.runAfterDelay(2, () -> GauntletItem.quickPunch(player, true));
+        helper.runAfterDelay(24, () -> {
+            GauntletItem.quickPunch(player, false);
+            float damage = target.getMaxHealth() - target.getHealth();
+            helper.assertTrue(damage > 8, "Cargado hace " + damage);
+            float health = target.getHealth();
+            GauntletItem.quickPunch(player, true);
+            GauntletItem.quickPunch(player, false);
+            helper.assertTrue(target.getHealth() == health, "Se salta la recarga");
+            finish(helper, player);
+        });
+    }
+
+    private static void chainDetonation(GameTestHelper helper) {
+        ServerPlayer player = distantPlayer(helper);
+        StickyMineEntity first = mineOnFloor(helper, player, 3, 5);
+        StickyMineEntity[] second = new StickyMineEntity[1];
+        helper.runAfterDelay(3, () -> second[0] = mineOnFloor(helper, player, 8, 5));
+        helper.runAfterDelay(6, () -> {
+            helper.assertTrue(MineManager.detonateNext(player), "No detona");
+            helper.assertTrue(first.isPrimed() && second[0].isAttached(), "No empieza por la más antigua");
+            helper.assertTrue(MineManager.detonateNext(player) && second[0].isPrimed(), "No sigue con la segunda");
+            finish(helper, player);
+        });
+    }
+
+    private static void recall(GameTestHelper helper) {
+        wall(helper, 9);
+        ServerPlayer player = boxer(helper, 2.5);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.SAW_LAUNCHER));
+        SawDiscEntity disc = disc(helper, player.getUUID(), 6.5, 2.5, 5.5, new Vec3(1, 0, 0));
+        disc.setBouncesLeft(0);
+        helper.runAfterDelay(6, () -> {
+            helper.assertTrue(disc.isStuck(), "No está clavado");
+            player.setShiftKeyDown(true);
+            player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+            helper.assertFalse(disc.isStuck(), "No se desclava");
+        });
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(disc.isRemoved(), "No llega");
+            helper.assertTrue(player.getInventory().countItem(ModItems.SAW_BLADE) == 1, "No vuelve al inventario");
             finish(helper, player);
         });
     }

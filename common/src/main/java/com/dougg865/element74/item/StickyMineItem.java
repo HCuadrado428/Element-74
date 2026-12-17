@@ -47,6 +47,7 @@ public class StickyMineItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("tooltip.element74.sticky_mine.throw").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("tooltip.element74.sticky_mine.detonate").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tooltip.element74.sticky_mine.detonate", Component.keybind("key.element74.detonate")).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tooltip.element74.sticky_mine.chain", Component.keybind("key.element74.detonate")).withStyle(ChatFormatting.GRAY));
     }
 }

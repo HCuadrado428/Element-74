@@ -1,5 +1,6 @@
 package com.dougg865.element74.devtools;
 
+import com.dougg865.element74.client.ClientHooks;
 import com.dougg865.element74.entity.MineManager;
 import com.dougg865.element74.entity.NailEntity;
 import com.dougg865.element74.entity.SawDiscEntity;
@@ -160,6 +161,14 @@ public class ScreenshotBot implements ClientModInitializer {
         });
         step(15, () -> server((level, player) -> MineManager.detonateAll(player)));
         shot(8, "13_mina_saltando");
+        step(20, () -> {
+            command("item replace entity @p weapon.mainhand with element74:saw_launcher");
+            command("item replace entity @p inventory.10 with element74:hydraulic_gauntlet");
+        });
+        step(20, () -> ClientHooks.PUNCH.setDown(true));
+        shot(25, "14_tecla_cargando");
+        step(2, () -> ClientHooks.PUNCH.setDown(false));
+        shot(3, "15_tecla_golpe");
         step(40, () -> {
             command("kill @e[type=!player]");
             String[] items = {"saw_launcher", "saw_blade", "sticky_mine", "raw_wolfram", "wolfram_ingot", "wolfram_nugget",

@@ -14,7 +14,13 @@ import org.lwjgl.glfw.GLFW;
 
 public final class ClientHooks {
     public static final KeyMapping DETONATE = new KeyMapping("key.element74.detonate", GLFW.GLFW_KEY_V, "key.categories.element74");
+    public static final KeyMapping PUNCH = new KeyMapping("key.element74.punch", GLFW.GLFW_KEY_R, "key.categories.element74");
+    public static final KeyMapping[] KEYS = {PUNCH, DETONATE};
+    /** Pulsación corta: todas a la vez. Mantener: una a una. */
+    private static final int CHAIN_START = 6;
+    private static final int CHAIN_INTERVAL = 6;
     private static int grindTicks;
+    private static int detonateTicks;
 
     private ClientHooks() {}
 
@@ -29,10 +35,24 @@ public final class ClientHooks {
         r.register(ModEntities.TOKEN, TokenRenderer::new);
     }
 
+    private static void tickDetonator(Minecraft mc) {
+        if (mc.screen == null && DETONATE.isDown()) {
+            detonateTicks++;
+            if (detonateTicks >= CHAIN_START && (detonateTicks - CHAIN_START) % CHAIN_INTERVAL == 0) Platform.INSTANCE.sendToServer(new DetonatePayload(false));
+            return;
+        }
+        // Un toque más corto que un tick no llega a verse como tecla pulsada, pero sí cuenta como clic.
+        boolean tapped = false;
+        while (DETONATE.consumeClick()) tapped = true;
+        if (mc.screen == null && detonateTicks < CHAIN_START && (detonateTicks > 0 || tapped)) Platform.INSTANCE.sendToServer(new DetonatePayload(true));
+        detonateTicks = 0;
+    }
+
     public static void tick(Minecraft mc) {
         ScreenShake.tick();
         if (mc.player == null) return;
-        while (DETONATE.consumeClick()) Platform.INSTANCE.sendToServer(new DetonatePayload());
+        QuickPunch.tick(mc, PUNCH);
+        tickDetonator(mc);
 
         if (mc.screen == null && mc.options.keyAttack.isDown() && SawLauncherItem.canGrind(mc.player)) {
             if (grindTicks++ % SawLauncherItem.GRIND_INTERVAL == 0) Platform.INSTANCE.sendToServer(new GrindPayload());

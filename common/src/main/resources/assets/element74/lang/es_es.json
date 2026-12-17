@@ -19,7 +19,7 @@
   "tooltip.element74.saw_launcher.fire": "Clic derecho: dispara un disco",
   "tooltip.element74.saw_launcher.grind": "Mantener clic izquierdo: sierra",
   "tooltip.element74.sticky_mine.throw": "Clic derecho: colocar de cerca, lanzar de lejos",
-  "tooltip.element74.sticky_mine.detonate": "Agachado + clic derecho: detonar todas",
+  "tooltip.element74.sticky_mine.detonate": "%s, o agachado + clic derecho: detonar todas",
   "death.attack.element74.saw": "%1$s acabó en rodajas",
   "death.attack.element74.saw.player": "%2$s hizo rodajas a %1$s",
   "death.attack.element74.mine": "%1$s voló por los aires",
@@ -64,5 +64,9 @@
   "advancement.element74.lumberjack": "Leñador industrial",
   "advancement.element74.lumberjack.desc": "Tala un árbol tan grande que destroce el disco",
   "advancement.element74.blender": "Batidora",
-  "advancement.element74.blender.desc": "Ponle tres discos en órbita a alguien con una mina pegada"
+  "advancement.element74.blender.desc": "Ponle tres discos en órbita a alguien con una mina pegada",
+  "key.element74.punch": "Puñetazo",
+  "tooltip.element74.hydraulic_gauntlet.key": "%s: golpea sin tenerlo en la mano",
+  "tooltip.element74.sticky_mine.chain": "Mantener %s: detonar de una en una",
+  "tooltip.element74.saw_launcher.recall": "Agachado + clic derecho: recupera los discos clavados"
 }

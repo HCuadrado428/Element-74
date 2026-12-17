@@ -1,5 +1,6 @@
 package com.dougg865.element74.neoforge;
 
+import net.minecraft.client.KeyMapping;
 import com.dougg865.element74.Element74;
 import com.dougg865.element74.client.ClientHooks;
 import net.minecraft.client.Minecraft;
@@ -17,7 +18,9 @@ import net.neoforged.neoforge.common.NeoForge;
 @Mod(value = Element74.MOD_ID, dist = Dist.CLIENT)
 public class Element74NeoForgeClient {
     public Element74NeoForgeClient(IEventBus bus) {
-        bus.addListener((RegisterKeyMappingsEvent event) -> event.register(ClientHooks.DETONATE));
+        bus.addListener((RegisterKeyMappingsEvent event) -> {
+            for (KeyMapping key : ClientHooks.KEYS) event.register(key);
+        });
         bus.addListener((EntityRenderersEvent.RegisterRenderers event) -> ClientHooks.registerRenderers(new ClientHooks.RendererRegistrar() {
             @Override
             public <T extends Entity> void register(EntityType<? extends T> type, EntityRendererProvider<T> provider) {

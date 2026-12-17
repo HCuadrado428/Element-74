@@ -28,6 +28,17 @@ public final class MineManager {
         for (int i = 0; i <= mines.size() - Config.get().maxMinesPerPlayer; i++) mines.get(i).dropAsItem();
     }
 
+    /** Solo la más antigua que siga pegada. */
+    public static boolean detonateNext(ServerPlayer player) {
+        for (StickyMineEntity mine : minesOf(player)) {
+            if (mine.isAttached()) {
+                mine.prime();
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static int detonateAll(ServerPlayer player) {
         int count = 0;
         for (StickyMineEntity mine : minesOf(player)) {

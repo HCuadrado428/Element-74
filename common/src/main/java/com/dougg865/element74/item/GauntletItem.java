@@ -44,6 +44,7 @@ public class GauntletItem extends Item {
     private static final double REACH = 3.5;
     private static final double PARRY_REACH = 4.5;
     private static final Map<ServerPlayer, Long> PUNCHED_AT = new WeakHashMap<>();
+    private static final Map<ServerPlayer, Long> CHARGING_SINCE = new WeakHashMap<>();
 
     public GauntletItem(Properties properties) {
         super(properties);
@@ -68,13 +69,37 @@ public class GauntletItem extends Item {
     @Override
     public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
         if (!(entity instanceof Player player)) return;
-        InteractionHand hand = player.getUsedItemHand();
-        player.swing(hand);
-        if (player instanceof ServerPlayer server) {
-            boolean hit = punch(server, Math.min(1, (USE_TICKS - timeLeft) / (float) CHARGE_TICKS));
-            if (hit) stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
-            player.getCooldowns().addCooldown(this, hit ? HIT_COOLDOWN : MISS_COOLDOWN);
+        player.swing(player.getUsedItemHand());
+        if (player instanceof ServerPlayer server) strike(server, stack, USE_TICKS - timeLeft);
+    }
+
+    private static void strike(ServerPlayer player, ItemStack stack, long heldTicks) {
+        Item gauntlet = stack.getItem();
+        boolean hit = punch(player, Math.min(1, heldTicks / (float) CHARGE_TICKS));
+        if (hit) stack.hurtAndBreak(1, player.serverLevel(), player, item -> {});
+        player.getCooldowns().addCooldown(gauntlet, hit ? HIT_COOLDOWN : MISS_COOLDOWN);
+    }
+
+    public static ItemStack find(Player player) {
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (stack.getItem() instanceof GauntletItem) return stack;
         }
+        return ItemStack.EMPTY;
+    }
+
+    /** Puñetazo con la tecla propia: basta con llevar el guantelete encima. La carga la mide el servidor. */
+    public static void quickPunch(ServerPlayer player, boolean pressed) {
+        ItemStack stack = find(player);
+        boolean ready = !stack.isEmpty() && player.isAlive() && !player.isSpectator() && !player.getCooldowns().isOnCooldown(stack.getItem());
+        if (pressed) {
+            if (ready) CHARGING_SINCE.put(player, player.level().getGameTime());
+            return;
+        }
+        Long since = CHARGING_SINCE.remove(player);
+        if (since == null || !ready) return;
+        player.swing(InteractionHand.OFF_HAND, false);
+        strike(player, stack, player.level().getGameTime() - since);
     }
 
     /** Devuelve verdadero si ha golpeado algo. */
@@ -160,7 +185,7 @@ public class GauntletItem extends Item {
         Long punched = PUNCHED_AT.get(player);
         if (punched == null) return;
         if (level.getGameTime() - punched > PARRY_TICKS) PUNCHED_AT.remove(player);
-        else if (player.getMainHandItem() == stack || player.getOffhandItem() == stack) parry(player);
+        else parry(player);
     }
 
     @Override
@@ -171,6 +196,7 @@ public class GauntletItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("tooltip.element74.hydraulic_gauntlet.punch").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tooltip.element74.hydraulic_gauntlet.key", Component.keybind("key.element74.punch")).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tooltip.element74.hydraulic_gauntlet.parry").withStyle(ChatFormatting.GRAY));
     }
 }

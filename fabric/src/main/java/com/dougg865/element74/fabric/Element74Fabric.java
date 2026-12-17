@@ -1,5 +1,7 @@
 package com.dougg865.element74.fabric;
 
+import com.dougg865.element74.item.GauntletItem;
+import com.dougg865.element74.network.PunchPayload;
 import com.dougg865.element74.network.ImpactPayload;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.Element74;
@@ -36,8 +38,10 @@ public class Element74Fabric implements ModInitializer {
 
         PayloadTypeRegistry.playS2C().register(ImpactPayload.TYPE, ImpactPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(DetonatePayload.TYPE, DetonatePayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(PunchPayload.TYPE, PunchPayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(PunchPayload.TYPE, (payload, context) -> GauntletItem.quickPunch(context.player(), payload.pressed()));
         PayloadTypeRegistry.playC2S().register(GrindPayload.TYPE, GrindPayload.CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(DetonatePayload.TYPE, (payload, context) -> DetonatePayload.handle(context.player()));
+        ServerPlayNetworking.registerGlobalReceiver(DetonatePayload.TYPE, (payload, context) -> payload.handle(context.player()));
         ServerPlayNetworking.registerGlobalReceiver(GrindPayload.TYPE, (payload, context) -> SawLauncherItem.grind(context.player()));
     }
 }

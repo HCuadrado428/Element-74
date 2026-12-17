@@ -33,6 +33,7 @@ import java.util.WeakHashMap;
 
 public class SawLauncherItem extends Item {
     public static final int FIRE_COOLDOWN = 20;
+    private static final int RECALL_COOLDOWN = 10;
     public static final int GRIND_INTERVAL = 10;
     private static final double GRIND_REACH = 2.5;
     private static final Map<ServerPlayer, Long> LAST_GRIND = new WeakHashMap<>();
@@ -44,6 +45,10 @@ public class SawLauncherItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (player.isShiftKeyDown() && recallDiscs(level, player)) {
+            player.getCooldowns().addCooldown(this, RECALL_COOLDOWN);
+            return InteractionResultHolder.consume(stack);
+        }
         ItemStack ammo = findAmmo(player);
         boolean free = player.getAbilities().instabuild;
         if (ammo.isEmpty() && !free) return InteractionResultHolder.fail(stack);
@@ -65,6 +70,15 @@ public class SawLauncherItem extends Item {
         }
         player.getCooldowns().addCooldown(this, FIRE_COOLDOWN);
         return InteractionResultHolder.consume(stack);
+    }
+
+    /** Falso si no hay discos clavados cerca: entonces agachado se dispara como siempre. */
+    private static boolean recallDiscs(Level level, Player player) {
+        // El cliente no sabe de quién es cada disco; solo lo usa para no mostrar el retroceso.
+        List<SawDiscEntity> discs = level.getEntitiesOfClass(SawDiscEntity.class, player.getBoundingBox().inflate(SawDiscEntity.RECALL_RANGE),
+                d -> d.isStuck() && (level.isClientSide || d.isOwnedBy(player.getUUID())));
+        if (!level.isClientSide) discs.forEach(SawDiscEntity::recall);
+        return !discs.isEmpty();
     }
 
     private static int activeDiscs(ServerLevel level, Player player) {
@@ -121,6 +135,7 @@ public class SawLauncherItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("tooltip.element74.saw_launcher.fire").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tooltip.element74.saw_launcher.recall").withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tooltip.element74.saw_launcher.grind").withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tooltip.element74.saw_launcher.tree").withStyle(ChatFormatting.GRAY));
     }

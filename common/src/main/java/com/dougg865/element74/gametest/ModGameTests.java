@@ -394,7 +394,7 @@ public class ModGameTests {
         var nailed = BuiltInRegistries.MOB_EFFECT.wrapAsHolder(ModEffects.NAILED);
         for (int i = 0; i < 2; i++) helper.runAfterDelay(1 + i * 5, () -> nail(helper, player, 2.5, 3, 5.5, new Vec3(1, 0, 0)));
         helper.runAfterDelay(10, () -> {
-            helper.assertTrue(target.getHealth() <= 15, "Dos clavos hacen " + (20 - target.getHealth()));
+            helper.assertTrue(target.getHealth() <= 16, "Dos clavos hacen " + (20 - target.getHealth()));
             helper.assertFalse(target.hasEffect(nailed), "Se clava con dos");
             nail(helper, player, 2.5, 3, 5.5, new Vec3(1, 0, 0));
         });

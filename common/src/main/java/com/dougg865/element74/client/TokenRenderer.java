@@ -4,6 +4,7 @@ import com.dougg865.element74.entity.TokenEntity;
 import com.dougg865.element74.registry.ModItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -30,8 +31,8 @@ public class TokenRenderer extends EntityRenderer<TokenEntity> {
         pose.translate(0, token.getBbHeight() / 2, 0);
         pose.mulPose(Axis.YP.rotationDegrees((token.tickCount + partialTick) * 12));
         pose.mulPose(Axis.XP.rotationDegrees((token.tickCount + partialTick) * 40));
-        pose.scale(0.5F, 0.5F, 0.5F);
-        items.renderStatic(stack, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, token.level(), token.getId());
+        pose.scale(0.6F, 0.6F, 0.6F);
+        items.renderStatic(stack, ItemDisplayContext.NONE, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pose, buffers, token.level(), token.getId());
         pose.popPose();
         super.render(token, yaw, partialTick, pose, buffers, light);
     }

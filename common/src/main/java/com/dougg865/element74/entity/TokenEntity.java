@@ -1,5 +1,6 @@
 package com.dougg865.element74.entity;
 
+import net.minecraft.world.phys.AABB;
 import com.dougg865.element74.registry.ModItems;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -14,7 +15,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Ficha en el aire: los clavos y discos de su dueño rebotan en ella hacia un enemigo. */
-public class TokenEntity extends OwnedProjectile {
+public class TokenEntity extends OwnedProjectile implements Relay {
     private static final double GRAVITY = 0.04;
     private static final int MAX_TICKS = 200;
 
@@ -51,8 +52,19 @@ public class TokenEntity extends OwnedProjectile {
         setDeltaMovement(motion.x * 0.98, motion.y - GRAVITY, motion.z * 0.98);
     }
 
-    /** Ha desviado un disparo: destello y al suelo, para recogerla. */
-    public void spend() {
+    @Override
+    public boolean relays(OwnedProjectile shot) {
+        return isAlive() && isOwnedBy(shot.ownerId());
+    }
+
+    @Override
+    public AABB relayBox() {
+        return getBoundingBox();
+    }
+
+    /** Destello y al suelo, para recogerla. */
+    @Override
+    public void onRelay() {
         if (level() instanceof ServerLevel server) {
             server.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.2, getZ(), 12, 0.1, 0.1, 0.1, 0.4);
             playSound(SoundEvents.NOTE_BLOCK_BELL.value(), 1.2F, 1.8F);

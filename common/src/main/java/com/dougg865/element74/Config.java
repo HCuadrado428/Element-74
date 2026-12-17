@@ -39,6 +39,9 @@ public final class Config {
     public int shieldCooldownSeconds = 45;
     public float shieldRollDamage = 6;
     public float droneHealth = 20;
+    public float slamMinDamage = 4;
+    public float slamMaxDamage = 14;
+    public float rocketPunchDamage = 12;
 
     public static Config get() {
         return instance;

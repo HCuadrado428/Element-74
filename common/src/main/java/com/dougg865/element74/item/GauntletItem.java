@@ -1,5 +1,6 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.combat.RocketPunch;
 import com.dougg865.element74.entity.ShieldEntity;
 import com.dougg865.element74.entity.StickyMineEntity;
 import com.dougg865.element74.network.ImpactPayload;
@@ -108,6 +109,10 @@ public class GauntletItem extends Item {
         PUNCHED_AT.put(player, player.level().getGameTime());
         player.level().playSound(null, player.blockPosition(), SoundEvents.PISTON_EXTEND, SoundSource.PLAYERS, 0.9F, 0.9F + charge * 0.4F);
         if (parry(player)) return true;
+        if (JetpackItem.boostedRecently(player)) {
+            RocketPunch.start(player);
+            return true;
+        }
 
         LivingEntity target = null;
         for (LivingEntity e : player.level().getEntitiesOfClass(LivingEntity.class, reachBox(player, REACH), e -> e != player && e.isAlive() && e.isPickable())) {
@@ -187,6 +192,7 @@ public class GauntletItem extends Item {
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         if (!(entity instanceof ServerPlayer player)) return;
+        RocketPunch.tick(player);
         LaunchedTargets.tick(player);
         Long punched = PUNCHED_AT.get(player);
         if (punched == null) return;

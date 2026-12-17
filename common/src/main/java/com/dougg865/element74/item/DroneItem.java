@@ -63,6 +63,7 @@ public class DroneItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         if (stack.getDamageValue() >= BROKEN) lines.add(Component.translatable("message.element74.drone_broken").withStyle(ChatFormatting.RED));
         lines.add(Component.translatable("tooltip.element74.drone.deploy").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tooltip.element74.drone.token", Component.keybind("key.element74.drone")).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tooltip.element74.drone.mine", Component.keybind("key.element74.drone")).withStyle(ChatFormatting.GRAY));
     }
 }

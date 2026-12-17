@@ -6,11 +6,14 @@ import com.dougg865.element74.platform.Platform;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
 
-/** Saltar en el aire impulsa; mantenerlo al caer planea. */
+/** Saltar en el aire impulsa; mantenerlo al caer planea; agacharse en el aire cae en picado. */
 final class JetpackControls {
     private static final double GLIDE_FALL = 0.12;
     private static boolean jumpBefore;
+    private static final double SLAM_SPEED = 1.9;
     private static boolean gliding;
+    private static boolean sneakBefore;
+    private static boolean slamming;
     private static int airTicks;
     private static int used;
 
@@ -23,15 +26,28 @@ final class JetpackControls {
         if (player.onGround() || player.isInWater() || player.onClimbable() || player.isPassenger()) {
             airTicks = 0;
             used = 0;
+            slamming = false;
         } else {
             airTicks++;
         }
         boolean canFly = airTicks > 2 && JetpackItem.isWearing(player) && !player.getAbilities().flying && !player.isSpectator();
         if (canFly && pressed && used < JetpackItem.BOOSTS) {
             used++;
+            slamming = false;
             boost(player);
         }
-        boolean glide = canFly && jump && player.getDeltaMovement().y < 0;
+        boolean sneak = player.input.shiftKeyDown;
+        if (canFly && airTicks > 4 && sneak && !sneakBefore && !slamming) {
+            slamming = true;
+            Platform.INSTANCE.sendToServer(new JetpackPayload(JetpackPayload.SLAM));
+        }
+        sneakBefore = sneak;
+        if (!canFly) slamming = false;
+        if (slamming) {
+            Vec3 v = player.getDeltaMovement();
+            player.setDeltaMovement(v.x * 0.6, -SLAM_SPEED, v.z * 0.6);
+        }
+        boolean glide = canFly && jump && !slamming && player.getDeltaMovement().y < 0;
         if (glide) {
             Vec3 v = player.getDeltaMovement();
             player.setDeltaMovement(v.x * 1.02, Math.max(v.y, -GLIDE_FALL), v.z * 1.02);

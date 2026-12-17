@@ -219,6 +219,29 @@ public class ScreenshotBot implements ClientModInitializer {
         shot(15, "21_dron");
         step(2, () -> {
             firstPerson();
+            command("item replace entity @p weapon.mainhand with element74:wolfram_token");
+        });
+        step(10, () -> server((level, player) -> DroneEntity.command(player)));
+        shot(30, "22_dron_ficha");
+        step(2, () -> {
+            command("kill @e[type=!player]");
+            command("tp @p 0.5 -60 -9.5 0 5");
+            server((level, player) -> {
+                ShieldEntity shield = new ShieldEntity(ModEntities.SHIELD, level);
+                shield.deploy(player, new Vec3(0.5, -60, 0.5), false);
+                level.addFreshEntity(shield);
+                for (int i = 0; i < 4; i++) {
+                    SawDiscEntity disc = new SawDiscEntity(ModEntities.SAW_DISC, level);
+                    disc.setOwner(player);
+                    disc.setPos(-2 + i * 1.3, -58.8 + i * 0.5, -5);
+                    disc.launch(new Vec3(0.2 * i, 0, 1));
+                    level.addFreshEntity(disc);
+                }
+            });
+        });
+        shot(30, "23_discos_atrapados");
+        step(2, () -> {
+            firstPerson();
             command("kill @e[type=!player]");
             command("item replace entity @p armor.chest with minecraft:air");
         });

@@ -56,6 +56,7 @@ public class SawDiscEntity extends OwnedProjectile {
     private static final byte FLYING = 0, STUCK = 1, ORBITING = 2, HELD = 3, RETURNING = 4;
     private static final EntityDataAccessor<Byte> MODE = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> HOT = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> CAGE = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> MINE = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.INT);
 
     private int bouncesLeft = Config.get().discBounces;
@@ -75,6 +76,7 @@ public class SawDiscEntity extends OwnedProjectile {
         builder.define(MODE, FLYING);
         builder.define(MINE, -1);
         builder.define(HOT, false);
+        builder.define(CAGE, -1);
     }
 
     @Override
@@ -219,8 +221,23 @@ public class SawDiscEntity extends OwnedProjectile {
         return isOrbiting() && level().getEntity(entityData.get(MINE)) instanceof StickyMineEntity mine && mine.isAlive() ? mine : null;
     }
 
+    /** Escudo en el que está atrapado, o null. */
+    public ShieldEntity cage() {
+        int id = entityData.get(CAGE);
+        return id >= 0 && level().getEntity(id) instanceof ShieldEntity shield && shield.isAlive() ? shield : null;
+    }
+
+    public boolean canBeCaged() {
+        return entityData.get(MODE) == FLYING && entityData.get(CAGE) < 0;
+    }
+
+    public void cageIn(ShieldEntity shield) {
+        entityData.set(CAGE, shield.getId());
+    }
+
     private void setMode(byte mode) {
         entityData.set(MODE, mode);
+        if (mode != FLYING) entityData.set(CAGE, -1);
         modeTicks = 0;
         ticksSinceBounce = 0;
     }
@@ -244,11 +261,19 @@ public class SawDiscEntity extends OwnedProjectile {
                 dropAsItem();
                 return;
             }
+            if (entityData.get(CAGE) >= 0) {
+                if (cage() == null) {
+                    comeBack();
+                    return;
+                }
+                modeTicks = 0;
+                ticksSinceBounce = 0;
+            }
             if (++ticksSinceBounce > MISS_TICKS && getOwner() instanceof Player) {
                 comeBack();
                 return;
             }
-            StickyMineEntity mine = isHot() ? null : findMine();
+            StickyMineEntity mine = isHot() || entityData.get(CAGE) >= 0 ? null : findMine();
             if (mine != null) {
                 entityData.set(MINE, mine.getId());
                 setMode(ORBITING);
@@ -256,7 +281,9 @@ public class SawDiscEntity extends OwnedProjectile {
                 return;
             }
         }
-        Vec3 pos = position();
+        ShieldEntity cage = cage();
+        // La bola puede estar rodando: si lo ha dejado fuera, lo arrastra con ella.
+        Vec3 pos = cage == null ? position() : cage.keepInside(position());
         double remaining = getDeltaMovement().length();
         // Varios tramos por tick: en una esquina rebota en las dos caras sin atravesarla.
         for (int i = 0; i < 4 && remaining > 1.0E-3; i++) {
@@ -265,21 +292,34 @@ public class SawDiscEntity extends OwnedProjectile {
             BlockHitResult hit = clip(pos, to);
             boolean blocked = hit.getType() != HitResult.Type.MISS;
             Vec3 end = blocked ? hit.getLocation() : to;
+            boolean caged = cage != null && !cage.contains(end);
+            if (caged) end = cage.exit(pos, direction);
             if (!level().isClientSide && (Ricochet.redirect(this, pos, end) || clash(pos, end))) return;
             if (!level().isClientSide) hitAlong(pos, end, Config.get().discDamage * (isHot() ? 2 : 1));
             if (isRemoved()) return;
             remaining -= pos.distanceTo(end);
             pos = end;
+            if (caged) {
+                Vec3 inward = cage.center().subtract(pos).normalize();
+                Vec3 v = getDeltaMovement();
+                // Un pequeño desvío para que no repita siempre el mismo camino.
+                Vec3 bounced = v.subtract(inward.scale(2 * v.dot(inward))).add(random.nextGaussian() * 0.15, random.nextGaussian() * 0.04, random.nextGaussian() * 0.15);
+                setDeltaMovement(bounced.normalize().scale(v.length()));
+                pos = pos.add(inward.scale(0.1));
+                hasImpulse = true;
+                if (!level().isClientSide) playSound(SoundEvents.AMETHYST_BLOCK_HIT, 0.5F, 1.6F);
+                continue;
+            }
             if (!blocked) break;
 
             // Un paso atrás además de separarse de la cara: en una arista exacta el siguiente tramo empezaría dentro del bloque vecino.
             pos = pos.subtract(direction.scale(0.02)).add(Vec3.atLowerCornerOf(hit.getDirection().getNormal()).scale(0.05));
-            if (bouncesLeft <= 0) {
+            if (bouncesLeft <= 0 && cage == null) {
                 setPos(pos);
                 if (!level().isClientSide) stick(hit);
                 return;
             }
-            bouncesLeft--;
+            if (cage == null) bouncesLeft--;
             ticksSinceBounce = 0;
             setDeltaMovement(reflect(getDeltaMovement(), hit.getDirection()));
             hasImpulse = true;

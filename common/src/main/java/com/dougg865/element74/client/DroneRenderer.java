@@ -1,5 +1,6 @@
 package com.dougg865.element74.client;
 
+import net.minecraft.client.renderer.LightTexture;
 import com.dougg865.element74.Element74;
 import com.dougg865.element74.entity.DroneEntity;
 import com.dougg865.element74.registry.ModItems;
@@ -23,6 +24,7 @@ public class DroneRenderer extends EntityRenderer<DroneEntity> {
     private final ItemRenderer items;
     private ItemStack body;
     private ItemStack mine;
+    private ItemStack token;
 
     public DroneRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -34,6 +36,7 @@ public class DroneRenderer extends EntityRenderer<DroneEntity> {
         if (body == null) {
             body = new ItemStack(ModItems.DRONE);
             mine = new ItemStack(ModItems.STICKY_MINE);
+            token = new ItemStack(ModItems.WOLFRAM_TOKEN);
         }
         float time = drone.tickCount + partialTick;
         pose.pushPose();
@@ -44,6 +47,11 @@ public class DroneRenderer extends EntityRenderer<DroneEntity> {
         if (drone.carriesMine()) {
             pose.translate(0, -0.45, 0);
             items.renderStatic(mine, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, drone.level(), drone.getId());
+        }
+        if (drone.holdsToken()) {
+            pose.translate(0, -0.6, 0);
+            pose.mulPose(Axis.YP.rotationDegrees(time * 6 % 360));
+            items.renderStatic(token, ItemDisplayContext.NONE, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pose, buffers, drone.level(), drone.getId());
         }
         pose.popPose();
         super.render(drone, yaw, partialTick, pose, buffers, light);

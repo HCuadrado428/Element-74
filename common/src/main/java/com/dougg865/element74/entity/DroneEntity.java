@@ -40,7 +40,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /** Te sigue, te trae lo que hay por el suelo y reparte minas. */
-public class DroneEntity extends InterpolatedEntity {
+public class DroneEntity extends InterpolatedEntity implements Relay {
     private static final double COLLECT_RANGE = 8;
     private static final double LEASH = 32;
     public static final double SEND_RANGE = 32;
@@ -49,6 +49,9 @@ public class DroneEntity extends InterpolatedEntity {
     private static final int THROWN_GRACE = 100;
     private static final int DELIVERY_TIMEOUT = 200;
     private static final EntityDataAccessor<Boolean> CARRIES_MINE = SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> HOLDS_TOKEN = SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Sin nada a lo que apuntar, sujeta la ficha a esta distancia. */
+    private static final double TOKEN_DISTANCE = 10;
 
     private float health = Config.get().droneHealth;
     private final List<ItemStack> loot = new ArrayList<>();
@@ -57,6 +60,8 @@ public class DroneEntity extends InterpolatedEntity {
     private LivingEntity dropTarget;
     private Vec3 dropPoint;
     private boolean mineRecoverable;
+    private boolean tokenRecoverable;
+    private Vec3 tokenPoint;
     private int deliveryTicks;
 
     public DroneEntity(EntityType<? extends DroneEntity> type, Level level) {
@@ -68,6 +73,7 @@ public class DroneEntity extends InterpolatedEntity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(CARRIES_MINE, false);
+        builder.define(HOLDS_TOKEN, false);
     }
 
     @Override
@@ -111,6 +117,11 @@ public class DroneEntity extends InterpolatedEntity {
         }
         if (carriesMine()) {
             deliver(owner);
+            return;
+        }
+        if (holdsToken()) {
+            if (distanceToSqr(owner) > LEASH * LEASH * 1.5) returnToken(owner);
+            else flyTo(tokenPoint, 1);
             return;
         }
         if (distanceToSqr(owner) > LEASH * LEASH) setPos(hoverPoint(owner));
@@ -178,10 +189,64 @@ public class DroneEntity extends InterpolatedEntity {
         DroneEntity next = new DroneEntity(ModEntities.DRONE, owner.level());
         next.deploy(owner, health, recoverable);
         next.loot.addAll(loot);
-        if (carriesMine()) next.loot.add(new ItemStack(ModItems.STICKY_MINE));
+        if (carriesMine() && mineRecoverable) next.loot.add(new ItemStack(ModItems.STICKY_MINE));
+        if (holdsToken() && tokenRecoverable) next.loot.add(new ItemStack(ModItems.WOLFRAM_TOKEN));
         loot.clear();
         discard();
         owner.level().addFreshEntity(next);
+    }
+
+    // --- Ficha
+
+    public boolean holdsToken() {
+        return entityData.get(HOLDS_TOKEN);
+    }
+
+    @Override
+    public boolean relays(OwnedProjectile shot) {
+        return isAlive() && holdsToken() && isOwnedBy(shot.ownerId());
+    }
+
+    @Override
+    public AABB relayBox() {
+        return getBoundingBox();
+    }
+
+    @Override
+    public void onRelay() {
+        ((ServerLevel) level()).sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.2, getZ(), 12, 0.1, 0.1, 0.1, 0.4);
+        playSound(SoundEvents.NOTE_BLOCK_BELL.value(), 1.2F, 1.5F);
+    }
+
+    private void returnToken(ServerPlayer owner) {
+        entityData.set(HOLDS_TOKEN, false);
+        tokenPoint = null;
+        if (tokenRecoverable) owner.getInventory().placeItemBackInInventory(new ItemStack(ModItems.WOLFRAM_TOKEN));
+    }
+
+    /** Tecla del dron: con una ficha en la mano la sujeta donde apuntes; sin ella, devuelve la que tenga o lleva una mina. */
+    public static boolean command(ServerPlayer player) {
+        DroneEntity drone = of(player);
+        if (drone == null || drone.level() != player.level()) return tell(player, "message.element74.no_drone");
+        ItemStack held = player.getMainHandItem().is(ModItems.WOLFRAM_TOKEN) ? player.getMainHandItem() : player.getOffhandItem();
+        if (!held.is(ModItems.WOLFRAM_TOKEN)) {
+            if (!drone.holdsToken()) return sendWithMine(player);
+            drone.returnToken(player);
+            return true;
+        }
+        if (drone.carriesMine()) return false;
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        BlockHitResult hit = player.level().clip(new ClipContext(eye, eye.add(look.scale(SEND_RANGE)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        double distance = hit.getType() == HitResult.Type.MISS ? TOKEN_DISTANCE : Math.max(1, hit.getLocation().distanceTo(eye) - 1.2);
+        drone.tokenPoint = eye.add(look.scale(distance));
+        if (!drone.holdsToken()) {
+            drone.tokenRecoverable = !player.getAbilities().instabuild;
+            held.consume(1, player);
+            drone.entityData.set(HOLDS_TOKEN, true);
+        }
+        drone.playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 0.8F, 1.9F);
+        return true;
     }
 
     // --- Minas
@@ -280,6 +345,7 @@ public class DroneEntity extends InterpolatedEntity {
         loot.forEach(this::spawnAtLocation);
         loot.clear();
         if (carriesMine() && mineRecoverable) spawnAtLocation(new ItemStack(ModItems.STICKY_MINE));
+        if (holdsToken() && tokenRecoverable) spawnAtLocation(new ItemStack(ModItems.WOLFRAM_TOKEN));
     }
 
     @Override
@@ -289,6 +355,7 @@ public class DroneEntity extends InterpolatedEntity {
         ListTag items = new ListTag();
         for (ItemStack stack : loot) items.add(stack.save(registryAccess()));
         if (carriesMine() && mineRecoverable) items.add(new ItemStack(ModItems.STICKY_MINE).save(registryAccess()));
+        if (holdsToken() && tokenRecoverable) items.add(new ItemStack(ModItems.WOLFRAM_TOKEN).save(registryAccess()));
         tag.put("Loot", items);
     }
 

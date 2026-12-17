@@ -1,5 +1,6 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.combat.GroundSlam;
 import com.dougg865.element74.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -27,10 +28,14 @@ import java.util.WeakHashMap;
 /** Tres impulsos en el aire y planeo. Se lleva en el hueco del peto. */
 public class JetpackItem extends Item implements Equipable {
     public static final int BOOSTS = 3;
+    private static final int PUNCH_WINDOW = 10;
 
     private static final class Flight {
         int used;
         boolean gliding;
+        long boostedAt = Long.MIN_VALUE / 2;
+        /** Altura desde la que se lanza en picado, o NaN. */
+        double slamFrom = Double.NaN;
     }
 
     private static final Map<ServerPlayer, Flight> FLIGHTS = new WeakHashMap<>();
@@ -59,12 +64,39 @@ public class JetpackItem extends Item implements Equipable {
         Flight flight = FLIGHTS.computeIfAbsent(player, p -> new Flight());
         if (flight.used >= BOOSTS) return false;
         flight.used++;
+        flight.boostedAt = player.level().getGameTime();
+        if (!Double.isNaN(flight.slamFrom)) endSlam(player, flight);
         player.resetFallDistance();
         player.getItemBySlot(EquipmentSlot.CHEST).hurtAndBreak(1, player, EquipmentSlot.CHEST);
         exhaust(player, 12, 0.08);
         // Cada impulso suena más agudo: así sabes cuántos te quedan sin mirar nada.
         player.level().playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.6F, 0.8F + flight.used * 0.3F);
         return true;
+    }
+
+    /** Margen para convertir el impulso en un puñetazo cohete. */
+    public static boolean boostedRecently(ServerPlayer player) {
+        Flight flight = FLIGHTS.get(player);
+        return flight != null && player.level().getGameTime() - flight.boostedAt <= PUNCH_WINDOW;
+    }
+
+    public static void slam(ServerPlayer player) {
+        if (!isWearing(player) || player.onGround()) return;
+        Flight flight = FLIGHTS.computeIfAbsent(player, p -> new Flight());
+        if (!Double.isNaN(flight.slamFrom)) return;
+        flight.slamFrom = player.getY();
+        flight.gliding = false;
+        // El juego solo cuenta la caída por debajo de este punto: así no hay daño al aterrizar.
+        player.currentImpulseImpactPos = new Vec3(player.getX(), -10000, player.getZ());
+        player.setIgnoreFallDamageFromCurrentImpulse(true);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.8F, 0.5F);
+    }
+
+    private static void endSlam(ServerPlayer player, Flight flight) {
+        flight.slamFrom = Double.NaN;
+        player.currentImpulseImpactPos = null;
+        player.setIgnoreFallDamageFromCurrentImpulse(false);
+        player.resetFallDistance();
     }
 
     public static void setGliding(ServerPlayer player, boolean gliding) {
@@ -78,7 +110,16 @@ public class JetpackItem extends Item implements Equipable {
         if (flight == null) return;
         if (player.onGround() || player.isInWater() || player.onClimbable() || player.isPassenger()) {
             FLIGHTS.remove(player);
+            if (!Double.isNaN(flight.slamFrom)) {
+                double height = flight.slamFrom - player.getY();
+                endSlam(player, flight);
+                if (player.onGround()) GroundSlam.land(player, height);
+            }
             return;
+        }
+        if (!Double.isNaN(flight.slamFrom)) {
+            player.resetFallDistance();
+            exhaust(player, 2, 0.02);
         }
         if (flight.gliding) {
             player.resetFallDistance();
@@ -106,5 +147,7 @@ public class JetpackItem extends Item implements Equipable {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("tooltip.element74.jetpack.boost", BOOSTS).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tooltip.element74.jetpack.glide").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tooltip.element74.jetpack.slam").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tooltip.element74.jetpack.punch").withStyle(ChatFormatting.GRAY));
     }
 }

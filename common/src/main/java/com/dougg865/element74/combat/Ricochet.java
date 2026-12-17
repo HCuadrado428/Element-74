@@ -1,5 +1,6 @@
 package com.dougg865.element74.combat;
 
+import com.dougg865.element74.entity.Relay;
 import com.dougg865.element74.Feats;
 import com.dougg865.element74.entity.OwnedProjectile;
 import com.dougg865.element74.entity.TokenEntity;
@@ -19,17 +20,19 @@ public final class Ricochet {
     private static final double RANGE = 24;
     private static final float BOOST = 1.5F;
     private static final float MAX_POWER = 4;
+    private static final int REPEAT_DELAY = 10;
 
     private Ricochet() {}
 
     public static boolean redirect(OwnedProjectile shot, Vec3 from, Vec3 to) {
         if (shot.ownerId() == null) return false;
-        for (TokenEntity token : shot.level().getEntitiesOfClass(TokenEntity.class, new AABB(from, to).inflate(1),
-                t -> t.isAlive() && t.isOwnedBy(shot.ownerId()))) {
-            AABB box = token.getBoundingBox().inflate(0.35);
+        for (Entity e : shot.level().getEntities(shot, new AABB(from, to).inflate(1), e -> e instanceof Relay relay && relay.relays(shot))) {
+            Relay relay = (Relay) e;
+            if (relay == shot.lastRelay && shot.tickCount - shot.lastRelayTick < REPEAT_DELAY) continue;
+            AABB box = relay.relayBox().inflate(0.35);
             if (!box.contains(from) && box.clip(from, to).isEmpty()) continue;
-            Vec3 center = token.getBoundingBox().getCenter();
-            Entity target = nextTarget(shot, token, center);
+            Vec3 center = relay.relayBox().getCenter();
+            Entity target = nextTarget(shot, e, center);
             if (target == null) continue;
 
             double speed = shot.getDeltaMovement().length();
@@ -37,20 +40,20 @@ public final class Ricochet {
             shot.setDeltaMovement(target.getBoundingBox().getCenter().subtract(center).normalize().scale(speed));
             shot.hasImpulse = true;
             shot.power = Math.min(MAX_POWER, shot.power * BOOST);
-            token.spend();
+            shot.lastRelay = relay;
+            shot.lastRelayTick = shot.tickCount;
+            relay.onRelay();
             if (++shot.tokenHits >= 3) Feats.award(shot.getOwner(), Feats.CAROM);
             return true;
         }
         return false;
     }
 
-    private static Entity nextTarget(OwnedProjectile shot, TokenEntity used, Vec3 center) {
+    private static Entity nextTarget(OwnedProjectile shot, Entity used, Vec3 center) {
         AABB area = new AABB(center, center).inflate(RANGE);
-        Stream<? extends Entity> tokens = shot.level().getEntitiesOfClass(TokenEntity.class, area,
-                t -> t != used && t.isAlive() && t.isOwnedBy(shot.ownerId())).stream();
-        Entity token = nearest(shot, center, tokens);
-        if (token != null) return token;
-        return nearestEnemy(shot, center);
+        // Primero otra ficha en el aire, para encadenar. Un relevo fijo no cuenta: el disparo se quedaría yendo y viniendo.
+        Entity token = nearest(shot, center, shot.level().getEntitiesOfClass(TokenEntity.class, area, t -> t != used && t.relays(shot)).stream());
+        return token != null ? token : nearestEnemy(shot, center);
     }
 
     public static LivingEntity nearestEnemy(OwnedProjectile shot, Vec3 center) {

@@ -23,6 +23,9 @@ public abstract class OwnedProjectile extends Entity implements TraceableEntity 
     /** Multiplicador de daño; sube al rebotar en fichas. */
     public float power = 1;
     public int tokenHits;
+    /** Último rebote, para no repetirlo nada más salir de él. */
+    public Relay lastRelay;
+    public int lastRelayTick;
 
     protected OwnedProjectile(EntityType<? extends OwnedProjectile> type, Level level) {
         super(type, level);

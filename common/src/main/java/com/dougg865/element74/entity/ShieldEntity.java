@@ -107,6 +107,7 @@ public class ShieldEntity extends InterpolatedEntity {
             return;
         }
         stopProjectiles();
+        catchDiscs();
         if (isRolling()) roll();
         repelMobs();
     }
@@ -133,6 +134,34 @@ public class ShieldEntity extends InterpolatedEntity {
         return (e instanceof SawDiscEntity || e instanceof NailEntity || e instanceof StickyMineEntity) && !((OwnedProjectile) e).isOwnedBy(ownerId());
     }
 
+    /** Tus discos que entran desde fuera se quedan rebotando dentro, si tú no estás en la bola. */
+    private void catchDiscs() {
+        Entity owner = getOwner();
+        if (owner != null && contains(owner.getBoundingBox().getCenter())) return;
+        Vec3 center = center();
+        for (SawDiscEntity disc : level().getEntitiesOfClass(SawDiscEntity.class, new AABB(center, center).inflate(RADIUS + 1), d -> d.canBeCaged() && d.isOwnedBy(ownerId()))) {
+            if (contains(disc.position()) && disc.tickCount > 2) disc.cageIn(this);
+        }
+    }
+
+    private boolean hasDiscs() {
+        Vec3 center = center();
+        return !level().getEntitiesOfClass(SawDiscEntity.class, new AABB(center, center).inflate(RADIUS + 1), d -> d.cage() == this).isEmpty();
+    }
+
+    /** Punto por el que se saldría de la bola yendo desde dentro en esa dirección. */
+    Vec3 exit(Vec3 from, Vec3 direction) {
+        Vec3 d = from.subtract(center());
+        double b = d.dot(direction);
+        double c = d.lengthSqr() - RADIUS * RADIUS;
+        return from.add(direction.scale(Math.max(0, -b + Math.sqrt(Math.max(0, b * b - c)))));
+    }
+
+    Vec3 keepInside(Vec3 point) {
+        if (contains(point)) return point;
+        return center().add(point.subtract(center()).normalize().scale(RADIUS - 0.3));
+    }
+
     private void absorb(float amount, Vec3 at) {
         entityData.set(HEALTH, Math.max(0, health() - amount / Config.get().shieldHealth));
         ((ServerLevel) level()).sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 8, 0.1, 0.1, 0.1, 0.3);
@@ -141,11 +170,18 @@ public class ShieldEntity extends InterpolatedEntity {
 
     private void repelMobs() {
         Vec3 center = center();
+        boolean blender = isRolling() && hasDiscs();
         for (LivingEntity mob : level().getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(RADIUS + 1), e -> e.isAlive() && e instanceof Enemy)) {
             Vec3 offset = mob.getBoundingBox().getCenter().subtract(center);
             if (offset.length() > RADIUS + mob.getBbWidth() / 2) continue;
             Vec3 out = new Vec3(offset.x, 0, offset.z);
             out = out.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : out.normalize();
+            if (blender) {
+                // Con discos dentro no los aparta: se los traga y los lleva consigo.
+                mob.setDeltaMovement(rollDirection.scale(ROLL_SPEED).add(out.scale(-0.12)).add(0, 0.05, 0));
+                mob.hasImpulse = true;
+                continue;
+            }
             if (isRolling() && flatten(mob, out)) continue;
             double push = 0.3 + 0.12 * (RADIUS - Math.min(RADIUS, offset.length()));
             mob.setDeltaMovement(out.x * push, Math.max(mob.getDeltaMovement().y, 0.08), out.z * push);

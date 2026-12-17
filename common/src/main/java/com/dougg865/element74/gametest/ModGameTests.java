@@ -1,5 +1,6 @@
 package com.dougg865.element74.gametest;
 
+import com.dougg865.element74.combat.RocketPunch;
 import net.minecraft.world.entity.EquipmentSlot;
 import com.dougg865.element74.item.DroneItem;
 import com.dougg865.element74.item.JetpackItem;
@@ -118,6 +119,10 @@ public class ModGameTests {
         add(tests, "drone_brings_items", ModGameTests::droneItems);
         add(tests, "drone_delivers_mine", ModGameTests::droneMine);
         add(tests, "broken_drone_can_be_repaired", ModGameTests::droneBreaks);
+        add(tests, "slam_hits_around", ModGameTests::slam);
+        add(tests, "rocket_punch_carries_enemy", ModGameTests::rocketPunch);
+        add(tests, "shield_cages_discs", ModGameTests::cagedDisc);
+        add(tests, "drone_token_relays_twice", ModGameTests::droneToken);
         add(tests, "detonation_flings_discs", ModGameTests::detonationFlings);
         return tests;
     }
@@ -788,6 +793,102 @@ public class ModGameTests {
         pack.getItem().inventoryTick(pack, helper.getLevel(), player, 38, false);
         helper.assertTrue(player.fallDistance == 0, "Planear no quita el daño de caída");
         finish(helper, player);
+    }
+
+    private static void slam(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 5.5);
+        player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModItems.JETPACK));
+        Mob husk = mob(helper, EntityType.HUSK, 7.5, 5.5);
+        ItemStack pack = player.getItemBySlot(EquipmentSlot.CHEST);
+        Vec3 ground = player.position();
+        helper.runAfterDelay(3, () -> {
+            player.setOnGround(false);
+            player.setPos(ground.add(0, 15, 0));
+            JetpackItem.slam(player);
+            player.setPos(ground);
+            float health = player.getHealth();
+            player.causeFallDamage(15, 1, helper.getLevel().damageSources().fall());
+            helper.assertTrue(player.getHealth() == health, "Se hace daño al caer");
+            player.setOnGround(true);
+            pack.getItem().inventoryTick(pack, helper.getLevel(), player, 38, false);
+            helper.assertTrue(husk.getHealth() < husk.getMaxHealth() - 5, "La onda hace poco: " + (husk.getMaxHealth() - husk.getHealth()));
+            helper.assertTrue(husk.getDeltaMovement().y > 0.4, "No lo levanta");
+            finish(helper, player);
+        });
+    }
+
+    private static void rocketPunch(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 1.5);
+        player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModItems.JETPACK));
+        Mob husk = mob(helper, EntityType.HUSK, 3.5, 5.5);
+        double start = husk.getX();
+        keepTicking(helper, player);
+        helper.runAfterDelay(3, () -> {
+            player.setOnGround(false);
+            helper.assertTrue(JetpackItem.boost(player), "No hay impulso");
+            helper.assertTrue(GauntletItem.punch(player, 0), "No golpea");
+            helper.assertTrue(RocketPunch.isDashing(player), "No sale disparado");
+            helper.assertTrue(player.getDeltaMovement().x > 1, "No avanza");
+        });
+        helper.runAfterDelay(8, () -> {
+            helper.assertTrue(husk.isDeadOrDying() || husk.getHealth() < 12, "Poco daño: " + husk.getHealth());
+            helper.assertTrue(husk.getX() - start > 2, "No se lo lleva, avanza " + (husk.getX() - start));
+            finish(helper, player);
+        });
+    }
+
+    private static void cagedDisc(GameTestHelper helper) {
+        ServerPlayer player = distantPlayer(helper);
+        ShieldEntity shield = shield(helper, player);
+        SawDiscEntity disc = disc(helper, player.getUUID(), 0.7, 3.5, 5.5, new Vec3(1, 0, 0));
+        helper.runAfterDelay(50, () -> {
+            helper.assertTrue(disc.isAlive() && disc.cage() == shield, "No se queda atrapado");
+            helper.assertTrue(disc.bouncesLeft() >= Config.get().discBounces - 1, "Gasta rebotes: " + disc.bouncesLeft());
+            helper.assertTrue(disc.position().distanceTo(shield.center()) <= ShieldEntity.RADIUS + 0.2, "Se sale");
+            shield.discard();
+        });
+        helper.runAfterDelay(53, () -> {
+            helper.assertTrue(disc.isRemoved() || disc.cage() == null, "Sigue atrapado sin escudo");
+            disc.discard();
+            finish(helper, player);
+        });
+    }
+
+    private static void droneToken(GameTestHelper helper) {
+        wall(helper, 9);
+        ServerPlayer player = boxer(helper, 2.5);
+        player.getAbilities().instabuild = false;
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WOLFRAM_TOKEN));
+        DroneEntity drone = drone(helper, player);
+        Mob husk = mob(helper, EntityType.HUSK, 5.5, 9.5);
+        helper.runAfterDelay(2, () -> helper.assertTrue(DroneEntity.command(player) && drone.holdsToken(), "No coge la ficha"));
+        float[] health = new float[1];
+        helper.runAfterDelay(40, () -> {
+            Vec3 at = drone.relayBox().getCenter();
+            NailEntity nail = new NailEntity(ModEntities.NAIL, helper.getLevel());
+            nail.setOwner(player);
+            nail.setPos(at.subtract(2, 0, 0));
+            nail.launch(new Vec3(1, 0, 0));
+            helper.getLevel().addFreshEntity(nail);
+        });
+        helper.runAfterDelay(50, () -> {
+            health[0] = husk.getHealth();
+            helper.assertTrue(health[0] < husk.getMaxHealth(), "No desvía el primer clavo");
+            helper.assertTrue(drone.holdsToken(), "Gasta la ficha");
+            Vec3 at = drone.relayBox().getCenter();
+            NailEntity nail = new NailEntity(ModEntities.NAIL, helper.getLevel());
+            nail.setOwner(player);
+            nail.setPos(at.subtract(2, 0, 0));
+            nail.launch(new Vec3(1, 0, 0));
+            helper.getLevel().addFreshEntity(nail);
+        });
+        helper.runAfterDelay(60, () -> {
+            helper.assertTrue(husk.getHealth() < health[0], "No desvía el segundo");
+            helper.assertTrue(DroneEntity.command(player) && !drone.holdsToken(), "No la suelta");
+            helper.assertTrue(player.getInventory().countItem(ModItems.WOLFRAM_TOKEN) == 1, "No devuelve la ficha");
+            drone.discard();
+            finish(helper, player);
+        });
     }
 
     private static DroneEntity drone(GameTestHelper helper, ServerPlayer owner) {

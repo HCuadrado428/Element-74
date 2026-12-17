@@ -174,6 +174,9 @@ public class ScreenshotBot implements ClientModInitializer {
         shot(25, "14_tecla_cargando");
         step(2, () -> ClientHooks.PUNCH.setDown(false));
         shot(3, "15_tecla_golpe");
+        step(20, () -> mc.options.keyAttack.setDown(true));
+        shot(24, "17_sierra_girando");
+        step(2, () -> mc.options.keyAttack.setDown(false));
         step(40, () -> {
             command("kill @e[type=!player]");
             String[] items = {"saw_launcher", "saw_blade", "sticky_mine", "raw_wolfram", "wolfram_ingot", "wolfram_nugget",

@@ -32,9 +32,7 @@ public class NailGunItem extends Item {
         ItemStack ammo = Ammo.find(player, ModItems.NAIL);
         boolean free = player.getAbilities().instabuild;
         if (ammo.isEmpty() && !free) return InteractionResultHolder.fail(stack);
-        if (level.isClientSide) {
-            player.setXRot(Math.max(-90, player.getXRot() - 0.5F));
-        } else {
+        if (!level.isClientSide) {
             NailEntity nail = new NailEntity(ModEntities.NAIL, level);
             nail.shootFrom(player, !free);
             level.addFreshEntity(nail);

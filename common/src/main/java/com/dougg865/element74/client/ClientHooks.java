@@ -54,7 +54,9 @@ public final class ClientHooks {
         QuickPunch.tick(mc, PUNCH);
         tickDetonator(mc);
 
-        if (mc.screen == null && mc.options.keyAttack.isDown() && SawLauncherItem.canGrind(mc.player)) {
+        boolean grinding = mc.screen == null && mc.options.keyAttack.isDown() && SawLauncherItem.canGrind(mc.player);
+        BladeSpin.tick(grinding);
+        if (grinding) {
             if (grindTicks++ % SawLauncherItem.GRIND_INTERVAL == 0) Platform.INSTANCE.sendToServer(new GrindPayload());
         } else {
             grindTicks = 0;

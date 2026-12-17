@@ -164,7 +164,7 @@ public class StickyMineEntity extends OwnedProjectile {
             return;
         }
         setPos(position().add(getDeltaMovement()));
-        setDeltaMovement(getDeltaMovement().scale(0.99).add(0, -GRAVITY, 0));
+        if (!isNoGravity()) setDeltaMovement(getDeltaMovement().scale(0.99).add(0, -GRAVITY, 0));
     }
 
     private boolean canHitEntity(Entity target) {
@@ -261,6 +261,8 @@ public class StickyMineEntity extends OwnedProjectile {
         if (isPrimed()) power = PARRY_BOOST;
         fall();
         punched = true;
+        // Golpeada va en línea recta, justo hacia la mira.
+        setNoGravity(true);
         setPos(player.getEyePosition().add(player.getLookAngle().scale(0.6)));
         setDeltaMovement(player.getLookAngle().scale(2));
     }

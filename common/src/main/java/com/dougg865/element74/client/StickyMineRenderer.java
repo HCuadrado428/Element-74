@@ -3,7 +3,6 @@ package com.dougg865.element74.client;
 import com.dougg865.element74.entity.StickyMineEntity;
 import com.dougg865.element74.registry.ModItems;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -33,8 +32,6 @@ public class StickyMineRenderer extends EntityRenderer<StickyMineEntity> {
         if (mine.isAttached()) {
             pose.mulPose(mine.face().getRotation());
             pose.translate(0, -mine.getBbHeight() / 2, 0);
-        } else {
-            pose.mulPose(Axis.XP.rotationDegrees((mine.tickCount + partialTick) * 25));
         }
         // Late cada vez más deprisa según se acaba la mecha.
         float pulse = mine.isPrimed() ? 1 + 0.12F * (float) Math.abs(Math.sin(Math.pow(mine.primedTicks() + partialTick, 1.6) * 0.25)) : 1;

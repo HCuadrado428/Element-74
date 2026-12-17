@@ -65,8 +65,6 @@ public class SawLauncherItem extends Item {
             stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
             level.playSound(null, player.blockPosition(), SoundEvents.PISTON_EXTEND, SoundSource.PLAYERS, 0.8F, 1.6F);
             level.playSound(null, player.blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.PLAYERS, 0.6F, 1.8F);
-        } else {
-            player.setXRot(Math.max(-90, player.getXRot() - 4));
         }
         player.getCooldowns().addCooldown(this, FIRE_COOLDOWN);
         return InteractionResultHolder.consume(stack);

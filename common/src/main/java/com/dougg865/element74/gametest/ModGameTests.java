@@ -730,6 +730,7 @@ public class ModGameTests {
             mine.punch(player);
             player.setXRot(0);
             mine.setDeltaMovement(2, 0, 0);
+            helper.assertTrue(mine.isNoGravity(), "No va en línea recta");
         });
         helper.runAfterDelay(12, () -> {
             helper.assertTrue(mine.isRemoved(), "No explota");

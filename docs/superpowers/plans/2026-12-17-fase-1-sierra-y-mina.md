@@ -24,10 +24,10 @@
 - Disparo en creativo: no da discos gratis al recogerlos.
 
 ## Tareas
-- [ ] **1. Base:** Gradle, registro común, metadatos de los dos cargadores y compilación en Actions.
-- [ ] **2. Material:** mena, bloque, piezas, recetas, botín, etiquetas, generación. Prueba: `recipesLoad`, `oreDropsRaw`.
-- [ ] **3. Disco:** `SawDiscEntity` (modos FLYING, STUCK, ORBIT). Pruebas: `discBounces`, `discPierces`, `discSticksAfterLastBounce`.
-- [ ] **4. Lanzasierras:** disparo, límite de 5, sierra en mano, pose.
-- [ ] **5. Mina:** `StickyMineEntity`, `MineManager.detonateAll`. Pruebas: `mineSticksToWall`, `mineExplosionKeepsBlocks`, `fourthMineDropsOldest`.
-- [ ] **6. Combo:** órbita y salida al detonar. Pruebas: `discOrbitsOwnMine`, `discIgnoresOtherMine`, `detonationFlingsDiscs`.
-- [ ] **7. Revisión visual** en un cliente real: modelos en mano, inventario, pose y órbita.
+- [x] **1. Base:** Gradle, registro común, metadatos de los dos cargadores y compilación en Actions.
+- [x] **2. Material:** mena, bloque, piezas, recetas, botín, etiquetas, generación. Prueba: `recipesLoad`, `oreDropsRaw`.
+- [x] **3. Disco:** `SawDiscEntity` (modos FLYING, STUCK, ORBIT). Pruebas: `discBounces`, `discPierces`, `discSticksAfterLastBounce`.
+- [x] **4. Lanzasierras:** disparo, límite de 5, sierra en mano, pose.
+- [x] **5. Mina:** `StickyMineEntity`, `MineManager.detonateAll`. Pruebas: `mineSticksToWall`, `mineExplosionKeepsBlocks`, `fourthMineDropsOldest`.
+- [x] **6. Combo:** órbita y salida al detonar. Pruebas: `discOrbitsOwnMine`, `discIgnoresOtherMine`, `detonationFlingsDiscs`.
+- [x] **7. Revisión visual** en un cliente real: modelos en mano, inventario, pose y órbita.

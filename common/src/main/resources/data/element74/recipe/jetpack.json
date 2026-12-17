@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "plp",
+    "kgk",
+    "plp"
+  ],
+  "key": {
+    "p": {
+      "item": "element74:wolfram_plate"
+    },
+    "l": {
+      "item": "minecraft:leather"
+    },
+    "k": {
+      "item": "element74:energy_core"
+    },
+    "g": {
+      "item": "element74:wolfram_gear"
+    }
+  },
+  "result": {
+    "id": "element74:jetpack",
+    "count": 1
+  }
+}

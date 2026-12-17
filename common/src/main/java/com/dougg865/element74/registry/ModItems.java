@@ -1,5 +1,8 @@
 package com.dougg865.element74.registry;
 
+import com.dougg865.element74.item.DroneItem;
+import com.dougg865.element74.item.JetpackItem;
+import com.dougg865.element74.item.ShieldEmitterItem;
 import com.dougg865.element74.item.GauntletItem;
 import com.dougg865.element74.item.NailGunItem;
 import com.dougg865.element74.item.SawLauncherItem;
@@ -27,6 +30,9 @@ public final class ModItems {
             .attributes(SwordItem.createAttributes(Tiers.STONE, 3, -2.4F))));
     public static final Item WOLFRAM_TOKEN = add("wolfram_token", new WolframTokenItem(new Item.Properties()));
     public static final Item STICKY_MINE = add("sticky_mine", new StickyMineItem(new Item.Properties().stacksTo(16)));
+    public static final Item SHIELD_EMITTER = add("shield_emitter", new ShieldEmitterItem(new Item.Properties().stacksTo(1)));
+    public static final Item JETPACK = add("jetpack", new JetpackItem(new Item.Properties().durability(600)));
+    public static final Item DRONE = add("drone", new DroneItem(new Item.Properties().durability(DroneItem.DURABILITY)));
     public static final Item RAW_WOLFRAM = add("raw_wolfram", new Item(new Item.Properties()));
     public static final Item WOLFRAM_INGOT = add("wolfram_ingot", new Item(new Item.Properties()));
     public static final Item WOLFRAM_NUGGET = add("wolfram_nugget", new Item(new Item.Properties()));

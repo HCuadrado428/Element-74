@@ -1,0 +1,261 @@
+package com.dougg865.element74.entity;
+
+import com.dougg865.element74.Config;
+import com.dougg865.element74.Feats;
+import com.dougg865.element74.registry.ModDamage;
+import com.dougg865.element74.registry.ModEntities;
+import com.dougg865.element74.registry.ModItems;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.FishingHook;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/** Bola de energía: para lo que viene de fuera, deja salir lo de dentro y rueda si le das un puñetazo cargado. */
+public class ShieldEntity extends InterpolatedEntity {
+    public static final double RADIUS = 4;
+    private static final int ROLL_TICKS = 50;
+    private static final double ROLL_SPEED = 0.75;
+    private static final float PROJECTILE_COST = 4;
+    private static final EntityDataAccessor<Float> HEALTH = SynchedEntityData.defineId(ShieldEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Boolean> ROLLING = SynchedEntityData.defineId(ShieldEntity.class, EntityDataSerializers.BOOLEAN);
+
+    private int life;
+    private int rollTicks;
+    private Vec3 rollDirection = Vec3.ZERO;
+    private final Map<UUID, Integer> rolledOver = new HashMap<>();
+    /** Solo en el cliente: destello al recibir un golpe. */
+    private float lastHealth = 1;
+    private int flash;
+
+    public ShieldEntity(EntityType<? extends ShieldEntity> type, Level level) {
+        super(type, level);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(HEALTH, 1F);
+        builder.define(ROLLING, false);
+    }
+
+    @Override
+    protected Item asItem() {
+        return ModItems.SHIELD_EMITTER;
+    }
+
+    public void deploy(Player player, Vec3 at, boolean recoverable) {
+        setOwner(player);
+        this.recoverable = recoverable;
+        setPos(at);
+    }
+
+    public Vec3 center() {
+        return position().add(0, 1, 0);
+    }
+
+    public boolean contains(Vec3 point) {
+        return point.distanceToSqr(center()) <= RADIUS * RADIUS;
+    }
+
+    /** De 0 a 1. */
+    public float health() {
+        return entityData.get(HEALTH);
+    }
+
+    public boolean isRolling() {
+        return entityData.get(ROLLING);
+    }
+
+    public float flash(float partialTick) {
+        return Math.max(0, flash - partialTick) / 6;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide) {
+            interpolate();
+            if (flash > 0) flash--;
+            if (health() < lastHealth) flash = 6;
+            lastHealth = health();
+            return;
+        }
+        if (++life > Config.get().shieldSeconds * 20 || health() <= 0) {
+            finish();
+            return;
+        }
+        stopProjectiles();
+        if (isRolling()) roll();
+        repelMobs();
+    }
+
+    private void stopProjectiles() {
+        Vec3 center = center();
+        for (Entity e : level().getEntities(this, new AABB(center, center).inflate(RADIUS + 6), this::isForeignShot)) {
+            Vec3 from = e.position();
+            Vec3 motion = e.getDeltaMovement();
+            if (motion.lengthSqr() < 0.01 || contains(from)) continue;
+            // Punto del recorrido del próximo tick más cercano al centro.
+            double t = Math.max(0, Math.min(1, center.subtract(from).dot(motion) / motion.lengthSqr()));
+            if (!contains(from.add(motion.scale(t)))) continue;
+            Vec3 normal = from.subtract(center).normalize();
+            e.setDeltaMovement(motion.subtract(normal.scale(2 * motion.dot(normal))).scale(0.5));
+            e.hasImpulse = true;
+            e.hurtMarked = true;
+            absorb(PROJECTILE_COST, center.add(normal.scale(RADIUS)));
+        }
+    }
+
+    private boolean isForeignShot(Entity e) {
+        if (e instanceof Projectile shot) return !(e instanceof FishingHook) && (shot.getOwner() == null || !isOwnedBy(shot.getOwner().getUUID()));
+        return (e instanceof SawDiscEntity || e instanceof NailEntity || e instanceof StickyMineEntity) && !((OwnedProjectile) e).isOwnedBy(ownerId());
+    }
+
+    private void absorb(float amount, Vec3 at) {
+        entityData.set(HEALTH, Math.max(0, health() - amount / Config.get().shieldHealth));
+        ((ServerLevel) level()).sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 8, 0.1, 0.1, 0.1, 0.3);
+        level().playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_HIT, getSoundSource(), 1.5F, 0.7F);
+    }
+
+    private void repelMobs() {
+        Vec3 center = center();
+        for (LivingEntity mob : level().getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(RADIUS + 1), e -> e.isAlive() && e instanceof Enemy)) {
+            Vec3 offset = mob.getBoundingBox().getCenter().subtract(center);
+            if (offset.length() > RADIUS + mob.getBbWidth() / 2) continue;
+            Vec3 out = new Vec3(offset.x, 0, offset.z);
+            out = out.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : out.normalize();
+            if (isRolling() && flatten(mob, out)) continue;
+            double push = 0.3 + 0.12 * (RADIUS - Math.min(RADIUS, offset.length()));
+            mob.setDeltaMovement(out.x * push, Math.max(mob.getDeltaMovement().y, 0.08), out.z * push);
+            mob.hasImpulse = true;
+        }
+    }
+
+    private boolean flatten(LivingEntity mob, Vec3 out) {
+        Integer last = rolledOver.get(mob.getUUID());
+        if (last != null && tickCount - last < 15) return false;
+        rolledOver.put(mob.getUUID(), tickCount);
+        mob.hurt(ModDamage.source(level(), ModDamage.SHIELD, this, getOwner()), Config.get().shieldRollDamage);
+        Vec3 launch = rollDirection.scale(1.1).add(out.scale(0.4)).add(0, 0.45, 0);
+        mob.setDeltaMovement(launch);
+        mob.hurtMarked = true;
+        playSound(SoundEvents.IRON_GOLEM_DAMAGE, 0.8F, 0.6F);
+        if (rolledOver.size() >= 3) Feats.award(getOwner(), Feats.STEAMROLLER);
+        return true;
+    }
+
+    /** Puñetazo cargado a tu propia bola: estás dentro o la tienes delante. */
+    public static boolean tryRoll(ServerPlayer player) {
+        Vec3 eye = player.getEyePosition();
+        for (ShieldEntity shield : player.level().getEntitiesOfClass(ShieldEntity.class, player.getBoundingBox().inflate(RADIUS + 4),
+                s -> s.isOwnedBy(player.getUUID()) && !s.isRolling())) {
+            if (!shield.contains(eye) && !shield.contains(eye.add(player.getLookAngle().scale(3.5)))) continue;
+            Vec3 look = player.getLookAngle();
+            Vec3 flat = new Vec3(look.x, 0, look.z);
+            if (flat.lengthSqr() < 1.0E-4) continue;
+            shield.rollDirection = flat.normalize();
+            shield.entityData.set(ROLLING, true);
+            shield.playSound(SoundEvents.BEACON_POWER_SELECT, 1.2F, 0.6F);
+            return true;
+        }
+        return false;
+    }
+
+    private void roll() {
+        double before = getX() * rollDirection.x + getZ() * rollDirection.z;
+        setDeltaMovement(rollDirection.scale(ROLL_SPEED).add(0, -0.4, 0));
+        move(MoverType.SELF, getDeltaMovement());
+        double advanced = getX() * rollDirection.x + getZ() * rollDirection.z - before;
+        // Se acaba al chocar contra algo que no puede subir.
+        if (++rollTicks > ROLL_TICKS || rollTicks > 1 && advanced < 0.1) finish();
+    }
+
+    @Override
+    public float maxUpStep() {
+        return 1.1F;
+    }
+
+    private void finish() {
+        Vec3 c = center();
+        ((ServerLevel) level()).sendParticles(ParticleTypes.ELECTRIC_SPARK, c.x, c.y, c.z, 60, 2, 2, 2, 0.2);
+        playSound(SoundEvents.BEACON_DEACTIVATE, 1, 1.4F);
+        if (getOwner() instanceof Player player && player.isAlive()) {
+            if (recoverable) player.getInventory().placeItemBackInInventory(new ItemStack(asItem()));
+            if (!player.getAbilities().instabuild) player.getCooldowns().addCooldown(asItem(), Config.get().shieldCooldownSeconds * 20);
+            discard();
+        } else {
+            dropAsItem();
+        }
+    }
+
+    /** Un jugador solo tiene una bola: colocar otra cierra la anterior. */
+    public static void closeOthers(ServerPlayer player) {
+        for (ServerLevel level : player.server.getAllLevels()) {
+            level.getEntities(ModEntities.SHIELD, s -> s.isAlive() && s.isOwnedBy(player.getUUID())).forEach(ShieldEntity::finish);
+        }
+    }
+
+    /** ¿Un escudo evita este daño? Cuenta lo que llega de fuera, y las minas de su dueño aunque exploten dentro. */
+    public static boolean blocks(LivingEntity victim, DamageSource source, float amount) {
+        if (victim.level().isClientSide) return false;
+        boolean explosion = source.is(DamageTypeTags.IS_EXPLOSION);
+        if (!explosion && !source.is(DamageTypeTags.IS_PROJECTILE) && !(source.getDirectEntity() instanceof OwnedProjectile)) return false;
+        Vec3 origin = source.getSourcePosition();
+        if (origin == null || source.getDirectEntity() instanceof ShieldEntity) return false;
+        Vec3 point = victim.getBoundingBox().getCenter();
+        for (ShieldEntity shield : victim.level().getEntitiesOfClass(ShieldEntity.class, victim.getBoundingBox().inflate(RADIUS + 1), s -> s.isAlive() && s.contains(point))) {
+            if (!shield.contains(origin)) {
+                shield.absorb(amount, shield.center().add(origin.subtract(shield.center()).normalize().scale(RADIUS)));
+                return true;
+            }
+            if (explosion && victim instanceof Player && source.getDirectEntity() instanceof StickyMineEntity mine && shield.isOwnedBy(mine.ownerId())) return true;
+        }
+        return false;
+    }
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return new AABB(center(), center()).inflate(RADIUS + 0.5);
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        return distance < 160 * 160;
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("Life", life);
+        tag.putFloat("Health", health());
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        life = tag.getInt("Life");
+        entityData.set(HEALTH, tag.getFloat("Health"));
+    }
+}

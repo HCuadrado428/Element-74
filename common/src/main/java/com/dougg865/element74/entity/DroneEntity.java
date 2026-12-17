@@ -1,0 +1,302 @@
+package com.dougg865.element74.entity;
+
+import com.dougg865.element74.Config;
+import com.dougg865.element74.item.DroneItem;
+import com.dougg865.element74.registry.ModEntities;
+import com.dougg865.element74.registry.ModItems;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+/** Te sigue, te trae lo que hay por el suelo y reparte minas. */
+public class DroneEntity extends InterpolatedEntity {
+    private static final double COLLECT_RANGE = 8;
+    private static final double LEASH = 32;
+    public static final double SEND_RANGE = 32;
+    private static final int MAX_STACKS = 9;
+    /** Lo que acabas de tirar tú no te lo devuelve enseguida. */
+    private static final int THROWN_GRACE = 100;
+    private static final int DELIVERY_TIMEOUT = 200;
+    private static final EntityDataAccessor<Boolean> CARRIES_MINE = SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.BOOLEAN);
+
+    private float health = Config.get().droneHealth;
+    private final List<ItemStack> loot = new ArrayList<>();
+    private ItemEntity wanted;
+    private BlockHitResult dropBlock;
+    private LivingEntity dropTarget;
+    private Vec3 dropPoint;
+    private boolean mineRecoverable;
+    private int deliveryTicks;
+
+    public DroneEntity(EntityType<? extends DroneEntity> type, Level level) {
+        super(type, level);
+        noPhysics = true;
+        setNoGravity(true);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(CARRIES_MINE, false);
+    }
+
+    @Override
+    protected Item asItem() {
+        return ModItems.DRONE;
+    }
+
+    public void deploy(Player player, float health, boolean recoverable) {
+        setOwner(player);
+        this.recoverable = recoverable;
+        this.health = health;
+        setPos(hoverPoint(player));
+        setYRot(player.getYRot());
+    }
+
+    public boolean carriesMine() {
+        return entityData.get(CARRIES_MINE);
+    }
+
+    public static DroneEntity of(ServerPlayer player) {
+        for (ServerLevel level : player.server.getAllLevels()) {
+            for (DroneEntity drone : level.getEntities(ModEntities.DRONE, d -> d.isAlive() && d.isOwnedBy(player.getUUID()))) return drone;
+        }
+        return null;
+    }
+
+    // --- Comportamiento
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide) {
+            interpolate();
+            return;
+        }
+        ServerPlayer owner = level().getServer().getPlayerList().getPlayer(ownerId());
+        if (owner == null || !owner.isAlive()) return;
+        if (owner.level() != level()) {
+            followTo(owner);
+            return;
+        }
+        if (carriesMine()) {
+            deliver(owner);
+            return;
+        }
+        if (distanceToSqr(owner) > LEASH * LEASH) setPos(hoverPoint(owner));
+
+        if (tickCount % 5 == 0 || wanted != null && !wanted.isAlive()) wanted = loot.size() < MAX_STACKS ? findItem(owner) : null;
+        if (wanted != null) {
+            flyTo(wanted.position().add(0, 0.4, 0), 0.5);
+            if (distanceToSqr(wanted) < 1) collect(owner);
+        } else {
+            Vec3 hover = hoverPoint(owner);
+            flyTo(hover, 0.7);
+            if (!loot.isEmpty() && position().distanceToSqr(hover) < 2.5) handOver(owner);
+        }
+    }
+
+    private static Vec3 hoverPoint(Player owner) {
+        double yaw = Math.toRadians(owner.getYRot());
+        Vec3 forward = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
+        Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
+        return owner.getEyePosition().add(forward.scale(-0.6)).add(right.scale(-1.1)).add(0, 0.35, 0);
+    }
+
+    private void flyTo(Vec3 target, double maxSpeed) {
+        Vec3 path = target.subtract(position());
+        double speed = Math.min(maxSpeed, path.length() * 0.25);
+        Vec3 wantedMotion = path.lengthSqr() < 1.0E-4 ? Vec3.ZERO : path.normalize().scale(speed);
+        Vec3 motion = getDeltaMovement().lerp(wantedMotion, 0.35);
+        setDeltaMovement(motion);
+        setPos(position().add(motion));
+        if (motion.horizontalDistanceSqr() > 0.004) {
+            float yaw = (float) Math.toDegrees(Math.atan2(-motion.x, motion.z));
+            setYRot(Mth.rotLerp(0.3F, getYRot(), yaw));
+        }
+    }
+
+    private ItemEntity findItem(ServerPlayer owner) {
+        return level().getEntitiesOfClass(ItemEntity.class, owner.getBoundingBox().inflate(COLLECT_RANGE), i -> wants(owner, i)).stream()
+                .min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+    }
+
+    private static boolean wants(ServerPlayer owner, ItemEntity item) {
+        if (!item.isAlive() || item.hasPickUpDelay() || item.getOwner() == owner && item.getAge() < THROWN_GRACE) return false;
+        Inventory inventory = owner.getInventory();
+        return inventory.getFreeSlot() >= 0 || inventory.getSlotWithRemainingSpace(item.getItem()) >= 0;
+    }
+
+    private void collect(ServerPlayer owner) {
+        for (ItemEntity item : level().getEntitiesOfClass(ItemEntity.class, getBoundingBox().inflate(1.5), i -> wants(owner, i))) {
+            if (loot.size() >= MAX_STACKS) break;
+            loot.add(item.getItem().copy());
+            item.discard();
+        }
+        wanted = null;
+        playSound(SoundEvents.ITEM_PICKUP, 0.3F, 1.6F);
+    }
+
+    private void handOver(ServerPlayer owner) {
+        for (ItemStack stack : loot) owner.getInventory().placeItemBackInInventory(stack);
+        loot.clear();
+        playSound(SoundEvents.ITEM_PICKUP, 0.4F, 1.1F);
+    }
+
+    /** Cambio de dimensión: aparece otro igual junto al dueño. */
+    private void followTo(ServerPlayer owner) {
+        DroneEntity next = new DroneEntity(ModEntities.DRONE, owner.level());
+        next.deploy(owner, health, recoverable);
+        next.loot.addAll(loot);
+        if (carriesMine()) next.loot.add(new ItemStack(ModItems.STICKY_MINE));
+        loot.clear();
+        discard();
+        owner.level().addFreshEntity(next);
+    }
+
+    // --- Minas
+
+    public static boolean sendWithMine(ServerPlayer player) {
+        DroneEntity drone = of(player);
+        if (drone == null || drone.level() != player.level()) return tell(player, "message.element74.no_drone");
+        if (drone.carriesMine()) return false;
+
+        Vec3 eye = player.getEyePosition();
+        BlockHitResult block = player.level().clip(new ClipContext(eye, eye.add(player.getLookAngle().scale(SEND_RANGE)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        Vec3 end = block.getLocation();
+        EntityHitResult entity = ProjectileUtil.getEntityHitResult(player.level(), player, eye, end, new AABB(eye, end).inflate(1),
+                e -> e != player && e instanceof LivingEntity && e.isAlive() && e.isPickable() && !(e instanceof Player other && !player.canHarmPlayer(other)));
+        if (entity == null && block.getType() != HitResult.Type.BLOCK) return tell(player, "message.element74.drone_too_far");
+
+        boolean free = player.getAbilities().instabuild;
+        if (!free) {
+            int slot = player.getInventory().findSlotMatchingItem(new ItemStack(ModItems.STICKY_MINE));
+            if (slot < 0) return tell(player, "message.element74.drone_no_mine");
+            player.getInventory().removeItem(slot, 1);
+        }
+        drone.mineRecoverable = !free;
+        drone.dropTarget = entity == null ? null : (LivingEntity) entity.getEntity();
+        drone.dropBlock = block;
+        drone.dropPoint = entity == null ? end : entity.getLocation();
+        drone.deliveryTicks = 0;
+        drone.entityData.set(CARRIES_MINE, true);
+        drone.playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 0.8F, 1.6F);
+        return true;
+    }
+
+    private static boolean tell(ServerPlayer player, String message) {
+        player.displayClientMessage(Component.translatable(message), true);
+        return false;
+    }
+
+    private void deliver(ServerPlayer owner) {
+        boolean onMob = dropTarget != null && dropTarget.isAlive() && dropTarget.level() == level();
+        if (onMob) dropPoint = dropTarget.position().add(0, dropTarget.getBbHeight(), 0);
+        if (dropPoint == null) dropPoint = position();
+        flyTo(dropPoint.add(0, 0.6, 0), 1);
+        if (position().distanceToSqr(dropPoint) > 1.5 && ++deliveryTicks < DELIVERY_TIMEOUT) return;
+
+        MineManager.makeRoom(owner);
+        StickyMineEntity mine = new StickyMineEntity(ModEntities.STICKY_MINE, level());
+        mine.setOwner(owner);
+        mine.recoverable = mineRecoverable;
+        mine.fromDrone = true;
+        mine.setPos(position());
+        // Si el mob ya no está, la suelta y cae ahí mismo.
+        if (onMob) mine.attachTo(dropTarget);
+        else if (dropTarget == null && dropBlock != null) mine.attachTo(dropBlock);
+        level().addFreshEntity(mine);
+        dropTarget = null;
+        dropBlock = null;
+        entityData.set(CARRIES_MINE, false);
+    }
+
+    // --- Daño y recogida
+
+    @Override
+    public boolean isPickable() {
+        return !isRemoved();
+    }
+
+    @Override
+    public InteractionResult interact(Player player, InteractionHand hand) {
+        if (!player.isShiftKeyDown()) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer) {
+            if (!isOwnedBy(player.getUUID())) return InteractionResult.PASS;
+            if (recoverable) player.getInventory().placeItemBackInInventory(DroneItem.withHealth(health));
+            dropCargo();
+            discard();
+        }
+        return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (level().isClientSide || isRemoved() || isInvulnerableTo(source)) return false;
+        if (source.getEntity() != null && isOwnedBy(source.getEntity().getUUID())) return false;
+        health -= amount;
+        playSound(SoundEvents.IRON_GOLEM_HURT, 0.6F, 1.8F);
+        if (health <= 0) {
+            ((ServerLevel) level()).sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY(), getZ(), 10, 0.2, 0.2, 0.2, 0.02);
+            playSound(SoundEvents.ITEM_BREAK, 1, 0.7F);
+            if (recoverable) spawnAtLocation(DroneItem.withHealth(0));
+            dropCargo();
+            discard();
+        }
+        return true;
+    }
+
+    private void dropCargo() {
+        loot.forEach(this::spawnAtLocation);
+        loot.clear();
+        if (carriesMine() && mineRecoverable) spawnAtLocation(new ItemStack(ModItems.STICKY_MINE));
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putFloat("Health", health);
+        ListTag items = new ListTag();
+        for (ItemStack stack : loot) items.add(stack.save(registryAccess()));
+        if (carriesMine() && mineRecoverable) items.add(new ItemStack(ModItems.STICKY_MINE).save(registryAccess()));
+        tag.put("Loot", items);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        health = tag.getFloat("Health");
+        loot.clear();
+        for (Tag item : tag.getList("Loot", Tag.TAG_COMPOUND)) ItemStack.parse(registryAccess(), item).ifPresent(loot::add);
+    }
+}

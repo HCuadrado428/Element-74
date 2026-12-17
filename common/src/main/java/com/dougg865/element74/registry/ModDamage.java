@@ -14,6 +14,7 @@ public final class ModDamage {
 
     public static final ResourceKey<DamageType> NAIL = ResourceKey.create(Registries.DAMAGE_TYPE, Element74.id("nail"));
     public static final ResourceKey<DamageType> GAUNTLET = ResourceKey.create(Registries.DAMAGE_TYPE, Element74.id("gauntlet"));
+    public static final ResourceKey<DamageType> SHIELD = ResourceKey.create(Registries.DAMAGE_TYPE, Element74.id("shield"));
 
     private ModDamage() {}
 

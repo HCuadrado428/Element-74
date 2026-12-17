@@ -1,5 +1,6 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.entity.ShieldEntity;
 import com.dougg865.element74.entity.StickyMineEntity;
 import com.dougg865.element74.network.ImpactPayload;
 import com.dougg865.element74.Feats;
@@ -112,7 +113,12 @@ public class GauntletItem extends Item {
         for (LivingEntity e : player.level().getEntitiesOfClass(LivingEntity.class, reachBox(player, REACH), e -> e != player && e.isAlive() && e.isPickable())) {
             if (inFront(player, e, REACH) && player.hasLineOfSight(e) && (target == null || e.distanceToSqr(player) < target.distanceToSqr(player))) target = e;
         }
-        if (target == null) return false;
+        if (target == null) {
+            if (charge < 1 || !ShieldEntity.tryRoll(player)) return false;
+            player.level().playSound(null, player.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1.2F, 0.8F);
+            ImpactPayload.send(player, 0.8F);
+            return true;
+        }
 
         Config config = Config.get();
         float damage = config.gauntletMinDamage + (config.gauntletMaxDamage - config.gauntletMinDamage) * charge;

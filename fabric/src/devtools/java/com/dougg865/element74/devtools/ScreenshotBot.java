@@ -1,5 +1,7 @@
 package com.dougg865.element74.devtools;
 
+import com.dougg865.element74.entity.DroneEntity;
+import com.dougg865.element74.entity.ShieldEntity;
 import com.dougg865.element74.Element74;
 import net.fabricmc.fabric.api.client.itemgroup.v1.FabricCreativeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
@@ -177,6 +179,49 @@ public class ScreenshotBot implements ClientModInitializer {
         step(20, () -> mc.options.keyAttack.setDown(true));
         shot(24, "17_sierra_girando");
         step(2, () -> mc.options.keyAttack.setDown(false));
+        step(10, () -> {
+            command("tp @p 0.5 -60 -9.5 0 5");
+            command("item replace entity @p weapon.mainhand with element74:shield_emitter");
+            server((level, player) -> {
+                ShieldEntity shield = new ShieldEntity(ModEntities.SHIELD, level);
+                shield.deploy(player, new Vec3(0.5, -60, 0.5), false);
+                level.addFreshEntity(shield);
+            });
+        });
+        shot(25, "18_escudo_fuera");
+        step(2, () -> command("tp @p 0.5 -60 -0.5 0 0"));
+        shot(15, "19_escudo_dentro");
+        step(10, () -> {
+            command("kill @e[type=!player]");
+            command("item replace entity @p weapon.mainhand with minecraft:air");
+            command("item replace entity @p armor.chest with element74:jetpack");
+            command("tp @p 0.5 -60 0.5 180 0");
+        });
+        step(10, () -> {
+            mc.options.fov().set(40);
+            camera(CameraType.THIRD_PERSON_BACK);
+        });
+        shot(15, "20_mochila");
+        step(2, () -> {
+            firstPerson();
+            command("tp @p 0.5 -60 0.5 0 0");
+            command("item replace entity @p weapon.mainhand with element74:drone");
+            server((level, player) -> {
+                DroneEntity drone = new DroneEntity(ModEntities.DRONE, level);
+                drone.deploy(player, 20, false);
+                level.addFreshEntity(drone);
+            });
+        });
+        step(20, () -> {
+            mc.options.fov().set(40);
+            camera(CameraType.THIRD_PERSON_FRONT);
+        });
+        shot(15, "21_dron");
+        step(2, () -> {
+            firstPerson();
+            command("kill @e[type=!player]");
+            command("item replace entity @p armor.chest with minecraft:air");
+        });
         step(40, () -> {
             command("kill @e[type=!player]");
             String[] items = {"saw_launcher", "saw_blade", "sticky_mine", "raw_wolfram", "wolfram_ingot", "wolfram_nugget",

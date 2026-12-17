@@ -1,5 +1,7 @@
 package com.dougg865.element74.registry;
 
+import com.dougg865.element74.entity.DroneEntity;
+import com.dougg865.element74.entity.ShieldEntity;
 import com.dougg865.element74.entity.NailEntity;
 import com.dougg865.element74.entity.SawDiscEntity;
 import com.dougg865.element74.entity.StickyMineEntity;
@@ -17,6 +19,10 @@ public final class ModEntities {
             .sized(0.2F, 0.2F).clientTrackingRange(6).updateInterval(20).build("nail");
     public static final EntityType<TokenEntity> TOKEN = EntityType.Builder.<TokenEntity>of(TokenEntity::new, MobCategory.MISC)
             .sized(0.4F, 0.4F).clientTrackingRange(6).updateInterval(10).build("wolfram_token");
+    public static final EntityType<ShieldEntity> SHIELD = EntityType.Builder.<ShieldEntity>of(ShieldEntity::new, MobCategory.MISC)
+            .sized(0.8F, 0.8F).clientTrackingRange(10).updateInterval(1).build("shield");
+    public static final EntityType<DroneEntity> DRONE = EntityType.Builder.<DroneEntity>of(DroneEntity::new, MobCategory.MISC)
+            .sized(0.6F, 0.4F).clientTrackingRange(8).updateInterval(1).build("drone");
 
     private ModEntities() {}
 
@@ -25,5 +31,7 @@ public final class ModEntities {
         r.register("sticky_mine", STICKY_MINE);
         r.register("nail", NAIL);
         r.register("wolfram_token", TOKEN);
+        r.register("shield", SHIELD);
+        r.register("drone", DRONE);
     }
 }

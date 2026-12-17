@@ -4,6 +4,7 @@
   "package": "com.dougg865.element74.mixin",
   "refmap": "${mod_id}.refmap.json",
   "compatibilityLevel": "JAVA_21",
-  "client": ["CameraMixin", "HumanoidModelMixin", "ItemInHandRendererMixin", "ItemRendererMixin", "MinecraftMixin"],
+  "client": ["CameraMixin", "HumanoidModelMixin", "ItemInHandRendererMixin", "ItemRendererMixin", "MinecraftMixin", "PlayerRendererMixin"],
+  "mixins": ["LivingEntityMixin"],
   "injectors": { "defaultRequire": 1 }
 }

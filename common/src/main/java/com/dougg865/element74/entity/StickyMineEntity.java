@@ -51,6 +51,8 @@ public class StickyMineEntity extends OwnedProjectile {
     private BlockPos attachedTo;
     /** Lanzada de un puñetazo: explota al primer contacto. */
     private boolean punched;
+    /** La ha puesto el dron: cuenta para un logro. */
+    boolean fromDrone;
     private int age;
     private int primedTicks;
 
@@ -290,6 +292,7 @@ public class StickyMineEntity extends OwnedProjectile {
                 mineJump(target, offset, power);
                 continue;
             }
+            if (fromDrone) Feats.award(owner, Feats.AIR_DELIVERY);
             Vec3 push = offset.normalize().scale(power * 0.9).add(0, 0.25 * power, 0);
             target.push(push.x, push.y, push.z);
             target.hurtMarked = true;

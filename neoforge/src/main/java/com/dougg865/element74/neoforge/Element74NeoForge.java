@@ -1,5 +1,7 @@
 package com.dougg865.element74.neoforge;
 
+import com.dougg865.element74.network.DronePayload;
+import com.dougg865.element74.network.JetpackPayload;
 import com.dougg865.element74.item.GauntletItem;
 import com.dougg865.element74.network.PunchPayload;
 import com.dougg865.element74.client.ScreenShake;
@@ -42,6 +44,8 @@ public class Element74NeoForge {
         registrar.playToClient(ImpactPayload.TYPE, ImpactPayload.CODEC, (payload, context) -> ScreenShake.start(payload.strength()));
         registrar.playToServer(DetonatePayload.TYPE, DetonatePayload.CODEC, (payload, context) -> payload.handle((ServerPlayer) context.player()));
         registrar.playToServer(PunchPayload.TYPE, PunchPayload.CODEC, (payload, context) -> GauntletItem.quickPunch((ServerPlayer) context.player(), payload.pressed()));
+        registrar.playToServer(JetpackPayload.TYPE, JetpackPayload.CODEC, (payload, context) -> payload.handle((ServerPlayer) context.player()));
+        registrar.playToServer(DronePayload.TYPE, DronePayload.CODEC, (payload, context) -> DronePayload.handle((ServerPlayer) context.player()));
         registrar.playToServer(GrindPayload.TYPE, GrindPayload.CODEC, (payload, context) -> SawLauncherItem.grind((ServerPlayer) context.player()));
     }
 }

@@ -37,6 +37,8 @@ public class SawDiscEntity extends OwnedProjectile {
     public static final double ORBIT_RADIUS = 2.5;
     public static final int ORBIT_TICKS = 100;
     private static final int FLY_TICKS = 200;
+    /** Sin chocar con nada en este tiempo, vuelve a la mano. */
+    private static final int MISS_TICKS = 60;
     private static final int STUCK_TICKS = 6000;
     private static final int HIT_COOLDOWN = 10;
     private static final int OWNER_GRACE = 10;
@@ -58,6 +60,7 @@ public class SawDiscEntity extends OwnedProjectile {
 
     private int bouncesLeft = Config.get().discBounces;
     private int modeTicks;
+    private int ticksSinceBounce;
     private int safeForOwnerUntil = OWNER_GRACE;
     private int nextClash = OWNER_GRACE;
     private BlockPos stuckIn;
@@ -127,7 +130,10 @@ public class SawDiscEntity extends OwnedProjectile {
 
     /** Llamada del lanzasierras: se desclava y vuelve a la mano, cortando lo que pille. */
     public void recall() {
-        if (!isStuck()) return;
+        if (isStuck()) comeBack();
+    }
+
+    private void comeBack() {
         stuckIn = null;
         lastHit.clear();
         setMode(RETURNING);
@@ -216,6 +222,7 @@ public class SawDiscEntity extends OwnedProjectile {
     private void setMode(byte mode) {
         entityData.set(MODE, mode);
         modeTicks = 0;
+        ticksSinceBounce = 0;
     }
 
     @Override
@@ -235,6 +242,10 @@ public class SawDiscEntity extends OwnedProjectile {
         if (!level().isClientSide) {
             if (modeTicks > FLY_TICKS || getDeltaMovement().lengthSqr() < 1.0E-4) {
                 dropAsItem();
+                return;
+            }
+            if (++ticksSinceBounce > MISS_TICKS && getOwner() instanceof Player) {
+                comeBack();
                 return;
             }
             StickyMineEntity mine = isHot() ? null : findMine();
@@ -269,6 +280,7 @@ public class SawDiscEntity extends OwnedProjectile {
                 return;
             }
             bouncesLeft--;
+            ticksSinceBounce = 0;
             setDeltaMovement(reflect(getDeltaMovement(), hit.getDirection()));
             hasImpulse = true;
             if (!level().isClientSide) playSound(SoundEvents.CHAIN_HIT, 1, 1.5F);

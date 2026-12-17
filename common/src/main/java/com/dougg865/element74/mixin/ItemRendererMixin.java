@@ -1,5 +1,7 @@
 package com.dougg865.element74.mixin;
 
+import com.dougg865.element74.client.DroneRenderer;
+import com.dougg865.element74.item.DroneItem;
 import com.dougg865.element74.client.BladeSpin;
 import com.dougg865.element74.item.SawLauncherItem;
 import com.dougg865.element74.registry.ModItems;
@@ -16,12 +18,19 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** El disco del lanzasierras va aparte del arma, para que pueda girar. */
+/** El disco del lanzasierras y las hélices del dron van aparte del modelo, para que puedan girar. */
 @Mixin(ItemRenderer.class)
 public abstract class ItemRendererMixin {
     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;popPose()V"))
     private void element74$blade(ItemStack stack, ItemDisplayContext context, boolean leftHand, PoseStack pose, MultiBufferSource buffers,
                                  int light, int overlay, BakedModel model, CallbackInfo ci) {
+        if (stack.getItem() instanceof DroneItem) {
+            Minecraft mc = Minecraft.getInstance();
+            boolean flying = context == ItemDisplayContext.NONE && mc.level != null;
+            float time = flying ? mc.level.getGameTime() % 360000 + mc.getTimer().getGameTimeDeltaPartialTick(false) : 0;
+            DroneRenderer.propellers(pose, buffers, light, overlay, time);
+            return;
+        }
         if (!(stack.getItem() instanceof SawLauncherItem)) return;
         pose.pushPose();
         pose.translate(8 / 16F, 9 / 16F, -3 / 16F);

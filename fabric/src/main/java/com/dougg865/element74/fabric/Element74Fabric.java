@@ -1,5 +1,7 @@
 package com.dougg865.element74.fabric;
 
+import com.dougg865.element74.network.DronePayload;
+import com.dougg865.element74.network.JetpackPayload;
 import com.dougg865.element74.item.GauntletItem;
 import com.dougg865.element74.network.PunchPayload;
 import com.dougg865.element74.network.ImpactPayload;
@@ -40,6 +42,10 @@ public class Element74Fabric implements ModInitializer {
         PayloadTypeRegistry.playC2S().register(DetonatePayload.TYPE, DetonatePayload.CODEC);
         PayloadTypeRegistry.playC2S().register(PunchPayload.TYPE, PunchPayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(PunchPayload.TYPE, (payload, context) -> GauntletItem.quickPunch(context.player(), payload.pressed()));
+        PayloadTypeRegistry.playC2S().register(JetpackPayload.TYPE, JetpackPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(DronePayload.TYPE, DronePayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(JetpackPayload.TYPE, (payload, context) -> payload.handle(context.player()));
+        ServerPlayNetworking.registerGlobalReceiver(DronePayload.TYPE, (payload, context) -> DronePayload.handle(context.player()));
         PayloadTypeRegistry.playC2S().register(GrindPayload.TYPE, GrindPayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(DetonatePayload.TYPE, (payload, context) -> payload.handle(context.player()));
         ServerPlayNetworking.registerGlobalReceiver(GrindPayload.TYPE, (payload, context) -> SawLauncherItem.grind(context.player()));

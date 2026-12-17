@@ -34,6 +34,11 @@ public final class Config {
     /** Un árbol con más troncos que estos gasta un disco. */
     public int logsPerDisc = 32;
     public int maxTreeLogs = 256;
+    public float shieldHealth = 60;
+    public int shieldSeconds = 10;
+    public int shieldCooldownSeconds = 45;
+    public float shieldRollDamage = 6;
+    public float droneHealth = 20;
 
     public static Config get() {
         return instance;

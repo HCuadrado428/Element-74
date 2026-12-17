@@ -7,8 +7,9 @@ import net.minecraft.world.entity.Entity;
 /** Logros secretos: los concede el código cuando ocurre el combo. */
 public final class Feats {
     public static final String VOLLEY = "volley", RETURN_TO_SENDER = "return_to_sender", CAROM = "carom", EXPRESS_DELIVERY = "express_delivery",
-            CLASH = "clash", ELEVATOR = "elevator", WALL_ART = "wall_art", STRIKE = "strike", LUMBERJACK = "lumberjack", BLENDER = "blender";
-    public static final String[] ALL = {VOLLEY, RETURN_TO_SENDER, CAROM, EXPRESS_DELIVERY, CLASH, ELEVATOR, WALL_ART, STRIKE, LUMBERJACK, BLENDER};
+            CLASH = "clash", ELEVATOR = "elevator", WALL_ART = "wall_art", STRIKE = "strike", LUMBERJACK = "lumberjack", BLENDER = "blender",
+            STEAMROLLER = "steamroller", AIR_DELIVERY = "air_delivery";
+    public static final String[] ALL = {VOLLEY, RETURN_TO_SENDER, CAROM, EXPRESS_DELIVERY, CLASH, ELEVATOR, WALL_ART, STRIKE, LUMBERJACK, BLENDER, STEAMROLLER, AIR_DELIVERY};
 
     private Feats() {}
 

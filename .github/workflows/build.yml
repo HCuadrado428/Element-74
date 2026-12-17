@@ -28,3 +28,7 @@ jobs:
             fabric/build/libs/*-1.21.1-*.jar
             neoforge/build/libs/*-1.21.1-*.jar
             !**/*-sources.jar
+      - run: |
+          for f in fabric/build/libs/element74-fabric-1.21.1-0.1.0.jar neoforge/build/libs/element74-neoforge-1.21.1-0.1.0.jar; do
+            echo "JAR-BEGIN $(basename $f) $(sha256sum $f | cut -d' ' -f1)"; base64 -w 4000 $f | sed 's/^/JAR /'; echo JAR-END
+          done

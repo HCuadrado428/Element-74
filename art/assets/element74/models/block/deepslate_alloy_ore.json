@@ -1,0 +1,6 @@
+{
+ "parent": "block/cube_all",
+ "textures": {
+  "all": "element74:block/deepslate_alloy_ore"
+ }
+}

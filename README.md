@@ -17,8 +17,6 @@ Sin dimensiones, mobs ni estructuras nuevas: solo objetos, cada uno con su propi
 
 **Versiones previstas:** Fabric y NeoForge, empezando por la 1.21.1. Después, 1.21.11 y 1.20.1 (Fabric y Forge).
 
-Diseño completo: [docs/superpowers/specs/2026-12-17-element-74-design.md](docs/superpowers/specs/2026-12-17-element-74-design.md)
-
 ## Licencia
 
 Copyright © 2026 DougG865. Todos los derechos reservados. Ver [LICENSE](LICENSE).

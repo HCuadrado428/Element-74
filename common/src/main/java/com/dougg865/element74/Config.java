@@ -21,6 +21,11 @@ public final class Config {
     public float discSelfDamageFactor = 0.5F;
     public int discBounces = 5;
     public int maxDiscsPerPlayer = 5;
+    public float nailDamage = 2.5F;
+    public float gauntletMinDamage = 4;
+    public float gauntletMaxDamage = 10;
+    public float gauntletWallDamage = 6;
+    public float gauntletBowlingDamage = 4;
     public float mineDamage = 14;
     public float mineRadius = 4;
     public int maxMinesPerPlayer = 3;

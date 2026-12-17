@@ -23,5 +23,21 @@
   "death.attack.element74.saw": "%1$s was sliced",
   "death.attack.element74.saw.player": "%1$s was sliced by %2$s",
   "death.attack.element74.mine": "%1$s was blown to pieces",
-  "death.attack.element74.mine.player": "%1$s was blown to pieces by %2$s"
+  "death.attack.element74.mine.player": "%1$s was blown to pieces by %2$s",
+  "item.element74.nail_gun": "Nail Gun",
+  "item.element74.nail": "Nail",
+  "item.element74.hydraulic_gauntlet": "Hydraulic Gauntlet",
+  "item.element74.wolfram_token": "Wolfram Token",
+  "entity.element74.nail": "Nail",
+  "entity.element74.wolfram_token": "Wolfram Token",
+  "effect.element74.nailed": "Nailed",
+  "tooltip.element74.nail_gun.fire": "Hold right click: fire nails",
+  "tooltip.element74.nail_gun.pin": "3 nails in a row pin the enemy",
+  "tooltip.element74.hydraulic_gauntlet.punch": "Hold and release right click: punch",
+  "tooltip.element74.hydraulic_gauntlet.parry": "Punch your blades or a projectile to send it back",
+  "tooltip.element74.wolfram_token": "Toss it and shoot it: the shot flies to the nearest enemy",
+  "death.attack.element74.nail": "%1$s was nailed",
+  "death.attack.element74.nail.player": "%1$s was nailed by %2$s",
+  "death.attack.element74.gauntlet": "%1$s was punched",
+  "death.attack.element74.gauntlet.player": "%1$s was sent flying by %2$s"
 }

@@ -6,6 +6,7 @@ import com.dougg865.element74.item.SawLauncherItem;
 import com.dougg865.element74.network.DetonatePayload;
 import com.dougg865.element74.network.GrindPayload;
 import com.dougg865.element74.registry.ModBlocks;
+import com.dougg865.element74.registry.ModEffects;
 import com.dougg865.element74.registry.ModEntities;
 import com.dougg865.element74.registry.ModItems;
 import net.fabricmc.api.ModInitializer;
@@ -24,6 +25,7 @@ public class Element74Fabric implements ModInitializer {
     public void onInitialize() {
         Config.load();
         ModBlocks.register((name, block) -> Registry.register(BuiltInRegistries.BLOCK, Element74.id(name), block));
+        ModEffects.register((name, effect) -> Registry.register(BuiltInRegistries.MOB_EFFECT, Element74.id(name), effect));
         ModItems.register((name, item) -> Registry.register(BuiltInRegistries.ITEM, Element74.id(name), item));
         ModEntities.register((name, type) -> Registry.register(BuiltInRegistries.ENTITY_TYPE, Element74.id(name), type));
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, Element74.id("main"), ModItems.createTab());

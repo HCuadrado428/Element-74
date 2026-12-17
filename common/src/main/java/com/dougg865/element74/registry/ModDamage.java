@@ -12,6 +12,9 @@ public final class ModDamage {
     public static final ResourceKey<DamageType> SAW = ResourceKey.create(Registries.DAMAGE_TYPE, Element74.id("saw"));
     public static final ResourceKey<DamageType> MINE = ResourceKey.create(Registries.DAMAGE_TYPE, Element74.id("mine"));
 
+    public static final ResourceKey<DamageType> NAIL = ResourceKey.create(Registries.DAMAGE_TYPE, Element74.id("nail"));
+    public static final ResourceKey<DamageType> GAUNTLET = ResourceKey.create(Registries.DAMAGE_TYPE, Element74.id("gauntlet"));
+
     private ModDamage() {}
 
     public static DamageSource source(Level level, ResourceKey<DamageType> type, Entity direct, Entity owner) {

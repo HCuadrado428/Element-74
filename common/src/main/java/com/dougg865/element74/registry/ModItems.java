@@ -1,12 +1,17 @@
 package com.dougg865.element74.registry;
 
+import com.dougg865.element74.item.GauntletItem;
+import com.dougg865.element74.item.NailGunItem;
 import com.dougg865.element74.item.SawLauncherItem;
 import com.dougg865.element74.item.StickyMineItem;
+import com.dougg865.element74.item.WolframTokenItem;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.Tiers;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -16,6 +21,11 @@ public final class ModItems {
 
     public static final Item SAW_LAUNCHER = add("saw_launcher", new SawLauncherItem(new Item.Properties().durability(500)));
     public static final Item SAW_BLADE = add("saw_blade", new Item(new Item.Properties()));
+    public static final Item NAIL_GUN = add("nail_gun", new NailGunItem(new Item.Properties().durability(800)));
+    public static final Item NAIL = add("nail", new Item(new Item.Properties()));
+    public static final Item HYDRAULIC_GAUNTLET = add("hydraulic_gauntlet", new GauntletItem(new Item.Properties().durability(500)
+            .attributes(SwordItem.createAttributes(Tiers.STONE, 3, -2.4F))));
+    public static final Item WOLFRAM_TOKEN = add("wolfram_token", new WolframTokenItem(new Item.Properties()));
     public static final Item STICKY_MINE = add("sticky_mine", new StickyMineItem(new Item.Properties().stacksTo(16)));
     public static final Item RAW_WOLFRAM = add("raw_wolfram", new Item(new Item.Properties()));
     public static final Item WOLFRAM_INGOT = add("wolfram_ingot", new Item(new Item.Properties()));

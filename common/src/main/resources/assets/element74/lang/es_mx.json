@@ -23,5 +23,21 @@
   "death.attack.element74.saw": "%1$s acabó en rodajas",
   "death.attack.element74.saw.player": "%2$s hizo rodajas a %1$s",
   "death.attack.element74.mine": "%1$s voló por los aires",
-  "death.attack.element74.mine.player": "%2$s hizo volar por los aires a %1$s"
+  "death.attack.element74.mine.player": "%2$s hizo volar por los aires a %1$s",
+  "item.element74.nail_gun": "Pistola de clavos",
+  "item.element74.nail": "Clavo",
+  "item.element74.hydraulic_gauntlet": "Guantelete hidráulico",
+  "item.element74.wolfram_token": "Ficha de wolframio",
+  "entity.element74.nail": "Clavo",
+  "entity.element74.wolfram_token": "Ficha de wolframio",
+  "effect.element74.nailed": "Clavado",
+  "tooltip.element74.nail_gun.fire": "Mantener clic derecho: dispara clavos",
+  "tooltip.element74.nail_gun.pin": "3 clavos seguidos clavan al enemigo",
+  "tooltip.element74.hydraulic_gauntlet.punch": "Mantener y soltar clic derecho: puñetazo",
+  "tooltip.element74.hydraulic_gauntlet.parry": "Golpea tus discos o un proyectil para devolverlo",
+  "tooltip.element74.wolfram_token": "Lánzala y dispárale: el tiro va al enemigo más cercano",
+  "death.attack.element74.nail": "%1$s acabó como un colador",
+  "death.attack.element74.nail.player": "%2$s dejó a %1$s como un colador",
+  "death.attack.element74.gauntlet": "%1$s recibió un puñetazo",
+  "death.attack.element74.gauntlet.player": "%2$s mandó a %1$s a volar de un puñetazo"
 }

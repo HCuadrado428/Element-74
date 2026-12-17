@@ -6,6 +6,7 @@ import com.dougg865.element74.item.SawLauncherItem;
 import com.dougg865.element74.network.DetonatePayload;
 import com.dougg865.element74.network.GrindPayload;
 import com.dougg865.element74.registry.ModBlocks;
+import com.dougg865.element74.registry.ModEffects;
 import com.dougg865.element74.registry.ModEntities;
 import com.dougg865.element74.registry.ModItems;
 import net.minecraft.core.registries.Registries;
@@ -27,6 +28,7 @@ public class Element74NeoForge {
     private static void register(RegisterEvent event) {
         event.register(Registries.BLOCK, helper -> ModBlocks.register((name, block) -> helper.register(Element74.id(name), block)));
         event.register(Registries.ITEM, helper -> ModItems.register((name, item) -> helper.register(Element74.id(name), item)));
+        event.register(Registries.MOB_EFFECT, helper -> ModEffects.register((name, effect) -> helper.register(Element74.id(name), effect)));
         event.register(Registries.ENTITY_TYPE, helper -> ModEntities.register((name, type) -> helper.register(Element74.id(name), type)));
         event.register(Registries.CREATIVE_MODE_TAB, helper -> helper.register(Element74.id("main"), ModItems.createTab()));
     }

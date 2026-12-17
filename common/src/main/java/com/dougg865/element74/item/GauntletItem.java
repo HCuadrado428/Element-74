@@ -1,0 +1,163 @@
+package com.dougg865.element74.item;
+
+import com.dougg865.element74.Config;
+import com.dougg865.element74.combat.LaunchedTargets;
+import com.dougg865.element74.entity.SawDiscEntity;
+import com.dougg865.element74.registry.ModDamage;
+import com.dougg865.element74.registry.ModItems;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.FishingHook;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ProjectileDeflection;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+public class GauntletItem extends Item {
+    public static final int CHARGE_TICKS = 20;
+    private static final int USE_TICKS = 72000;
+    private static final int HIT_COOLDOWN = 30;
+    private static final int MISS_COOLDOWN = 10;
+    /** Tras el puñetazo, margen para devolver lo que llegue. */
+    private static final int PARRY_TICKS = 6;
+    private static final double REACH = 3.5;
+    private static final double PARRY_REACH = 4.5;
+    private static final Map<ServerPlayer, Long> PUNCHED_AT = new WeakHashMap<>();
+
+    public GauntletItem(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    public int getUseDuration(ItemStack stack, LivingEntity entity) {
+        return USE_TICKS;
+    }
+
+    public static float charge(LivingEntity entity, float partialTick) {
+        return Math.min(1, (USE_TICKS - entity.getUseItemRemainingTicks() + partialTick) / CHARGE_TICKS);
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        player.startUsingItem(hand);
+        player.playSound(SoundEvents.PISTON_CONTRACT, 0.3F, 0.7F);
+        return InteractionResultHolder.consume(player.getItemInHand(hand));
+    }
+
+    @Override
+    public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
+        if (!(entity instanceof Player player)) return;
+        InteractionHand hand = player.getUsedItemHand();
+        player.swing(hand);
+        if (player instanceof ServerPlayer server) {
+            boolean hit = punch(server, Math.min(1, (USE_TICKS - timeLeft) / (float) CHARGE_TICKS));
+            if (hit) stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+            player.getCooldowns().addCooldown(this, hit ? HIT_COOLDOWN : MISS_COOLDOWN);
+        }
+    }
+
+    /** Devuelve verdadero si ha golpeado algo. */
+    public static boolean punch(ServerPlayer player, float charge) {
+        PUNCHED_AT.put(player, player.level().getGameTime());
+        player.level().playSound(null, player.blockPosition(), SoundEvents.PISTON_EXTEND, SoundSource.PLAYERS, 0.9F, 0.9F + charge * 0.4F);
+        if (parry(player)) return true;
+
+        LivingEntity target = null;
+        for (LivingEntity e : player.level().getEntitiesOfClass(LivingEntity.class, reachBox(player, REACH), e -> e != player && e.isAlive() && e.isPickable())) {
+            if (inFront(player, e, REACH) && player.hasLineOfSight(e) && (target == null || e.distanceToSqr(player) < target.distanceToSqr(player))) target = e;
+        }
+        if (target == null) return false;
+
+        Config config = Config.get();
+        float damage = config.gauntletMinDamage + (config.gauntletMaxDamage - config.gauntletMinDamage) * charge;
+        if (!target.hurt(ModDamage.source(player.level(), ModDamage.GAUNTLET, player, player), damage)) return false;
+        double resistance = target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+        Vec3 look = player.getLookAngle();
+        Vec3 flat = new Vec3(look.x, 0, look.z).normalize();
+        Vec3 velocity = flat.scale(0.6 + 1.4 * charge).add(0, 0.2 + 0.2 * charge + Math.max(0, look.y) * 0.5, 0).scale(Math.max(0, 1 - resistance));
+        target.setDeltaMovement(velocity);
+        target.hurtMarked = true;
+        target.hasImpulse = true;
+        if (resistance < 1) LaunchedTargets.launch(player, target, velocity);
+        player.serverLevel().sendParticles(ParticleTypes.CRIT, target.getX(), target.getY(0.6), target.getZ(), 10, 0.2, 0.2, 0.2, 0.4);
+        return true;
+    }
+
+    /** Devuelve el disco propio o el proyectil ajeno que venga de frente. */
+    public static boolean parry(ServerPlayer player) {
+        AABB area = reachBox(player, PARRY_REACH);
+        Vec3 look = player.getLookAngle();
+        for (SawDiscEntity disc : player.level().getEntitiesOfClass(SawDiscEntity.class, area, d -> d.canBeParriedBy(player))) {
+            if (!inFront(player, disc, PARRY_REACH)) continue;
+            disc.parry(player);
+            parried(player, disc);
+            return true;
+        }
+        for (Projectile shot : player.level().getEntitiesOfClass(Projectile.class, area, p -> !(p instanceof FishingHook) && p.getOwner() != player)) {
+            double speed = shot.getDeltaMovement().length();
+            if (speed < 0.1 || !inFront(player, shot, PARRY_REACH)) continue;
+            if (!shot.deflect(ProjectileDeflection.AIM_DEFLECT, player, player, true)) continue;
+            shot.setDeltaMovement(look.scale(Math.max(1, speed * 1.5)));
+            shot.hurtMarked = true;
+            parried(player, shot);
+            return true;
+        }
+        return false;
+    }
+
+    private static void parried(ServerPlayer player, Entity shot) {
+        PUNCHED_AT.remove(player);
+        player.serverLevel().sendParticles(ParticleTypes.FLASH, shot.getX(), shot.getY(), shot.getZ(), 1, 0, 0, 0, 0);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.7F, 1.8F);
+    }
+
+    private static AABB reachBox(Player player, double reach) {
+        Vec3 eye = player.getEyePosition();
+        return new AABB(eye, eye.add(player.getLookAngle().scale(reach))).inflate(1.5);
+    }
+
+    private static boolean inFront(Player player, Entity e, double reach) {
+        Vec3 to = e.getBoundingBox().getCenter().subtract(player.getEyePosition());
+        double distance = Math.sqrt(e.getBoundingBox().distanceToSqr(player.getEyePosition()));
+        return distance <= reach && (distance < 0.8 || to.normalize().dot(player.getLookAngle()) > 0.6);
+    }
+
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+        if (!(entity instanceof ServerPlayer player)) return;
+        LaunchedTargets.tick(player);
+        Long punched = PUNCHED_AT.get(player);
+        if (punched == null) return;
+        if (level.getGameTime() - punched > PARRY_TICKS) PUNCHED_AT.remove(player);
+        else if (player.getMainHandItem() == stack || player.getOffhandItem() == stack) parry(player);
+    }
+
+    @Override
+    public boolean isValidRepairItem(ItemStack stack, ItemStack repair) {
+        return repair.is(ModItems.WOLFRAM_INGOT);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+        lines.add(Component.translatable("tooltip.element74.hydraulic_gauntlet.punch").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("tooltip.element74.hydraulic_gauntlet.parry").withStyle(ChatFormatting.GRAY));
+    }
+}

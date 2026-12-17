@@ -1,7 +1,9 @@
 package com.dougg865.element74.devtools;
 
+import com.dougg865.element74.entity.NailEntity;
 import com.dougg865.element74.entity.SawDiscEntity;
 import com.dougg865.element74.entity.StickyMineEntity;
+import com.dougg865.element74.entity.TokenEntity;
 import com.dougg865.element74.registry.ModEntities;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -111,8 +113,46 @@ public class ScreenshotBot implements ClientModInitializer {
         shot(30, "05_orbita");
         step(90, () -> {
             command("kill @e[type=!player]");
+            command("tp @p 0.5 -60 0.5 0 10");
+            command("item replace entity @p weapon.mainhand with element74:nail_gun");
+        });
+        shot(20, "07_clavos_primera");
+        step(2, () -> thirdPerson());
+        shot(20, "08_clavos_tercera");
+        step(2, () -> {
+            firstPerson();
+            command("item replace entity @p weapon.mainhand with element74:hydraulic_gauntlet");
+        });
+        shot(20, "09_guantelete_primera");
+        step(2, () -> mc.options.keyUse.setDown(true));
+        shot(30, "10_guantelete_cargando");
+        step(2, () -> thirdPerson());
+        shot(10, "11_guantelete_tercera");
+        step(2, () -> {
+            mc.options.keyUse.setDown(false);
+            firstPerson();
+            command("item replace entity @p weapon.mainhand with minecraft:air");
+            server((level, player) -> {
+                for (int i = 0; i < 4; i++) {
+                    TokenEntity token = new TokenEntity(ModEntities.TOKEN, level);
+                    token.setOwner(player);
+                    token.setPos(-1 + i * 0.7, -58.6, 3);
+                    token.setDeltaMovement(0, 0.2, 0);
+                    level.addFreshEntity(token);
+                    NailEntity nail = new NailEntity(ModEntities.NAIL, level);
+                    nail.setPos(1.2 + i * 0.4, -58.5, 4);
+                    nail.launch(new Vec3(0.1 * i, 0, 1));
+                    level.addFreshEntity(nail);
+                }
+            });
+        });
+        shot(6, "12_fichas_y_clavos");
+        step(40, () -> {
+            command("kill @e[type=!player]");
             String[] items = {"saw_launcher", "saw_blade", "sticky_mine", "raw_wolfram", "wolfram_ingot", "wolfram_nugget",
                     "wolfram_plate", "wolfram_gear", "energy_core"};
+            String[] more = {"nail_gun", "nail", "hydraulic_gauntlet", "wolfram_token"};
+            for (int i = 0; i < more.length; i++) command("item replace entity @p inventory." + (i + 2) + " with element74:" + more[i]);
             for (int i = 0; i < items.length; i++) command("item replace entity @p hotbar." + i + " with element74:" + items[i]);
             command("item replace entity @p inventory.0 with element74:deepslate_wolfram_ore");
             command("item replace entity @p inventory.1 with element74:wolfram_block");
@@ -124,6 +164,16 @@ public class ScreenshotBot implements ClientModInitializer {
         shot(10, "06_inventario");
         step(2, () -> mc.setScreen(null));
         step(10, () -> {});
+    }
+
+    private void firstPerson() {
+        mc.options.fov().set(70);
+        camera(CameraType.FIRST_PERSON);
+    }
+
+    private void thirdPerson() {
+        mc.options.fov().set(40);
+        camera(CameraType.THIRD_PERSON_FRONT);
     }
 
     private static void orbit(ServerLevel level, ServerPlayer player, Vec3 at, Direction face, BlockPos block) {

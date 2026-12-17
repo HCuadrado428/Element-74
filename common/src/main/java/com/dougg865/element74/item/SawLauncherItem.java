@@ -70,11 +70,7 @@ public class SawLauncherItem extends Item {
     }
 
     public static ItemStack findAmmo(Player player) {
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            ItemStack stack = player.getInventory().getItem(i);
-            if (stack.is(ModItems.SAW_BLADE)) return stack;
-        }
-        return ItemStack.EMPTY;
+        return Ammo.find(player, ModItems.SAW_BLADE);
     }
 
     public static boolean canGrind(Player player) {

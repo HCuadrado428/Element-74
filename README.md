@@ -9,11 +9,12 @@ Sin dimensiones, mobs ni estructuras nuevas: solo objetos, cada uno con su propi
 | Pistola de clavos | Deja a los enemigos clavados en el sitio |
 | Mina adhesiva | Se pega a todo, atrae los discos y explota cuando quieras |
 | Guantelete hidráulico | Puñetazo cargado que estampa enemigos contra las paredes |
+| Ficha de wolframio | La lanzas, le disparas y el tiro va al enemigo más cercano |
 | Emisor de escudo | Bola de energía que para proyectiles y explosiones |
 | Mochila propulsora | Impulsos en el aire y planeo |
 | Dron | Recoge objetos y transporta minas |
 
-**Estado:** en desarrollo. Ya se pueden usar el wolframio, el lanzasierras y la mina adhesiva.
+**Estado:** en desarrollo. Ya se pueden usar el wolframio, el lanzasierras, la mina adhesiva, la pistola de clavos, el guantelete y la ficha.
 
 **Versiones previstas:** Fabric y NeoForge, empezando por la 1.21.1. Después, 1.21.11 y 1.20.1 (Fabric y Forge).
 

@@ -1,6 +1,7 @@
 package com.dougg865.element74.entity;
 
 import com.dougg865.element74.Config;
+import com.dougg865.element74.combat.Ricochet;
 import com.dougg865.element74.registry.ModDamage;
 import com.dougg865.element74.registry.ModItems;
 import net.minecraft.core.BlockPos;
@@ -17,7 +18,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -45,10 +45,12 @@ public class SawDiscEntity extends OwnedProjectile {
 
     private static final byte FLYING = 0, STUCK = 1, ORBITING = 2;
     private static final EntityDataAccessor<Byte> MODE = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Boolean> HOT = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> MINE = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.INT);
 
     private int bouncesLeft = Config.get().discBounces;
     private int modeTicks;
+    private int safeForOwnerUntil = OWNER_GRACE;
     private BlockPos stuckIn;
     private final Map<UUID, Integer> lastHit = new HashMap<>();
 
@@ -60,6 +62,7 @@ public class SawDiscEntity extends OwnedProjectile {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(MODE, FLYING);
         builder.define(MINE, -1);
+        builder.define(HOT, false);
     }
 
     @Override
@@ -75,7 +78,7 @@ public class SawDiscEntity extends OwnedProjectile {
     }
 
     public void launch(Vec3 direction) {
-        setDeltaMovement(direction.normalize().scale(SPEED));
+        setDeltaMovement(direction.normalize().scale(isHot() ? SPEED * 2 : SPEED));
         hasImpulse = true;
     }
 
@@ -85,6 +88,26 @@ public class SawDiscEntity extends OwnedProjectile {
 
     public boolean isOrbiting() {
         return entityData.get(MODE) == ORBITING;
+    }
+
+    /** Al rojo: devuelto de un puñetazo. Más rápido, más daño, quema e ignora las minas. */
+    public boolean isHot() {
+        return entityData.get(HOT);
+    }
+
+    public boolean canBeParriedBy(Player player) {
+        return !isStuck() && isOwnedBy(player.getUUID()) && tickCount >= 4;
+    }
+
+    public void parry(Player player) {
+        entityData.set(HOT, true);
+        entityData.set(MINE, -1);
+        setMode(FLYING);
+        bouncesLeft = Config.get().discBounces;
+        safeForOwnerUntil = tickCount + OWNER_GRACE;
+        lastHit.clear();
+        setPos(player.getEyePosition().add(player.getLookAngle().scale(0.5)));
+        launch(player.getLookAngle());
     }
 
     public int bouncesLeft() {
@@ -118,7 +141,7 @@ public class SawDiscEntity extends OwnedProjectile {
                 dropAsItem();
                 return;
             }
-            StickyMineEntity mine = findMine();
+            StickyMineEntity mine = isHot() ? null : findMine();
             if (mine != null) {
                 entityData.set(MINE, mine.getId());
                 setMode(ORBITING);
@@ -135,7 +158,8 @@ public class SawDiscEntity extends OwnedProjectile {
             BlockHitResult hit = clip(pos, to);
             boolean blocked = hit.getType() != HitResult.Type.MISS;
             Vec3 end = blocked ? hit.getLocation() : to;
-            if (!level().isClientSide) hitAlong(pos, end, Config.get().discDamage);
+            if (!level().isClientSide && Ricochet.redirect(this, pos, end)) return;
+            if (!level().isClientSide) hitAlong(pos, end, Config.get().discDamage * (isHot() ? 2 : 1));
             if (isRemoved()) return;
             remaining -= pos.distanceTo(end);
             pos = end;
@@ -154,6 +178,7 @@ public class SawDiscEntity extends OwnedProjectile {
             if (!level().isClientSide) playSound(SoundEvents.CHAIN_HIT, 1, 1.5F);
         }
         setPos(pos);
+        if (level().isClientSide && isHot()) level().addParticle(ParticleTypes.FLAME, getX(), getY() + 0.1, getZ(), 0, 0, 0);
     }
 
     public static Vec3 reflect(Vec3 v, Direction face) {
@@ -236,14 +261,6 @@ public class SawDiscEntity extends OwnedProjectile {
         return mine.center().add(Vec3.atLowerCornerOf(mine.face().getNormal()).scale(0.35));
     }
 
-    private BlockHitResult clip(Vec3 from, Vec3 to) {
-        return level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
-    }
-
-    private boolean isClear(Vec3 from, Vec3 to) {
-        return clip(from, to).getType() == HitResult.Type.MISS;
-    }
-
     /** La mina explota: el disco sale hacia fuera con dos rebotes. */
     public void fling(Vec3 center) {
         Vec3 out = position().subtract(center);
@@ -258,17 +275,18 @@ public class SawDiscEntity extends OwnedProjectile {
         AABB area = new AABB(from, to).inflate(1);
         for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, area, e -> e.isAlive() && !e.isSpectator())) {
             boolean self = isOwnedBy(target.getUUID());
-            if (self && tickCount < OWNER_GRACE) continue;
+            if (self && tickCount < safeForOwnerUntil) continue;
             AABB box = target.getBoundingBox().inflate(0.35, 0.1, 0.35);
             Vec3 contact = box.contains(from) ? from : box.clip(from, to).orElse(null);
             if (contact == null || !isClear(contact, target.getBoundingBox().getCenter())) continue;
             Integer last = lastHit.get(target.getUUID());
             if (last != null && tickCount - last < HIT_COOLDOWN) continue;
-            float amount = self ? damage * Config.get().discSelfDamageFactor : damage;
+            float amount = self ? damage * Config.get().discSelfDamageFactor : damage * power;
             if (amount <= 0) continue;
             lastHit.put(target.getUUID(), tickCount);
             if (target.hurt(ModDamage.source(level(), ModDamage.SAW, this, owner), amount)) {
                 playSound(SoundEvents.GRINDSTONE_USE, 0.5F, 2);
+                if (isHot()) target.igniteForSeconds(4);
             }
         }
     }

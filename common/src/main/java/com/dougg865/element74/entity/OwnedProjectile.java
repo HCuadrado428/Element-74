@@ -7,7 +7,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.UUID;
 
@@ -16,6 +20,8 @@ public abstract class OwnedProjectile extends Entity implements TraceableEntity 
     private UUID ownerId;
     /** Falso si se lanzó en creativo: no devuelve objeto. */
     protected boolean recoverable = true;
+    /** Multiplicador de daño; sube al rebotar en fichas. */
+    public float power = 1;
 
     protected OwnedProjectile(EntityType<? extends OwnedProjectile> type, Level level) {
         super(type, level);
@@ -37,6 +43,14 @@ public abstract class OwnedProjectile extends Entity implements TraceableEntity 
 
     public boolean isOwnedBy(UUID id) {
         return ownerId != null && ownerId.equals(id);
+    }
+
+    protected BlockHitResult clip(Vec3 from, Vec3 to) {
+        return level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+    }
+
+    public boolean isClear(Vec3 from, Vec3 to) {
+        return clip(from, to).getType() == HitResult.Type.MISS;
     }
 
     protected abstract Item asItem();

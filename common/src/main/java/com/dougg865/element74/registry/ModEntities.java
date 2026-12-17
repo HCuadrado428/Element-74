@@ -1,7 +1,9 @@
 package com.dougg865.element74.registry;
 
+import com.dougg865.element74.entity.NailEntity;
 import com.dougg865.element74.entity.SawDiscEntity;
 import com.dougg865.element74.entity.StickyMineEntity;
+import com.dougg865.element74.entity.TokenEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 
@@ -11,10 +13,17 @@ public final class ModEntities {
     public static final EntityType<StickyMineEntity> STICKY_MINE = EntityType.Builder.<StickyMineEntity>of(StickyMineEntity::new, MobCategory.MISC)
             .sized(0.5F, 0.5F).clientTrackingRange(8).updateInterval(2).build("sticky_mine");
 
+    public static final EntityType<NailEntity> NAIL = EntityType.Builder.<NailEntity>of(NailEntity::new, MobCategory.MISC)
+            .sized(0.2F, 0.2F).clientTrackingRange(6).updateInterval(20).build("nail");
+    public static final EntityType<TokenEntity> TOKEN = EntityType.Builder.<TokenEntity>of(TokenEntity::new, MobCategory.MISC)
+            .sized(0.4F, 0.4F).clientTrackingRange(6).updateInterval(10).build("wolfram_token");
+
     private ModEntities() {}
 
     public static void register(Registrar<EntityType<?>> r) {
         r.register("saw_disc", SAW_DISC);
         r.register("sticky_mine", STICKY_MINE);
+        r.register("nail", NAIL);
+        r.register("wolfram_token", TOKEN);
     }
 }

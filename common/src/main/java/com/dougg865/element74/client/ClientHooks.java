@@ -25,6 +25,8 @@ public final class ClientHooks {
     public static void registerRenderers(RendererRegistrar r) {
         r.register(ModEntities.SAW_DISC, SawDiscRenderer::new);
         r.register(ModEntities.STICKY_MINE, StickyMineRenderer::new);
+        r.register(ModEntities.NAIL, NailRenderer::new);
+        r.register(ModEntities.TOKEN, TokenRenderer::new);
     }
 
     public static void tick(Minecraft mc) {

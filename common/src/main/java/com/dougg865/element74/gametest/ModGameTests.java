@@ -3,22 +3,30 @@ package com.dougg865.element74.gametest;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.Element74;
 import com.dougg865.element74.entity.MineManager;
+import com.dougg865.element74.entity.NailEntity;
 import com.dougg865.element74.entity.SawDiscEntity;
 import com.dougg865.element74.entity.StickyMineEntity;
+import com.dougg865.element74.entity.TokenEntity;
+import com.dougg865.element74.item.GauntletItem;
 import com.dougg865.element74.registry.ModBlocks;
+import com.dougg865.element74.registry.ModEffects;
 import com.dougg865.element74.registry.ModEntities;
 import com.dougg865.element74.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -37,7 +45,7 @@ import java.util.function.Consumer;
 public class ModGameTests {
     private static final String[] RECIPES = {"wolfram_ingot_from_smelting", "wolfram_ingot_from_blasting", "wolfram_ingot_from_block",
             "wolfram_ingot_from_nuggets", "wolfram_block", "wolfram_nugget", "wolfram_plate", "wolfram_gear", "energy_core",
-            "saw_blade", "saw_launcher", "sticky_mine"};
+            "saw_blade", "saw_launcher", "sticky_mine", "nail", "nail_gun", "hydraulic_gauntlet", "wolfram_token"};
 
     @GameTestGenerator
     public Collection<TestFunction> tests() {
@@ -63,6 +71,15 @@ public class ModGameTests {
         add(tests, "disc_ignores_other_mine", ModGameTests::discIgnoresOther);
         add(tests, "orbit_stays_out_of_wall", ModGameTests::orbitNearWall);
         add(tests, "mine_does_not_attract_through_wall", ModGameTests::attractThroughWall);
+        add(tests, "three_nails_pin", ModGameTests::nailsPin);
+        add(tests, "nail_sticks_in_block", ModGameTests::nailSticks);
+        add(tests, "token_redirects_to_enemy", ModGameTests::tokenRedirects);
+        add(tests, "tokens_chain", ModGameTests::tokensChain);
+        add(tests, "token_ignores_pets", ModGameTests::tokenIgnoresAnimals);
+        add(tests, "gauntlet_slams_into_wall", ModGameTests::gauntletWall);
+        add(tests, "gauntlet_bowling", ModGameTests::gauntletBowling);
+        add(tests, "gauntlet_parries_disc", ModGameTests::gauntletDisc);
+        add(tests, "gauntlet_parries_arrow", ModGameTests::gauntletArrow);
         add(tests, "detonation_flings_discs", ModGameTests::detonationFlings);
         return tests;
     }
@@ -335,6 +352,172 @@ public class ModGameTests {
         helper.runAfterDelay(4, () -> {
             helper.assertFalse(disc.isOrbiting(), "Lo atrae a través de la pared");
             disc.discard();
+            finish(helper, player);
+        });
+    }
+
+    // --- Clavos y fichas
+
+    private static Mob mob(GameTestHelper helper, EntityType<? extends Mob> type, double x, double z) {
+        helper.setBlock(BlockPos.containing(x, 1, z), Blocks.STONE);
+        return helper.spawnWithNoFreeWill(type, new Vec3(x, 2, z));
+    }
+
+    private static NailEntity nail(GameTestHelper helper, ServerPlayer owner, double x, double y, double z, Vec3 direction) {
+        NailEntity nail = new NailEntity(ModEntities.NAIL, helper.getLevel());
+        nail.setOwner(owner);
+        nail.setPos(helper.absoluteVec(new Vec3(x, y, z)));
+        nail.launch(direction);
+        helper.getLevel().addFreshEntity(nail);
+        return nail;
+    }
+
+    private static TokenEntity token(GameTestHelper helper, ServerPlayer owner, double x, double y, double z) {
+        TokenEntity token = new TokenEntity(ModEntities.TOKEN, helper.getLevel());
+        token.setOwner(owner);
+        token.setPos(helper.absoluteVec(new Vec3(x, y, z)));
+        token.setDeltaMovement(0, 0.1, 0);
+        helper.getLevel().addFreshEntity(token);
+        return token;
+    }
+
+    /** Aparta al jugador para que no estorbe en la escena. */
+    private static ServerPlayer distantPlayer(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        player.moveTo(helper.absoluteVec(new Vec3(1.5, 40, 1.5)));
+        return player;
+    }
+
+    private static void nailsPin(GameTestHelper helper) {
+        ServerPlayer player = distantPlayer(helper);
+        Mob target = mob(helper, EntityType.HUSK, 7.5, 5.5);
+        var nailed = BuiltInRegistries.MOB_EFFECT.wrapAsHolder(ModEffects.NAILED);
+        for (int i = 0; i < 2; i++) helper.runAfterDelay(1 + i * 5, () -> nail(helper, player, 2.5, 3, 5.5, new Vec3(1, 0, 0)));
+        helper.runAfterDelay(10, () -> {
+            helper.assertTrue(target.getHealth() <= 15, "Dos clavos hacen " + (20 - target.getHealth()));
+            helper.assertFalse(target.hasEffect(nailed), "Se clava con dos");
+            nail(helper, player, 2.5, 3, 5.5, new Vec3(1, 0, 0));
+        });
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(target.hasEffect(nailed), "No se clava con tres");
+            helper.assertTrue(target.getAttributeValue(Attributes.MOVEMENT_SPEED) == 0, "Todavía puede andar");
+            finish(helper, player);
+        });
+    }
+
+    private static void nailSticks(GameTestHelper helper) {
+        wall(helper, 9);
+        ServerPlayer player = distantPlayer(helper);
+        NailEntity nail = nail(helper, player, 2.5, 2.5, 5.5, new Vec3(1, 0, 0));
+        helper.runAfterDelay(8, () -> {
+            helper.assertTrue(nail.isStuck() && nail.isAlive(), "No se queda en el bloque");
+            finish(helper, player);
+        });
+    }
+
+    private static void tokenRedirects(GameTestHelper helper) {
+        ServerPlayer player = distantPlayer(helper);
+        Mob target = mob(helper, EntityType.HUSK, 5.5, 8.5);
+        token(helper, player, 5.5, 4, 2.5);
+        nail(helper, player, 1.5, 4.2, 2.5, new Vec3(1, 0, 0));
+        helper.runAfterDelay(8, () -> {
+            float damage = target.getMaxHealth() - target.getHealth();
+            helper.assertTrue(damage > Config.get().nailDamage, "Daño " + damage);
+            finish(helper, player);
+        });
+    }
+
+    private static void tokensChain(GameTestHelper helper) {
+        ServerPlayer player = distantPlayer(helper);
+        Mob target = mob(helper, EntityType.HUSK, 8.5, 8.5);
+        token(helper, player, 5.5, 4, 2.5);
+        token(helper, player, 2.5, 4, 7.5);
+        nail(helper, player, 1.5, 4.2, 2.5, new Vec3(1, 0, 0));
+        helper.runAfterDelay(10, () -> {
+            float damage = target.getMaxHealth() - target.getHealth();
+            helper.assertTrue(damage > Config.get().nailDamage * 2, "No encadena las dos fichas, daño " + damage);
+            finish(helper, player);
+        });
+    }
+
+    private static void tokenIgnoresAnimals(GameTestHelper helper) {
+        ServerPlayer player = distantPlayer(helper);
+        Mob cow = mob(helper, EntityType.COW, 5.5, 8.5);
+        TokenEntity token = token(helper, player, 5.5, 4, 2.5);
+        nail(helper, player, 1.5, 4.2, 2.5, new Vec3(1, 0, 0));
+        helper.runAfterDelay(6, () -> {
+            helper.assertTrue(token.isAlive(), "Gasta la ficha sin enemigos");
+            helper.assertTrue(cow.getHealth() == cow.getMaxHealth(), "Dispara a una vaca");
+            finish(helper, player);
+        });
+    }
+
+    // --- Guantelete
+
+    /** Jugador en el suelo mirando hacia +X, con el guantelete en la mano. */
+    private static ServerPlayer boxer(GameTestHelper helper, double x) {
+        for (int i = 1; i <= 9; i++) for (int z = 4; z <= 6; z++) helper.setBlock(i, 1, z, Blocks.STONE);
+        ServerPlayer player = player(helper);
+        Vec3 at = helper.absoluteVec(new Vec3(x, 2, 5.5));
+        player.moveTo(at.x, at.y, at.z, -90, 0);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.HYDRAULIC_GAUNTLET));
+        return player;
+    }
+
+    private static void keepTicking(GameTestHelper helper, ServerPlayer player) {
+        ItemStack stack = player.getMainHandItem();
+        helper.onEachTick(() -> stack.getItem().inventoryTick(stack, helper.getLevel(), player, 0, true));
+    }
+
+    private static void gauntletWall(GameTestHelper helper) {
+        wall(helper, 8);
+        ServerPlayer player = boxer(helper, 2.5);
+        Mob target = mob(helper, EntityType.HUSK, 4.5, 5.5);
+        keepTicking(helper, player);
+        helper.runAfterDelay(5, () -> helper.assertTrue(GauntletItem.punch(player, 1), "No golpea"));
+        helper.runAfterDelay(30, () -> {
+            float damage = target.getMaxHealth() - target.getHealth();
+            helper.assertTrue(damage > 11, "No cuenta el golpe contra la pared, daño " + damage);
+            finish(helper, player);
+        });
+    }
+
+    private static void gauntletBowling(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 1.5);
+        mob(helper, EntityType.HUSK, 3.5, 5.5);
+        Mob second = mob(helper, EntityType.HUSK, 6.5, 5.5);
+        keepTicking(helper, player);
+        helper.runAfterDelay(5, () -> GauntletItem.punch(player, 1));
+        helper.runAfterDelay(25, () -> {
+            helper.assertTrue(second.getHealth() < second.getMaxHealth(), "El segundo no se entera");
+            finish(helper, player);
+        });
+    }
+
+    private static void gauntletDisc(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 2.5);
+        keepTicking(helper, player);
+        SawDiscEntity disc = disc(helper, player.getUUID(), 9.5, 3.5, 5.5, new Vec3(-1, 0, 0));
+        // El puñetazo sale un poco antes de que llegue: cuenta el margen.
+        helper.runAfterDelay(2, () -> GauntletItem.punch(player, 0));
+        helper.runAfterDelay(8, () -> {
+            helper.assertTrue(disc.isHot(), "No lo devuelve");
+            disc.discard();
+            finish(helper, player);
+        });
+    }
+
+    private static void gauntletArrow(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 2.5);
+        keepTicking(helper, player);
+        Arrow arrow = new Arrow(EntityType.ARROW, helper.getLevel());
+        arrow.setPos(helper.absoluteVec(new Vec3(8.5, 3.6, 5.5)));
+        arrow.setDeltaMovement(-1, 0, 0);
+        helper.getLevel().addFreshEntity(arrow);
+        helper.runAfterDelay(2, () -> GauntletItem.punch(player, 0));
+        helper.runAfterDelay(6, () -> {
+            helper.assertTrue(arrow.getOwner() == player, "No la devuelve");
+            arrow.discard();
             finish(helper, player);
         });
     }

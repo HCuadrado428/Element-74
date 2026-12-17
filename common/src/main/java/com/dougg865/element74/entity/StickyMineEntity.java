@@ -38,8 +38,11 @@ public class StickyMineEntity extends OwnedProjectile {
     private static final double GRAVITY = 0.05;
     private static final int OWNER_GRACE = 5;
     private static final int FLY_TICKS = 400;
+    /** Lo que tarda en explotar desde que salta: el margen para darle un puñetazo. */
+    public static final int FUSE_TICKS = 14;
+    private static final float PARRY_BOOST = 1.5F;
 
-    private static final byte FLYING = 0, ON_BLOCK = 1, ON_ENTITY = 2;
+    private static final byte FLYING = 0, ON_BLOCK = 1, ON_ENTITY = 2, PRIMED = 3;
     private static final EntityDataAccessor<Byte> STATE = SynchedEntityData.defineId(StickyMineEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> FACE = SynchedEntityData.defineId(StickyMineEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Integer> HOST = SynchedEntityData.defineId(StickyMineEntity.class, EntityDataSerializers.INT);
@@ -48,6 +51,7 @@ public class StickyMineEntity extends OwnedProjectile {
     /** Lanzada de un puñetazo: explota al primer contacto. */
     private boolean punched;
     private int age;
+    private int primedTicks;
 
     public StickyMineEntity(EntityType<? extends StickyMineEntity> type, Level level) {
         super(type, level);
@@ -77,7 +81,16 @@ public class StickyMineEntity extends OwnedProjectile {
     }
 
     public boolean isAttached() {
-        return entityData.get(STATE) != FLYING;
+        byte state = entityData.get(STATE);
+        return state == ON_BLOCK || state == ON_ENTITY;
+    }
+
+    public boolean isPrimed() {
+        return entityData.get(STATE) == PRIMED;
+    }
+
+    public int primedTicks() {
+        return primedTicks;
     }
 
     public Direction face() {
@@ -103,6 +116,7 @@ public class StickyMineEntity extends OwnedProjectile {
         switch (entityData.get(STATE)) {
             case ON_BLOCK -> tickOnBlock();
             case ON_ENTITY -> tickOnEntity();
+            case PRIMED -> tickPrimed();
             default -> tickFlight();
         }
     }
@@ -190,11 +204,44 @@ public class StickyMineEntity extends OwnedProjectile {
         setPos(host.getX(), host.getY() + host.getBbHeight(), host.getZ());
     }
 
+    /** Orden de detonar: se despega de un salto y explota al acabar la mecha. */
+    public void prime() {
+        if (level().isClientSide || !isAttached()) return;
+        Direction face = face();
+        Vec3 normal = Vec3.atLowerCornerOf(face.getNormal());
+        setDeltaMovement(face == Direction.DOWN ? new Vec3(0, -0.1, 0) : normal.scale(face == Direction.UP ? 0 : 0.15).add(0, 0.42, 0));
+        attachedTo = null;
+        entityData.set(HOST, -1);
+        entityData.set(STATE, PRIMED);
+        primedTicks = 0;
+        hasImpulse = true;
+        playSound(SoundEvents.PISTON_EXTEND, 0.7F, 1.8F);
+    }
+
+    private void tickPrimed() {
+        primedTicks++;
+        BlockHitResult hit = clip(position(), position().add(getDeltaMovement()));
+        if (hit.getType() == HitResult.Type.MISS) {
+            setPos(hit.getLocation());
+            setDeltaMovement(getDeltaMovement().add(0, -GRAVITY, 0));
+        } else {
+            setDeltaMovement(Vec3.ZERO);
+        }
+        if (level().isClientSide) {
+            level().addParticle(ParticleTypes.SMOKE, getX(), getY() + 0.2, getZ(), 0, 0.02, 0);
+            return;
+        }
+        if (primedTicks == 4 || primedTicks == 8 || primedTicks == 11) playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 1, 1.2F + primedTicks * 0.06F);
+        if (primedTicks >= FUSE_TICKS) detonate();
+    }
+
     public boolean canBePunchedBy(Player player) {
         return isOwnedBy(player.getUUID()) && !punched && entityData.get(STATE) != ON_ENTITY && (isAttached() || tickCount >= 4);
     }
 
+    /** Golpeada en pleno salto hace más daño y explota más fuerte. */
     public void punch(Player player) {
+        if (isPrimed()) power = PARRY_BOOST;
         fall();
         punched = true;
         setPos(player.getEyePosition().add(player.getLookAngle().scale(0.6)));
@@ -207,7 +254,7 @@ public class StickyMineEntity extends OwnedProjectile {
         for (SawDiscEntity disc : server.getEntities(ModEntities.SAW_DISC, d -> d.orbitedMine() == this)) disc.fling(center);
 
         Entity owner = getOwner();
-        float radius = Config.get().mineRadius;
+        float radius = Config.get().mineRadius * (power > 1 ? 1.25F : 1);
         discard();
         server.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 1, 0, 0, 0, 0);
         server.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 2, 1.1F);
@@ -218,7 +265,7 @@ public class StickyMineEntity extends OwnedProjectile {
             power *= Explosion.getSeenPercent(center, target);
             if (power <= 0) continue;
             boolean self = isOwnedBy(target.getUUID());
-            float damage = (float) (Config.get().mineDamage * power) * (self ? Config.get().mineSelfDamageFactor : 1);
+            float damage = (float) (Config.get().mineDamage * this.power * power) * (self ? Config.get().mineSelfDamageFactor : 1);
             if (damage > 0) target.hurt(ModDamage.source(server, ModDamage.MINE, this, owner), damage);
             if (self) {
                 mineJump(target, offset, power);

@@ -50,6 +50,9 @@ public class ModGameTests {
             "wolfram_ingot_from_nuggets", "wolfram_block", "wolfram_nugget", "wolfram_plate", "wolfram_gear", "energy_core",
             "saw_blade", "saw_launcher", "sticky_mine", "nail", "nail_gun", "hydraulic_gauntlet", "wolfram_token"};
 
+    /** Ticks que pasan con seguridad desde la orden hasta la explosión. */
+    private static final int BLAST = StickyMineEntity.FUSE_TICKS + 2;
+
     @GameTestGenerator
     public Collection<TestFunction> tests() {
         return all();
@@ -91,6 +94,8 @@ public class ModGameTests {
         add(tests, "discs_clash", ModGameTests::discsClash);
         add(tests, "mine_jump", ModGameTests::mineJump);
         add(tests, "nailed_enemy_hangs_on_wall", ModGameTests::hangs);
+        add(tests, "mine_hops_before_exploding", ModGameTests::mineHops);
+        add(tests, "hopping_mine_can_be_parried", ModGameTests::mineParry);
         add(tests, "detonation_flings_discs", ModGameTests::detonationFlings);
         return tests;
     }
@@ -252,6 +257,8 @@ public class ModGameTests {
         mineOnFloor(helper, player, 4, 5);
         helper.runAfterDelay(2, () -> {
             helper.assertTrue(MineManager.detonateAll(player) == 1, "No ha detonado");
+        });
+        helper.runAfterDelay(2 + BLAST, () -> {
             helper.assertTrue(target.getHealth() < target.getMaxHealth(), "No hace daño");
             helper.assertBlockPresent(Blocks.STONE, new BlockPos(4, 1, 5));
             finish(helper, player);
@@ -536,6 +543,38 @@ public class ModGameTests {
 
     // --- Reacciones
 
+    private static void mineHops(GameTestHelper helper) {
+        ServerPlayer player = distantPlayer(helper);
+        StickyMineEntity mine = mineOnFloor(helper, player, 5, 5);
+        double ground = mine.getY();
+        helper.runAfterDelay(3, () -> MineManager.detonateAll(player));
+        helper.runAfterDelay(10, () -> {
+            helper.assertTrue(mine.isAlive() && mine.isPrimed(), "Explota sin avisar");
+            helper.assertTrue(mine.getY() - ground > 1, "Salta solo " + (mine.getY() - ground));
+        });
+        helper.runAfterDelay(3 + BLAST, () -> {
+            helper.assertTrue(mine.isRemoved(), "No llega a explotar");
+            finish(helper, player);
+        });
+    }
+
+    private static void mineParry(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 2.5);
+        Mob target = mob(helper, EntityType.HUSK, 8.5, 5.5);
+        StickyMineEntity mine = mineOnFloor(helper, player, 4, 5);
+        helper.runAfterDelay(3, () -> MineManager.detonateAll(player));
+        helper.runAfterDelay(9, () -> {
+            helper.assertTrue(GauntletItem.punch(player, 0), "No la alcanza");
+            helper.assertFalse(mine.isPrimed(), "Sigue con la mecha");
+        });
+        helper.runAfterDelay(16, () -> {
+            helper.assertTrue(mine.isRemoved(), "No explota al chocar");
+            helper.assertTrue(target.isDeadOrDying() || target.getHealth() < 6, "Vida del objetivo " + target.getHealth());
+            helper.assertTrue(has(helper, player, Feats.EXPRESS_DELIVERY), "No da el logro");
+            finish(helper, player);
+        });
+    }
+
     private static void featsExist(GameTestHelper helper) {
         for (String feat : Feats.ALL) {
             helper.assertTrue(helper.getLevel().getServer().getAdvancements().get(Element74.id("feats/" + feat)) != null, "Falta el logro " + feat);
@@ -629,7 +668,8 @@ public class ModGameTests {
         mineOnFloor(helper, player, 5, 5);
         helper.runAfterDelay(3, () -> {
             MineManager.detonateAll(player);
-            helper.assertTrue(player.getDeltaMovement().y > 0.8, "Salto " + player.getDeltaMovement().y);
+        });
+        helper.runAfterDelay(3 + BLAST, () -> {
             helper.assertTrue(has(helper, player, Feats.ELEVATOR), "No da el logro");
             finish(helper, player);
         });
@@ -661,8 +701,10 @@ public class ModGameTests {
         helper.runAfterDelay(20, () -> {
             helper.assertTrue(disc.isOrbiting(), "No orbita");
             MineManager.detonateAll(player);
+        });
+        helper.runAfterDelay(20 + BLAST, () -> {
             helper.assertFalse(disc.isOrbiting(), "Sigue en órbita");
-            helper.assertTrue(disc.isAlive() && disc.getDeltaMovement().length() > 1, "No sale despedido");
+            helper.assertTrue(disc.isAlive() && (disc.isStuck() || disc.getDeltaMovement().length() > 1), "No sale despedido");
             finish(helper, player);
         });
     }

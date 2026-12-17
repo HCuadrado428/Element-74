@@ -32,7 +32,7 @@ public final class MineManager {
         int count = 0;
         for (StickyMineEntity mine : minesOf(player)) {
             if (mine.isAttached()) {
-                mine.detonate();
+                mine.prime();
                 count++;
             }
         }

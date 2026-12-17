@@ -4,6 +4,7 @@ import com.dougg865.element74.entity.StickyMineEntity;
 import com.dougg865.element74.registry.ModItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -35,9 +36,11 @@ public class StickyMineRenderer extends EntityRenderer<StickyMineEntity> {
         } else {
             pose.mulPose(Axis.XP.rotationDegrees((mine.tickCount + partialTick) * 25));
         }
-        pose.scale(SCALE, SCALE, SCALE);
+        // Late cada vez más deprisa según se acaba la mecha.
+        float pulse = mine.isPrimed() ? 1 + 0.12F * (float) Math.abs(Math.sin(Math.pow(mine.primedTicks() + partialTick, 1.6) * 0.25)) : 1;
+        pose.scale(SCALE * pulse, SCALE * pulse, SCALE * pulse);
         pose.translate(0, mine.isAttached() ? 0.5 : 0.3, 0);
-        items.renderStatic(stack, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, mine.level(), mine.getId());
+        items.renderStatic(stack, ItemDisplayContext.NONE, mine.isPrimed() ? LightTexture.FULL_BRIGHT : light, OverlayTexture.NO_OVERLAY, pose, buffers, mine.level(), mine.getId());
         pose.popPose();
         super.render(mine, yaw, partialTick, pose, buffers, light);
     }

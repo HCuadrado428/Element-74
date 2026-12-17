@@ -1,5 +1,6 @@
 package com.dougg865.element74.devtools;
 
+import com.dougg865.element74.entity.MineManager;
 import com.dougg865.element74.entity.NailEntity;
 import com.dougg865.element74.entity.SawDiscEntity;
 import com.dougg865.element74.entity.StickyMineEntity;
@@ -147,6 +148,18 @@ public class ScreenshotBot implements ClientModInitializer {
             });
         });
         shot(6, "12_fichas_y_clavos");
+        step(40, () -> {
+            command("kill @e[type=!player]");
+            command("item replace entity @p weapon.mainhand with element74:hydraulic_gauntlet");
+            server((level, player) -> {
+                StickyMineEntity mine = new StickyMineEntity(ModEntities.STICKY_MINE, level);
+                mine.setOwner(player);
+                mine.attachTo(new BlockHitResult(new Vec3(0.5, -60, 3), Direction.UP, new BlockPos(0, -61, 3), false));
+                level.addFreshEntity(mine);
+            });
+        });
+        step(15, () -> server((level, player) -> MineManager.detonateAll(player)));
+        shot(8, "13_mina_saltando");
         step(40, () -> {
             command("kill @e[type=!player]");
             String[] items = {"saw_launcher", "saw_blade", "sticky_mine", "raw_wolfram", "wolfram_ingot", "wolfram_nugget",

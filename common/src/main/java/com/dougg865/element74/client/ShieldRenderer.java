@@ -49,6 +49,8 @@ public class ShieldRenderer extends EntityRenderer<ShieldEntity> {
         float radius = (float) ShieldEntity.RADIUS * (1 - (1 - open) * (1 - open));
         float strength = 0.35F + 0.65F * shield.health();
         int alpha = (int) (255 * Math.min(1, strength + shield.flash(partialTick) * 0.6F));
+        // Desde dentro, muy tenue: tiene que dejar ver y apuntar.
+        if (shield.contains(entityRenderDispatcher.camera.getPosition())) alpha = alpha * 3 / 10;
         pose.pushPose();
         pose.translate(0, 1, 0);
         pose.mulPose(rollAxis(shield, partialTick));

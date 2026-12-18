@@ -4,7 +4,8 @@
     "sounds": [
       "element74:saw_shoot1",
       "element74:saw_shoot2",
-      "element74:saw_shoot3"
+      "element74:saw_shoot3",
+      "element74:saw_shoot4"
     ]
   },
   "saw_shoot_big": {
@@ -19,7 +20,8 @@
     "sounds": [
       "element74:saw_grind1",
       "element74:saw_grind2",
-      "element74:saw_grind3"
+      "element74:saw_grind3",
+      "element74:saw_grind4"
     ]
   },
   "saw_cut": {
@@ -27,7 +29,8 @@
     "sounds": [
       "element74:saw_cut1",
       "element74:saw_cut2",
-      "element74:saw_cut3"
+      "element74:saw_cut3",
+      "element74:saw_cut4"
     ]
   },
   "saw_bounce": {
@@ -36,7 +39,8 @@
       "element74:saw_bounce1",
       "element74:saw_bounce2",
       "element74:saw_bounce3",
-      "element74:saw_bounce4"
+      "element74:saw_bounce4",
+      "element74:saw_bounce5"
     ]
   },
   "saw_stick": {
@@ -57,7 +61,8 @@
   "saw_clash": {
     "subtitle": "subtitles.element74.saw_clash",
     "sounds": [
-      "element74:saw_clash"
+      "element74:saw_clash1",
+      "element74:saw_clash2"
     ]
   },
   "saw_break": {
@@ -71,7 +76,8 @@
     "sounds": [
       "element74:nail_shoot1",
       "element74:nail_shoot2",
-      "element74:nail_shoot3"
+      "element74:nail_shoot3",
+      "element74:nail_shoot4"
     ]
   },
   "nail_hit": {
@@ -79,7 +85,8 @@
     "sounds": [
       "element74:nail_hit1",
       "element74:nail_hit2",
-      "element74:nail_hit3"
+      "element74:nail_hit3",
+      "element74:nail_hit4"
     ]
   },
   "nailed": {
@@ -99,7 +106,8 @@
     "subtitle": "subtitles.element74.shock",
     "sounds": [
       "element74:shock1",
-      "element74:shock2"
+      "element74:shock2",
+      "element74:shock3"
     ]
   },
   "gauntlet_charge": {
@@ -127,14 +135,16 @@
     "sounds": [
       "element74:gauntlet_hit1",
       "element74:gauntlet_hit2",
-      "element74:gauntlet_hit3"
+      "element74:gauntlet_hit3",
+      "element74:gauntlet_hit4"
     ]
   },
   "parry": {
     "subtitle": "subtitles.element74.parry",
     "sounds": [
       "element74:parry1",
-      "element74:parry2"
+      "element74:parry2",
+      "element74:parry3"
     ]
   },
   "mine_stick": {
@@ -154,7 +164,8 @@
   "mine_hop": {
     "subtitle": "subtitles.element74.mine_hop",
     "sounds": [
-      "element74:mine_hop"
+      "element74:mine_hop1",
+      "element74:mine_hop2"
     ]
   },
   "mine_beep": {
@@ -182,7 +193,8 @@
     "subtitle": "subtitles.element74.relay",
     "sounds": [
       "element74:relay1",
-      "element74:relay2"
+      "element74:relay2",
+      "element74:relay3"
     ]
   },
   "shield_on": {
@@ -195,7 +207,8 @@
     "subtitle": "subtitles.element74.shield_hit",
     "sounds": [
       "element74:shield_hit1",
-      "element74:shield_hit2"
+      "element74:shield_hit2",
+      "element74:shield_hit3"
     ]
   },
   "shield_warn": {

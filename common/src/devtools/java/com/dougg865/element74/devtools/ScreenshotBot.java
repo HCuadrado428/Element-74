@@ -372,6 +372,24 @@ public class ScreenshotBot {
         step(2, () -> {
             command("setblock 0 -60 0 minecraft:air");
             command("fill -7 -60 -7 7 -60 7 minecraft:air replace minecraft:water");
+            command("item replace entity @p armor.chest with element74:wolfram_jet_chestplate");
+            command("tp @p 0.5 -60 0.5 180 8");
+            camera(CameraType.THIRD_PERSON_BACK);
+        });
+        shot(20, "39_peto_propulsor");
+        step(2, () -> {
+            camera(CameraType.THIRD_PERSON_FRONT);
+            command("tp @p 0.5 -58.5 0.5 20 0");
+            server((level, player) -> {
+                player.getAbilities().flying = true;
+                player.onUpdateAbilities();
+                player.setOnGround(false);
+                HotArmor.setHeat(player, HotArmor.max());
+                HotArmor.boost(player);
+            });
+        });
+        shot(3, "40_llamarada");
+        step(10, () -> {
             for (String slot : new String[] {"head", "chest", "legs", "feet"}) command("item replace entity @p armor." + slot + " with minecraft:air");
             firstPerson();
         });

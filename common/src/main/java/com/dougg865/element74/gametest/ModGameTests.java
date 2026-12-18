@@ -1,5 +1,8 @@
 package com.dougg865.element74.gametest;
 
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.core.Holder;
 import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.Item;
@@ -70,7 +73,7 @@ public class ModGameTests {
     private static final String[] RECIPES = {"wolfram_ingot", "raw_wolfram", "wolfram_ingot_from_smelting", "wolfram_ingot_from_blasting", "wolfram_ingot_from_block",
             "wolfram_ingot_from_nuggets", "wolfram_block", "wolfram_nugget", "wolfram_plate", "wolfram_gear", "energy_core",
             "saw_blade", "saw_launcher", "sticky_mine", "nail", "nail_gun", "hydraulic_gauntlet", "wolfram_token", "shield_emitter", "jetpack", "drone",
-            "wolfram_upgrade_smithing_template", "wolfram_helmet", "wolfram_chestplate", "wolfram_leggings", "wolfram_boots"};
+            "wolfram_upgrade_smithing_template", "wolfram_helmet", "wolfram_chestplate", "wolfram_leggings", "wolfram_boots", "jet_chestplate"};
 
     /** Ticks que pasan con seguridad desde la orden hasta la explosión. */
     private static final int BLAST = StickyMineEntity.FUSE_TICKS + 2;
@@ -155,6 +158,10 @@ public class ModGameTests {
         add(tests, "hot_armor_burns_attackers", ModGameTests::armorBurns);
         add(tests, "water_turns_heat_into_steam", ModGameTests::armorSteam);
         add(tests, "steam_spares_friends", ModGameTests::armorFriends);
+        add(tests, "jetpack_joins_chestplate", ModGameTests::jetJoins);
+        add(tests, "boosts_heat_and_burn_below", ModGameTests::jetBurns);
+        add(tests, "hot_slam_makes_fire_ring", ModGameTests::jetRing);
+        add(tests, "hot_dive_into_water_is_a_geyser", ModGameTests::jetGeyser);
         add(tests, "hidden_mines_have_no_limit", ModGameTests::hiddenMinesUnlimited);
         add(tests, "hidden_mine_stays_when_owner_leaves", ModGameTests::hiddenMineStays);
         add(tests, "orbiting_discs_spread_out", ModGameTests::discsSpread);
@@ -1462,6 +1469,108 @@ public class ModGameTests {
         helper.assertFalse(Rivals.isFighting(player, other), "Ataca a su equipo");
         helper.getLevel().getScoreboard().removePlayerTeam(team);
         finish(helper, player, other);
+    }
+
+    private static ServerPlayer jetArmored(GameTestHelper helper) {
+        ServerPlayer player = armored(helper);
+        player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModItems.WOLFRAM_JET_CHESTPLATE));
+        return player;
+    }
+
+    private static void jetJoins(GameTestHelper helper) {
+        Holder<Enchantment> protection = enchantment(helper, Enchantments.PROTECTION);
+        Holder<Enchantment> unbreaking = enchantment(helper, Enchantments.UNBREAKING);
+        Holder<Enchantment> reservoir = enchantment(helper, ModEnchantments.RESERVOIR);
+        ItemStack chest = new ItemStack(ModItems.WOLFRAM_CHESTPLATE);
+        chest.enchant(protection, 4);
+        chest.setDamageValue(50);
+        ItemStack pack = new ItemStack(ModItems.JETPACK);
+        pack.enchant(reservoir, 2);
+        pack.enchant(unbreaking, 3);
+        pack.setDamageValue(7);
+        CraftingInput input = CraftingInput.of(2, 1, List.of(chest, pack));
+        var recipe = helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel()).orElseThrow().value();
+        ItemStack joined = recipe.assemble(input, helper.getLevel().registryAccess());
+        helper.assertTrue(joined.is(ModItems.WOLFRAM_JET_CHESTPLATE) && joined.getDamageValue() == 50, "No se enganchan");
+        helper.assertTrue(joined.getEnchantments().getLevel(protection) == 4 && joined.getEnchantments().getLevel(reservoir) == 2, "Pierde encantamientos");
+        joined.setDamageValue(80);
+        CraftingInput back = CraftingInput.of(1, 1, List.of(joined));
+        recipe = helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, back, helper.getLevel()).orElseThrow().value();
+        ItemStack chestBack = recipe.assemble(back, helper.getLevel().registryAccess());
+        ItemStack packBack = recipe.getRemainingItems(back).get(0);
+        helper.assertTrue(chestBack.is(ModItems.WOLFRAM_CHESTPLATE) && chestBack.getDamageValue() == 80, "No vuelve el peto");
+        helper.assertTrue(chestBack.getEnchantments().getLevel(protection) == 4, "El peto pierde lo suyo");
+        helper.assertTrue(chestBack.getEnchantments().getLevel(reservoir) == 0 && chestBack.getEnchantments().getLevel(unbreaking) == 0, "El peto se queda lo de la mochila");
+        helper.assertTrue(ItemStack.isSameItemSameComponents(packBack, pack), "La mochila no vuelve igual");
+        ServerPlayer player = jetArmored(helper);
+        helper.assertTrue(JetpackItem.isWearing(player) && HotArmor.isFireproof(player), "No hace de mochila y de peto");
+        finish(helper, player);
+    }
+
+    private static Holder<Enchantment> enchantment(GameTestHelper helper, ResourceKey<Enchantment> key) {
+        return helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(key);
+    }
+
+    private static void jetBurns(GameTestHelper helper) {
+        ServerPlayer player = jetArmored(helper);
+        Mob husk = mob(helper, EntityType.HUSK, 5.5, 5.5);
+        Mob cow = mob(helper, EntityType.COW, 6.5, 5.5);
+        player.setOnGround(false);
+        player.setPos(helper.absoluteVec(new Vec3(5.5, 7, 5.5)));
+        JetpackItem.boost(player);
+        helper.assertTrue(HotArmor.heat(player) > 0, "Los impulsos no calientan");
+        helper.assertFalse(husk.isOnFire(), "Quema estando fría");
+        JetpackItem.boost(player);
+        JetpackItem.boost(player);
+        helper.assertTrue(HotArmor.isHot(player), "Tres impulsos no la ponen al rojo: " + HotArmor.heat(player));
+        HotArmor.boost(player);
+        helper.assertTrue(husk.isOnFire(), "No quema a los de debajo");
+        helper.assertFalse(cow.isOnFire(), "Quema a una vaca");
+        finish(helper, player);
+    }
+
+    private static void dive(ServerPlayer player, double height) {
+        Vec3 ground = player.position();
+        player.setOnGround(false);
+        player.setPos(ground.add(0, height, 0));
+        JetpackItem.slam(player);
+        player.setPos(ground);
+    }
+
+    private static void jetRing(GameTestHelper helper) {
+        ServerPlayer player = jetArmored(helper);
+        Mob husk = mob(helper, EntityType.HUSK, 9.5, 5.5);
+        ItemStack worn = player.getItemBySlot(EquipmentSlot.CHEST);
+        HotArmor.setHeat(player, HotArmor.max());
+        helper.runAfterDelay(3, () -> {
+            dive(player, 15);
+            player.setOnGround(true);
+            worn.getItem().inventoryTick(worn, helper.getLevel(), player, 38, false);
+            helper.assertTrue(husk.isOnFire(), "El anillo no llega");
+            finish(helper, player);
+        });
+    }
+
+    private static void jetGeyser(GameTestHelper helper) {
+        ServerPlayer player = jetArmored(helper);
+        Mob husk = mob(helper, EntityType.HUSK, 8.5, 5.5);
+        for (int x = 4; x <= 6; x++) for (int z = 4; z <= 6; z++) if (x != 5 || z != 5) helper.setBlock(x, 2, z, Blocks.GLASS);
+        helper.setBlock(5, 2, 5, Blocks.WATER);
+        ItemStack worn = player.getItemBySlot(EquipmentSlot.CHEST);
+        HotArmor.setHeat(player, HotArmor.max());
+        helper.runAfterDelay(5, () -> {
+            dive(player, 15);
+            player.baseTick();
+            helper.assertTrue(player.isInWater(), "La prueba no lo moja");
+            worn.getItem().inventoryTick(worn, helper.getLevel(), player, 38, false);
+            helper.assertTrue(player.getDeltaMovement().y > 1, "No lo lanza: " + player.getDeltaMovement().y);
+            helper.assertTrue(HotArmor.heat(player) == 0, "No gasta el calor");
+            helper.assertTrue(husk.hasEffect(MobEffects.BLINDNESS), "No hay vapor");
+            float health = player.getHealth();
+            player.causeFallDamage(12, 1, helper.getLevel().damageSources().fall());
+            helper.assertTrue(player.getHealth() == health, "Se hace daño al bajar del géiser");
+            finish(helper, player);
+        });
     }
 
     private static StickyMineEntity hiddenMine(GameTestHelper helper, ServerPlayer owner, int x, int z) {

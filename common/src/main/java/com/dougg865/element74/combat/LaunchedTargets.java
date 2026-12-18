@@ -66,6 +66,7 @@ public final class LaunchedTargets {
         if (target.horizontalCollision) {
             target.hurt(ModDamage.source(level, ModDamage.GAUNTLET, puncher, puncher), Config.get().gauntletWallDamage);
             impact(level, target);
+            if (target.isOnFire()) HotArmor.splash(puncher, target);
             ImpactPayload.send(puncher, 0.5F);
             if (target.isAlive() && target.hasEffect(holder(ModEffects.NAILED))) {
                 target.setDeltaMovement(Vec3.ZERO);

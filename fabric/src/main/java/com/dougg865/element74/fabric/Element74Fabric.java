@@ -1,5 +1,6 @@
 package com.dougg865.element74.fabric;
 
+import com.dougg865.element74.item.JetChestplateRecipe;
 import com.dougg865.element74.network.GlidePayload;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.network.DronePayload;
@@ -30,6 +31,7 @@ public class Element74Fabric implements ModInitializer {
         ModEffects.register((name, effect) -> Registry.register(BuiltInRegistries.MOB_EFFECT, Element74.id(name), effect));
         ModSounds.register((name, sound) -> Registry.register(BuiltInRegistries.SOUND_EVENT, Element74.id(name), sound));
         ModItems.register((name, item) -> Registry.register(BuiltInRegistries.ITEM, Element74.id(name), item));
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, Element74.id("jet_chestplate"), JetChestplateRecipe.SERIALIZER);
         ModEntities.register((name, type) -> Registry.register(BuiltInRegistries.ENTITY_TYPE, Element74.id(name), type));
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, Element74.id("main"), ModItems.createTab());
 

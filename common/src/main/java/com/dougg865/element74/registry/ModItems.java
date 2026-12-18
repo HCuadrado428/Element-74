@@ -1,5 +1,6 @@
 package com.dougg865.element74.registry;
 
+import com.dougg865.element74.item.JetChestplateItem;
 import net.minecraft.world.item.ArmorItem;
 import com.dougg865.element74.item.WolframArmorItem;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
@@ -43,6 +44,7 @@ public final class ModItems {
     public static final Item WOLFRAM_CHESTPLATE = add("wolfram_chestplate", new WolframArmorItem(ArmorItem.Type.CHESTPLATE));
     public static final Item WOLFRAM_LEGGINGS = add("wolfram_leggings", new WolframArmorItem(ArmorItem.Type.LEGGINGS));
     public static final Item WOLFRAM_BOOTS = add("wolfram_boots", new WolframArmorItem(ArmorItem.Type.BOOTS));
+    public static final Item WOLFRAM_JET_CHESTPLATE = add("wolfram_jet_chestplate", new JetChestplateItem());
     public static final Item WOLFRAM_TEMPLATE = add("wolfram_upgrade_smithing_template", ModArmor.template());
     public static final Item RAW_WOLFRAM = add("raw_wolfram", new Item(new Item.Properties()));
     public static final Item WOLFRAM_INGOT = add("wolfram_ingot", new Item(new Item.Properties()));

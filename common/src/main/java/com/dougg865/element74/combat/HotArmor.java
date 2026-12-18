@@ -1,5 +1,10 @@
 package com.dougg865.element74.combat;
 
+import net.minecraft.world.phys.AABB;
+import net.minecraft.tags.FluidTags;
+import java.util.function.Predicate;
+import com.dougg865.element74.network.ImpactPayload;
+import com.dougg865.element74.registry.ModDamage;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.Feats;
 import com.dougg865.element74.item.WolframArmorItem;
@@ -33,6 +38,10 @@ public final class HotArmor {
     private static final int LAVA_SECONDS = 2;
     private static final int FIRE_SECONDS = 5;
     private static final float REDUCTION_PER_PIECE = 0.2F;
+    /** Con las cuatro piezas, tres impulsos seguidos bastan para ponerla al rojo. */
+    private static final int BOOSTS_TO_FILL = 8;
+    private static final double JET_REACH = 8;
+    private static final double SPLASH_RADIUS = 3;
 
     private HotArmor() {}
 
@@ -96,7 +105,7 @@ public final class HotArmor {
         }
         int heat = heat(stack);
         if (heat > 0 && player.isInWater()) {
-            if (isHot(player)) steam(player, (float) heat / max());
+            if (isHot(player)) steam(player, (float) heat / max(), Config.get().steamRadius);
             setHeat(player, 0);
             return;
         }
@@ -128,12 +137,85 @@ public final class HotArmor {
     public static void afterHit(LivingEntity victim, DamageSource source) {
         if (!(source.getEntity() instanceof LivingEntity attacker) || source.getDirectEntity() != attacker || attacker == victim) return;
         if (victim instanceof ServerPlayer player && isHot(player) && !Rivals.isFriend(player, attacker)) attacker.igniteForSeconds(Config.get().armorBurnSeconds);
-        if (attacker instanceof ServerPlayer player && isHot(player) && !Rivals.isFriend(player, victim)) victim.igniteForSeconds(Config.get().armorBurnSeconds);
+        if (attacker instanceof ServerPlayer player && isHot(player) && aimedAt(player, victim, source)) victim.igniteForSeconds(Config.get().armorBurnSeconds);
     }
 
-    private static void steam(ServerPlayer player, float strength) {
+    /** A quien golpeas a propósito, sí; a quien solo pilla la onda de una caída, solo si es un enemigo. */
+    private static boolean aimedAt(ServerPlayer player, LivingEntity victim, DamageSource source) {
+        return source.is(ModDamage.SLAM) ? Rivals.isFighting(player, victim) : !Rivals.isFriend(player, victim);
+    }
+
+    /** Cada impulso de la mochila calienta la armadura. Si ya está al rojo, quema a los que deja debajo. */
+    public static void boost(ServerPlayer player) {
+        int pieces = pieces(player);
+        if (pieces == 0) return;
+        if (isHot(player)) {
+            ServerLevel level = player.serverLevel();
+            for (int i = 0; i < 40; i++) {
+                double x = level.random.nextGaussian() * 0.12;
+                double z = level.random.nextGaussian() * 0.12;
+                level.sendParticles(ParticleTypes.FLAME, player.getX(), player.getY() + 0.3, player.getZ(), 0, x, -0.35 - level.random.nextDouble() * 0.35, z, 1);
+            }
+            Vec3 at = player.position();
+            AABB below = new AABB(at.x - 2.5, at.y - JET_REACH, at.z - 2.5, at.x + 2.5, at.y + 0.5, at.z + 2.5);
+            burn(player, below, e -> player.hasLineOfSight(e));
+        }
+        setHeat(player, heat(player) + max() * pieces / (SLOTS.length * BOOSTS_TO_FILL) + 1);
+    }
+
+    /** Al aterrizar en picado. */
+    static void fireRing(ServerPlayer player, double radius) {
+        if (!isHot(player)) return;
         ServerLevel level = player.serverLevel();
-        double radius = Config.get().steamRadius;
+        for (int i = 0; i < 60; i++) {
+            double angle = i * Math.PI / 30;
+            level.sendParticles(ParticleTypes.FLAME, player.getX(), player.getY() + 0.15, player.getZ(), 0, Math.cos(angle), 0.06, Math.sin(angle), 0.12 + radius * 0.05 * (0.8 + 0.4 * level.random.nextDouble()));
+        }
+        burn(player, player.getBoundingBox().inflate(radius, 1.5, radius), e -> e.distanceToSqr(player) <= radius * radius);
+        level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1, 0.5F);
+    }
+
+    /** Uno que va ardiendo se estampa: prende a los que tenga al lado. */
+    static void splash(ServerPlayer player, LivingEntity burning) {
+        if (!isHot(player)) return;
+        Vec3 at = burning.getBoundingBox().getCenter();
+        player.serverLevel().sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 40, 0.3, 0.4, 0.3, 0.12);
+        burn(player, burning.getBoundingBox().inflate(SPLASH_RADIUS), e -> e != burning && e.hasLineOfSight(burning));
+    }
+
+    private static void burn(ServerPlayer player, AABB area, Predicate<LivingEntity> reached) {
+        for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class, area, e -> Rivals.isFighting(player, e) && reached.test(e))) {
+            target.igniteForSeconds(Config.get().armorBurnSeconds);
+        }
+    }
+
+    /** Caída en picado al agua con la armadura al rojo: todo el vapor de golpe, y hacia arriba otra vez. */
+    public static void geyser(ServerPlayer player) {
+        if (!isHot(player)) return;
+        steam(player, 1, Config.get().steamRadius * 1.6);
+        setHeat(player, 0);
+        int depth = 0;
+        while (depth < 8 && player.level().getFluidState(player.blockPosition().above(depth)).is(FluidTags.WATER)) depth++;
+        Vec3 v = player.getDeltaMovement();
+        // El agua frena: cuanto más hondo, más fuerte hay que salir.
+        player.setDeltaMovement(v.x, 1.3 + 0.22 * depth, v.z);
+        player.hurtMarked = true;
+        player.resetFallDistance();
+        // Como una carga de viento: caer desde donde te ha subido el géiser no hace daño.
+        player.currentImpulseImpactPos = player.position();
+        player.setIgnoreFallDamageFromCurrentImpulse(true);
+        ServerLevel level = player.serverLevel();
+        for (int i = 0; i < 40; i++) {
+            level.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + depth, player.getZ(), 0, level.random.nextGaussian() * 0.06, 0.4 + level.random.nextDouble() * 0.8, level.random.nextGaussian() * 0.06, 1);
+        }
+        level.sendParticles(ParticleTypes.SPLASH, player.getX(), player.getY() + depth, player.getZ(), 60, 1, 0.2, 1, 0.3);
+        level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 1.2F, 0.7F);
+        ImpactPayload.send(player, 0.8F);
+        Feats.award(player, Feats.GEYSER);
+    }
+
+    private static void steam(ServerPlayer player, float strength, double radius) {
+        ServerLevel level = player.serverLevel();
         Vec3 center = player.getBoundingBox().getCenter();
         level.sendParticles(ParticleTypes.CLOUD, center.x, center.y, center.z, 90, radius * 0.3, 0.7, radius * 0.3, 0.12);
         level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, center.x, center.y + 0.5, center.z, 14, radius * 0.25, 0.4, radius * 0.25, 0.02);

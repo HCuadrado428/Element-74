@@ -1,5 +1,6 @@
 package com.dougg865.element74.effect;
 
+import com.dougg865.element74.Compat;
 import com.dougg865.element74.registry.ModSounds;
 import java.util.Comparator;
 import net.minecraft.world.phys.Vec3;
@@ -47,7 +48,7 @@ public class NailedEffect extends MobEffect {
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 1, 0.06, 0.06, 0.06, 0);
         }
         level.playSound(null, target.blockPosition(), ModSounds.SHOCK, SoundSource.PLAYERS, 0.6F, 1);
-        target.hurt(ModDamage.source(level, ModDamage.SHOCK, null, target.getLastHurtByMob()), ARC_DAMAGE);
+        Compat.hurtInPlace(target, ModDamage.source(level, ModDamage.SHOCK, null, target.getLastHurtByMob()), ARC_DAMAGE);
     }
 
     private static boolean isConductive(LivingEntity e) {

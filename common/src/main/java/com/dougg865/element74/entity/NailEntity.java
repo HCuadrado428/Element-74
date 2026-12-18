@@ -1,5 +1,6 @@
 package com.dougg865.element74.entity;
 
+import com.dougg865.element74.Compat;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.registry.ModEnchantments;
 import net.minecraft.core.particles.ParticleTypes;
@@ -141,7 +142,7 @@ public class NailEntity extends OwnedProjectile {
             }
         }
         if (first == null) return false;
-        if (first.hurt(ModDamage.source(level(), ModDamage.NAIL, this, getOwner()), Config.get().nailDamage * power)) {
+        if (Compat.hurtInPlace(first, ModDamage.source(level(), ModDamage.NAIL, this, getOwner()), Config.get().nailDamage * power)) {
             if (fiery) first.setSecondsOnFire(3);
             NailPins.hit(first, conductive);
         }

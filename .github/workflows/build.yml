@@ -14,12 +14,15 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
       - name: Compilar
-        run: ./gradlew :forge:build
+        run: ./gradlew build --stacktrace
       - name: Pruebas en Fabric
-        run: "true"
+        run: ./gradlew :fabric:runGametest
       - name: Pruebas en Forge
         if: success() || failure()
-        run: for i in 1 2 3 4; do rm -rf forge/run/world forge/run/gametestworld; mkdir -p forge/run; printf "level-type=minecraft\\\\:flat\ngenerate-structures=false\n" > forge/run/server.properties; cat forge/run/server.properties; ./gradlew -q :forge:runGameTestServer || true; done; ls forge forge/run
+        run: |
+          mkdir -p forge/run
+          printf 'level-type=minecraft\\:flat\ngenerate-structures=false\n' > forge/run/server.properties
+          ./gradlew :forge:runGameTestServer
       - uses: actions/upload-artifact@v4
         if: success() || failure()
         with:

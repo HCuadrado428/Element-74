@@ -26,6 +26,10 @@ final class JetpackControls {
         return airTicks > 2 && player != null && JetpackItem.isWearing(player) && !player.getAbilities().flying ? JetpackItem.maxBoosts(player) - used : -1;
     }
 
+    static boolean isGliding() {
+        return gliding;
+    }
+
     static void tick(LocalPlayer player) {
         boolean jump = player.input.jumping;
         boolean pressed = jump && !jumpBefore;

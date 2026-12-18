@@ -19,8 +19,9 @@ jobs:
           sudo apt-get update -q && sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 > /dev/null
           pip install -q pillow --break-system-packages
           mkdir -p fabric/runs/screenshots
-          printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nguiScale:3\nrenderDistance:4\nsoundCategory_master:0.0\nskipMultiplayerWarning:true\njoinedFirstServer:true\n' > fabric/runs/screenshots/options.txt
+          printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nguiScale:3\nrenderDistance:4\nsoundCategory_master:1.0\nskipMultiplayerWarning:true\njoinedFirstServer:true\n' > fabric/runs/screenshots/options.txt
       - name: Jugar
+        env: { ALSOFT_DRIVERS: 'null' }
         run: timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew :fabric:runScreenshots
       - name: Imágenes
         if: always()

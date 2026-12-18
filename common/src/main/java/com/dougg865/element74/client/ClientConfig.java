@@ -20,6 +20,8 @@ public final class ClientConfig {
     public boolean parryCue = true;
     /** Contorno de tus minas y discos a través de las paredes. */
     public boolean outlines = true;
+    /** Zumbido de discos, escudo, dron y planeo. */
+    public boolean hums = true;
 
     static ClientConfig get() {
         return instance;

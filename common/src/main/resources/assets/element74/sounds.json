@@ -287,5 +287,41 @@
     "sounds": [
       "element74:drone_break"
     ]
+  },
+  "saw_fly": {
+    "subtitle": "subtitles.element74.saw_fly",
+    "sounds": [
+      {
+        "name": "element74:saw_fly",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "shield_hum": {
+    "subtitle": "subtitles.element74.shield_hum",
+    "sounds": [
+      {
+        "name": "element74:shield_hum",
+        "attenuation_distance": 14
+      }
+    ]
+  },
+  "jet_glide": {
+    "subtitle": "subtitles.element74.jet_glide",
+    "sounds": [
+      {
+        "name": "element74:jet_glide",
+        "attenuation_distance": 20
+      }
+    ]
+  },
+  "drone_hum": {
+    "subtitle": "subtitles.element74.drone_hum",
+    "sounds": [
+      {
+        "name": "element74:drone_hum",
+        "attenuation_distance": 12
+      }
+    ]
   }
 }

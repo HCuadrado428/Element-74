@@ -1342,7 +1342,7 @@ public class ModGameTests {
             for (String name : json.keySet()) {
                 helper.assertTrue(BuiltInRegistries.SOUND_EVENT.containsKey(Element74.id(name)), "Sin registrar: " + name);
                 for (var file : json.getAsJsonObject(name).getAsJsonArray("sounds")) {
-                    String path = assets + "sounds/" + file.getAsString().substring("element74:".length()) + ".ogg";
+                    String path = assets + "sounds/" + (file.isJsonObject() ? file.getAsJsonObject().get("name") : file).getAsString().substring("element74:".length()) + ".ogg";
                     helper.assertTrue(ModSounds.class.getResource(path) != null, "Falta " + path);
                 }
             }

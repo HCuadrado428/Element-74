@@ -8,6 +8,7 @@ import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.CreativeModeTab;
 import com.dougg865.element74.client.ClientHooks;
+import com.dougg865.element74.client.Hums;
 import com.dougg865.element74.entity.MineManager;
 import com.dougg865.element74.entity.NailEntity;
 import com.dougg865.element74.entity.SawDiscEntity;
@@ -337,7 +338,20 @@ public class ScreenshotBot implements ClientModInitializer {
             screen.setSelectedItemGroup(tab);
         });
         shot(5, "16_pestana_creativo");
-        step(2, () -> mc.setScreen(null));
+        step(2, () -> {
+            mc.setScreen(null);
+            command("gamemode survival @p");
+            command("item replace entity @p armor.chest with element74:jetpack");
+            command("tp @p 0.5 -30 0.5 0 20");
+        });
+        for (int i = 0; i < 4; i++) {
+            step(6, () -> mc.options.keyJump.setDown(true));
+            step(2, () -> mc.options.keyJump.setDown(false));
+        }
+        step(2, () -> mc.options.keyJump.setDown(true));
+        shot(25, "28_planeo");
+        step(2, () -> mc.options.keyJump.setDown(false));
+        shot(20, "29_fin_planeo");
         step(10, () -> {});
     }
 
@@ -391,6 +405,9 @@ public class ScreenshotBot implements ClientModInitializer {
     }
 
     private void shot(int wait, String name) {
-        step(wait, () -> Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), message -> {}));
+        step(wait, () -> {
+            Element74.LOG.info("SUENA {} {}", name, Hums.playing());
+            Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), message -> {});
+        });
     }
 }

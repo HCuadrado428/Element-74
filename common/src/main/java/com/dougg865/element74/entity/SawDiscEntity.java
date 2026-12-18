@@ -133,6 +133,10 @@ public class SawDiscEntity extends OwnedProjectile {
         return entityData.get(MODE) == STUCK;
     }
 
+    public boolean isReturning() {
+        return entityData.get(MODE) == RETURNING;
+    }
+
     public boolean isOrbiting() {
         return entityData.get(MODE) == ORBITING;
     }

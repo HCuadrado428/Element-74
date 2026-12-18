@@ -121,6 +121,7 @@ public class JetpackItem extends Item implements Equipable {
 
     static void tick(ServerPlayer player, ItemStack stack) {
         if (player.getItemBySlot(EquipmentSlot.CHEST) != stack) return;
+        HotArmor.tickGeyser(player);
         Flight flight = FLIGHTS.get(player);
         if (flight == null) return;
         if (player.onGround() || player.isInWater() || player.onClimbable() || player.isPassenger()) {

@@ -404,11 +404,11 @@ public class ScreenshotBot {
             server((level, player) -> HotArmor.setHeat(player, HotArmor.max()));
             mc.options.keyShift.setDown(true);
         });
-        for (int i = 0; i < 30; i++) {
+        for (int i = 0; i < 60; i++) {
             int tick = i;
             step(1, () -> Element74.LOG.info("GEISER {} y={} vy={} agua={} vida={}", tick, mc.player.getY(), mc.player.getDeltaMovement().y, mc.player.isInWater(), mc.player.getHealth()));
             if (i == 14) step(0, () -> mc.options.keyShift.setDown(false));
-            if (i == 13 || i == 17 || i == 21) shot(0, "4" + (i - 9) / 4 + "_geiser");
+            if (i == 13 || i == 17 || i == 25) shot(0, "4" + (i == 13 ? 1 : i == 17 ? 2 : 3) + "_geiser");
         }
         step(2, () -> command("fill -4 -63 -4 4 -61 4 minecraft:stone"));
         step(10, () -> {

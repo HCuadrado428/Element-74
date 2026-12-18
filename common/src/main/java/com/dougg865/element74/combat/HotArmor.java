@@ -2,6 +2,8 @@ package com.dougg865.element74.combat;
 
 import net.minecraft.world.phys.AABB;
 import net.minecraft.tags.FluidTags;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.Predicate;
 import com.dougg865.element74.network.ImpactPayload;
 import com.dougg865.element74.registry.ModDamage;
@@ -41,6 +43,10 @@ public final class HotArmor {
     /** Con las cuatro piezas, tres impulsos seguidos bastan para ponerla al rojo. */
     private static final int BOOSTS_TO_FILL = 8;
     private static final double JET_REACH = 8;
+    private static final double RISING_SPEED = 1.2;
+    private static final double GEYSER_SPEED = 1.6;
+    private static final int MAX_RISING_TICKS = 30;
+    private static final Map<ServerPlayer, Integer> RISING = new WeakHashMap<>();
     private static final double SPLASH_RADIUS = 3;
 
     private HotArmor() {}
@@ -196,14 +202,8 @@ public final class HotArmor {
         setHeat(player, 0);
         int depth = 0;
         while (depth < 8 && player.level().getFluidState(player.blockPosition().above(depth)).is(FluidTags.WATER)) depth++;
-        Vec3 v = player.getDeltaMovement();
-        // El agua frena: cuanto más hondo, más fuerte hay que salir.
-        player.setDeltaMovement(v.x, 1.3 + 0.22 * depth, v.z);
-        player.hurtMarked = true;
-        player.resetFallDistance();
-        // Como una carga de viento: caer desde donde te ha subido el géiser no hace daño.
-        player.currentImpulseImpactPos = player.position();
-        player.setIgnoreFallDamageFromCurrentImpulse(true);
+        RISING.put(player, 0);
+        tickGeyser(player);
         ServerLevel level = player.serverLevel();
         for (int i = 0; i < 40; i++) {
             level.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + depth, player.getZ(), 0, level.random.nextGaussian() * 0.06, 0.4 + level.random.nextDouble() * 0.8, level.random.nextGaussian() * 0.06, 1);
@@ -212,6 +212,22 @@ public final class HotArmor {
         level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 1.2F, 0.7F);
         ImpactPayload.send(player, 0.8F);
         Feats.award(player, Feats.GEYSER);
+    }
+
+    /** El agua frena mucho: sigue empujando hasta que sale. */
+    public static void tickGeyser(ServerPlayer player) {
+        Integer ticks = RISING.get(player);
+        if (ticks == null) return;
+        boolean out = !player.isInWater();
+        if (out || ticks >= MAX_RISING_TICKS) RISING.remove(player);
+        else RISING.put(player, ticks + 1);
+        Vec3 v = player.getDeltaMovement();
+        player.setDeltaMovement(v.x, out ? GEYSER_SPEED : RISING_SPEED, v.z);
+        player.hurtMarked = true;
+        player.resetFallDistance();
+        // Como una carga de viento: caer desde donde te ha subido el géiser no hace daño.
+        player.currentImpulseImpactPos = player.position();
+        player.setIgnoreFallDamageFromCurrentImpulse(true);
     }
 
     private static void steam(ServerPlayer player, float strength, double radius) {

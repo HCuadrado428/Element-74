@@ -1,5 +1,7 @@
 package com.dougg865.element74.devtools;
 
+import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
+import com.mojang.datafixers.util.Pair;
 import java.util.UUID;
 import com.dougg865.element74.combat.HotArmor;
 import com.dougg865.element74.item.JetpackItem;
@@ -519,7 +521,7 @@ public class ScreenshotBot {
             command("item replace entity @p weapon.mainhand with minecraft:air");
             command("tp @p[name=!Amigo] 0.5 -60 -0.5 0 8");
             server((level, player) -> {
-                friend.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+                wear(level, EquipmentSlot.CHEST, ItemStack.EMPTY);
                 friend.setNoGravity(true);
                 friend.connection.teleport(0.5, -60, 3.5, 90, 0);
                 friend.setYHeadRot(90);
@@ -530,10 +532,16 @@ public class ScreenshotBot {
         step(1, () -> server((level, player) -> FistPayload.swing(friend, true)));
         shot(3, "55_lado_golpe");
         shot(4, "56_lado_recoge");
-        step(10, () -> server((level, player) -> friend.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.HYDRAULIC_GAUNTLET))));
+        step(10, () -> server((level, player) -> wear(level, EquipmentSlot.MAINHAND, new ItemStack(ModItems.HYDRAULIC_GAUNTLET))));
         step(20, () -> server((level, player) -> FistPayload.swing(friend, false)));
         shot(3, "57_lado_mano");
         step(10, () -> {});
+    }
+
+    /** Un jugador sin cliente detrás no avisa de lo que lleva puesto. */
+    private void wear(ServerLevel level, EquipmentSlot slot, ItemStack stack) {
+        friend.setItemSlot(slot, stack);
+        level.getChunkSource().broadcast(friend, new ClientboundSetEquipmentPacket(friend.getId(), List.of(Pair.of(slot, stack))));
     }
 
     private void flight() {

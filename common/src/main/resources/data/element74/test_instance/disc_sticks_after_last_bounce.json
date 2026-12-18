@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "element74:disc_sticks_after_last_bounce",
+  "environment": "minecraft:default",
+  "structure": "element74:empty",
+  "max_ticks": 200,
+  "required": true
+}

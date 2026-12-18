@@ -10,7 +10,8 @@ import com.dougg865.element74.combat.Ricochet;
 import com.dougg865.element74.registry.ModDamage;
 import com.dougg865.element74.registry.ModItems;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -67,7 +68,7 @@ public class NailEntity extends OwnedProjectile {
     public void launch(Vec3 direction) {
         setDeltaMovement(direction.normalize().scale(SPEED));
         faceMotion();
-        hasImpulse = true;
+        needsSync = true;
     }
 
     private void faceMotion() {
@@ -85,7 +86,7 @@ public class NailEntity extends OwnedProjectile {
     public void tick() {
         super.tick();
         if (isStuck()) {
-            if (level().isClientSide) return;
+            if (level().isClientSide()) return;
             boolean gone = stuckIn == null || level().getBlockState(stuckIn).getCollisionShape(level(), stuckIn).isEmpty();
             if (gone) dropAsItem();
             else if (++stuckTicks > STUCK_TICKS) discard();
@@ -95,7 +96,7 @@ public class NailEntity extends OwnedProjectile {
         BlockHitResult hit = clip(from, from.add(getDeltaMovement()));
         boolean blocked = hit.getType() != HitResult.Type.MISS;
         Vec3 to = hit.getLocation();
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             // Estela, para seguirlos con la vista.
             Vec3 middle = from.add(to).scale(0.5);
             level().addParticle(ParticleTypes.CRIT, middle.x, middle.y, middle.z, 0, 0, 0);
@@ -115,7 +116,7 @@ public class NailEntity extends OwnedProjectile {
         }
         setPos(to);
         if (blocked) {
-            if (!level().isClientSide) {
+            if (!level().isClientSide()) {
                 stuckIn = hit.getBlockPos();
                 // Asoma del bloque: se ve mejor y toma la luz de fuera.
                 setPos(to.subtract(getDeltaMovement().normalize().scale(0.2)));
@@ -141,7 +142,7 @@ public class NailEntity extends OwnedProjectile {
             }
         }
         if (first == null) return false;
-        if (first.hurt(ModDamage.source(level(), ModDamage.NAIL, this, getOwner()), Config.get().nailDamage * power)) {
+        if (first.hurtOrSimulate(ModDamage.source(level(), ModDamage.NAIL, this, getOwner()), Config.get().nailDamage * power)) {
             if (fiery) first.igniteForSeconds(3);
             NailPins.hit(first, conductive);
         }
@@ -150,7 +151,7 @@ public class NailEntity extends OwnedProjectile {
 
     @Override
     public void playerTouch(Player player) {
-        if (level().isClientSide || !isStuck() || isRemoved()) return;
+        if (level().isClientSide() || !isStuck() || isRemoved()) return;
         if (!recoverable) {
             if (player.getAbilities().instabuild) discard();
         } else if (player.getInventory().add(new ItemStack(asItem()))) {
@@ -160,16 +161,16 @@ public class NailEntity extends OwnedProjectile {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("StuckTicks", stuckTicks);
         if (stuckIn != null) tag.putLong("StuckIn", stuckIn.asLong());
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    protected void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        stuckTicks = tag.getInt("StuckTicks");
+        stuckTicks = tag.getIntOr("StuckTicks", 0);
         if (tag.contains("StuckIn")) {
             stuckIn = BlockPos.of(tag.getLong("StuckIn"));
             entityData.set(STUCK, true);

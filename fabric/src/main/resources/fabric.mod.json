@@ -14,8 +14,7 @@
   "environment": "*",
   "entrypoints": {
     "main": ["com.dougg865.element74.fabric.Element74Fabric"],
-    "client": ["com.dougg865.element74.fabric.Element74FabricClient"],
-    "fabric-gametest": ["com.dougg865.element74.gametest.ModGameTests"]
+    "client": ["com.dougg865.element74.fabric.Element74FabricClient"]
   },
   "mixins": ["${mod_id}.mixins.json"],
   "depends": {

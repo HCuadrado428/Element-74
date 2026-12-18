@@ -1,5 +1,10 @@
 package com.dougg865.element74.item;
 
+import net.minecraft.core.particles.ColorParticleOption;
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.server.level.ServerLevel;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.combat.Friendly;
@@ -18,7 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -33,7 +38,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -64,24 +68,25 @@ public class GauntletItem extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         player.startUsingItem(hand);
         player.playSound(ModSounds.GAUNTLET_CHARGE, 0.6F, 1);
-        return InteractionResultHolder.consume(player.getItemInHand(hand));
+        return InteractionResult.CONSUME;
     }
 
     @Override
-    public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
-        if (!(entity instanceof Player player)) return;
+    public boolean releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
+        if (!(entity instanceof Player player)) return false;
         player.swing(player.getUsedItemHand());
         if (player instanceof ServerPlayer server) strike(server, stack, USE_TICKS - timeLeft);
+        return true;
     }
 
     private static void strike(ServerPlayer player, ItemStack stack, long heldTicks) {
         Item gauntlet = stack.getItem();
         boolean hit = punch(player, Math.min(1, heldTicks / (float) CHARGE_TICKS));
-        if (hit) stack.hurtAndBreak(1, player.serverLevel(), player, item -> {});
-        player.getCooldowns().addCooldown(gauntlet, hit ? HIT_COOLDOWN : MISS_COOLDOWN);
+        if (hit) stack.hurtAndBreak(1, player.level(), player, item -> {});
+        player.getCooldowns().addCooldown(new ItemStack(gauntlet), hit ? HIT_COOLDOWN : MISS_COOLDOWN);
     }
 
     public static ItemStack find(Player player) {
@@ -95,7 +100,7 @@ public class GauntletItem extends Item {
     /** Puñetazo con la tecla propia: basta con llevar el guantelete encima. La carga la mide el servidor. */
     public static void quickPunch(ServerPlayer player, boolean pressed) {
         ItemStack stack = find(player);
-        boolean ready = !stack.isEmpty() && player.isAlive() && !player.isSpectator() && !player.getCooldowns().isOnCooldown(stack.getItem());
+        boolean ready = !stack.isEmpty() && player.isAlive() && !player.isSpectator() && !player.getCooldowns().isOnCooldown(stack);
         if (pressed) {
             if (ready) CHARGING_SINCE.put(player, player.level().getGameTime());
             return;
@@ -129,17 +134,17 @@ public class GauntletItem extends Item {
 
         Config config = Config.get();
         float damage = config.gauntletMinDamage + (config.gauntletMaxDamage - config.gauntletMinDamage) * charge;
-        if (!target.hurt(ModDamage.source(player.level(), ModDamage.GAUNTLET, player, player), damage)) return false;
+        if (!target.hurtOrSimulate(ModDamage.source(player.level(), ModDamage.GAUNTLET, player, player), damage)) return false;
         double resistance = target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
         Vec3 look = player.getLookAngle();
         Vec3 flat = new Vec3(look.x, 0, look.z).normalize();
         Vec3 velocity = flat.scale(0.6 + 1.4 * charge).add(0, 0.2 + 0.2 * charge + Math.max(0, look.y) * 0.5, 0).scale(Math.max(0, 1 - resistance));
         target.setDeltaMovement(velocity);
         target.hurtMarked = true;
-        target.hasImpulse = true;
+        target.needsSync = true;
         if (resistance < 1) LaunchedTargets.launch(player, target, velocity);
         if (charge >= 1 && ModEnchantments.has(player.level(), ModEnchantments.AFTERSHOCK, active(player))) aftershock(player, target, flat, damage);
-        player.serverLevel().sendParticles(ParticleTypes.CRIT, target.getX(), target.getY(0.6), target.getZ(), 10, 0.2, 0.2, 0.2, 0.4);
+        player.level().sendParticles(ParticleTypes.CRIT, target.getX(), target.getY(0.6), target.getZ(), 10, 0.2, 0.2, 0.2, 0.4);
         return true;
     }
 
@@ -205,20 +210,20 @@ public class GauntletItem extends Item {
                 e -> e != target && e != player && e.isAlive() && e.isPickable() && !Friendly.isPetOf(player.getUUID(), e))) {
             Vec3 to = new Vec3(e.getX() - from.x, 0, e.getZ() - from.z);
             if (to.length() > AFTERSHOCK_RANGE || to.lengthSqr() > 0.2 && to.normalize().dot(flat) < 0.5) continue;
-            if (!e.hurt(ModDamage.source(player.level(), ModDamage.GAUNTLET, player, player), damage * 0.4F)) continue;
+            if (!e.hurtOrSimulate(ModDamage.source(player.level(), ModDamage.GAUNTLET, player, player), damage * 0.4F)) continue;
             double grip = Math.max(0, 1 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
             e.setDeltaMovement(flat.scale(0.8 * grip).add(0, 0.3 * grip, 0));
             e.hurtMarked = true;
         }
         for (int i = 1; i <= 8; i++) {
             double d = i * AFTERSHOCK_RANGE / 8;
-            player.serverLevel().sendParticles(ParticleTypes.CLOUD, from.x + flat.x * d, from.y + 0.6, from.z + flat.z * d, 3, d * 0.25, 0.3, d * 0.25, 0.02);
+            player.level().sendParticles(ParticleTypes.CLOUD, from.x + flat.x * d, from.y + 0.6, from.z + flat.z * d, 3, d * 0.25, 0.3, d * 0.25, 0.02);
         }
     }
 
     private static void parried(ServerPlayer player, Entity shot) {
         PUNCHED_AT.remove(player);
-        player.serverLevel().sendParticles(ParticleTypes.FLASH, shot.getX(), shot.getY(), shot.getZ(), 1, 0, 0, 0, 0);
+        player.level().sendParticles(ColorParticleOption.create(ParticleTypes.FLASH, 0xFFFFFFFF), shot.getX(), shot.getY(), shot.getZ(), 1, 0, 0, 0, 0);
         player.level().playSound(null, player.blockPosition(), ModSounds.PARRY, SoundSource.PLAYERS, 1.2F, 1);
         ImpactPayload.send(player, 1);
     }
@@ -235,7 +240,7 @@ public class GauntletItem extends Item {
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, EquipmentSlot slot) {
         if (!(entity instanceof ServerPlayer player)) return;
         RocketPunch.tick(player);
         LaunchedTargets.tick(player);
@@ -246,17 +251,7 @@ public class GauntletItem extends Item {
     }
 
     @Override
-    public int getEnchantmentValue() {
-        return 14;
-    }
-
-    @Override
-    public boolean isValidRepairItem(ItemStack stack, ItemStack repair) {
-        return repair.is(ModItems.WOLFRAM_INGOT);
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
         ItemTooltip.append(lines, "hydraulic_gauntlet",
                 ItemTooltip.line("hydraulic_gauntlet", "punch"),
                 ItemTooltip.line("hydraulic_gauntlet", "key", Component.keybind("key.element74.punch")),

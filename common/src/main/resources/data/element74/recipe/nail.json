@@ -6,12 +6,8 @@
     "#"
   ],
   "key": {
-    "n": {
-      "item": "element74:wolfram_nugget"
-    },
-    "#": {
-      "item": "element74:wolfram_ingot"
-    }
+    "n": "element74:wolfram_nugget",
+    "#": "element74:wolfram_ingot"
   },
   "result": {
     "id": "element74:nail",

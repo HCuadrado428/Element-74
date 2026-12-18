@@ -59,7 +59,7 @@ sourcesJar {
 }
 
 jar {
-    exclude '**/gametest/**', 'data/element74/structure/**'
+    exclude '**/gametest/**', 'data/element74/structure/**', 'data/element74/test_instance/**'
     from(rootProject.file('LICENSE')) {
         rename { "${it}_${mod_name}" }
     }

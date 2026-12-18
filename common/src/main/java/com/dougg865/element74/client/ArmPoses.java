@@ -1,5 +1,6 @@
 package com.dougg865.element74.client;
 
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import com.dougg865.element74.item.GauntletItem;
 import com.dougg865.element74.item.NailGunItem;
 import com.dougg865.element74.item.SawLauncherItem;
@@ -8,21 +9,20 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 
 /** Poses en tercera persona. Solo toca los brazos. */
 public final class ArmPoses {
     private ArmPoses() {}
 
-    public static void apply(HumanoidModel<?> model, LivingEntity entity) {
-        boolean rightHanded = entity.getMainArm() == HumanoidArm.RIGHT;
-        if (entity.getMainHandItem().getItem() instanceof SawLauncherItem) sawLauncher(model, rightHanded);
+    public static void apply(HumanoidModel<?> model, HumanoidRenderState state) {
+        boolean rightHanded = state.mainArm == HumanoidArm.RIGHT;
+        if (state.getMainHandItemStack().getItem() instanceof SawLauncherItem) sawLauncher(model, rightHanded);
         for (InteractionHand hand : InteractionHand.values()) {
-            Item item = entity.getItemInHand(hand).getItem();
             boolean right = rightHanded == (hand == InteractionHand.MAIN_HAND);
+            Item item = (right ? state.rightHandItemStack : state.leftHandItemStack).getItem();
             if (item instanceof NailGunItem) nailGun(model, right);
-            else if (item instanceof GauntletItem && entity.isUsingItem() && entity.getUsedItemHand() == hand) chargeGauntlet(model, right, GauntletItem.charge(entity, 0));
+            else if (item instanceof GauntletItem && state.isUsingItem && state.useItemHand == hand) chargeGauntlet(model, right, Math.min(1, state.ticksUsingItem / GauntletItem.CHARGE_TICKS));
         }
     }
 

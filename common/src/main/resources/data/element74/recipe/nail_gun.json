@@ -7,15 +7,9 @@
     "c "
   ],
   "key": {
-    "p": {
-      "item": "element74:wolfram_plate"
-    },
-    "g": {
-      "item": "element74:wolfram_gear"
-    },
-    "c": {
-      "item": "minecraft:copper_ingot"
-    }
+    "p": "element74:wolfram_plate",
+    "g": "element74:wolfram_gear",
+    "c": "minecraft:copper_ingot"
   },
   "result": {
     "id": "element74:nail_gun",

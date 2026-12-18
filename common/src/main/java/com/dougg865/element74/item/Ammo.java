@@ -20,8 +20,8 @@ final class Ammo {
 
     /** Clic en vacío y aviso, sin repetirlo en cada tick al mantener pulsado. */
     static void empty(Player player, Item weapon, String message) {
-        player.getCooldowns().addCooldown(weapon, 10);
-        if (player.level().isClientSide) return;
+        player.getCooldowns().addCooldown(new ItemStack(weapon), 10);
+        if (player.level().isClientSide()) return;
         player.displayClientMessage(Component.translatable(message), true);
         player.level().playSound(null, player.blockPosition(), ModSounds.EMPTY, SoundSource.PLAYERS, 0.7F, 1);
     }

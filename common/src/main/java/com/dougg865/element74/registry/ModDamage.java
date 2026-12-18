@@ -21,6 +21,6 @@ public final class ModDamage {
     private ModDamage() {}
 
     public static DamageSource source(Level level, ResourceKey<DamageType> type, Entity direct, Entity owner) {
-        return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type), direct, owner);
+        return new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(type), direct, owner);
     }
 }

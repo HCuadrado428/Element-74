@@ -66,7 +66,7 @@ public final class RocketPunch {
             return;
         }
         player.resetFallDistance();
-        player.serverLevel().sendParticles(ParticleTypes.FLAME, player.getX(), player.getY(0.5), player.getZ(), 4, 0.1, 0.2, 0.1, 0.02);
+        player.level().sendParticles(ParticleTypes.FLAME, player.getX(), player.getY(0.5), player.getZ(), 4, 0.1, 0.2, 0.1, 0.02);
         sweep(player, dash);
     }
 
@@ -75,9 +75,9 @@ public final class RocketPunch {
         AABB area = new AABB(from, from.add(dash.direction.scale(REACH))).inflate(0.9);
         for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class, area, e -> e != player && !Friendly.isPetOf(player.getUUID(), e) && e.isAlive() && e.isPickable())) {
             if (dash.carried.contains(target) || !player.hasLineOfSight(target)) continue;
-            if (!target.hurt(ModDamage.source(player.level(), ModDamage.GAUNTLET, player, player), Config.get().rocketPunchDamage)) continue;
+            if (!target.hurtOrSimulate(ModDamage.source(player.level(), ModDamage.GAUNTLET, player, player), Config.get().rocketPunchDamage)) continue;
             dash.carried.add(target);
-            player.serverLevel().sendParticles(ParticleTypes.CRIT, target.getX(), target.getY(0.6), target.getZ(), 15, 0.2, 0.2, 0.2, 0.5);
+            player.level().sendParticles(ParticleTypes.CRIT, target.getX(), target.getY(0.6), target.getZ(), 15, 0.2, 0.2, 0.2, 0.5);
             player.level().playSound(null, target.blockPosition(), ModSounds.GAUNTLET_HIT, SoundSource.PLAYERS, 1, 1.1F);
             ImpactPayload.send(player, 0.9F);
             Feats.award(player, Feats.ROCKET_PUNCH);

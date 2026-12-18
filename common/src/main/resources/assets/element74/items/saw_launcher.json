@@ -1,0 +1,18 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "element74:item/saw_launcher"
+      },
+      {
+        "type": "minecraft:special",
+        "base": "element74:item/saw_launcher",
+        "model": {
+          "type": "element74:blade"
+        }
+      }
+    ]
+  }
+}

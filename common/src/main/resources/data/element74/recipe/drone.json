@@ -7,18 +7,10 @@
     "g g"
   ],
   "key": {
-    "g": {
-      "item": "element74:wolfram_gear"
-    },
-    "e": {
-      "item": "minecraft:ender_eye"
-    },
-    "p": {
-      "item": "element74:wolfram_plate"
-    },
-    "k": {
-      "item": "element74:energy_core"
-    }
+    "g": "element74:wolfram_gear",
+    "e": "minecraft:ender_eye",
+    "p": "element74:wolfram_plate",
+    "k": "element74:energy_core"
   },
   "result": {
     "id": "element74:drone",

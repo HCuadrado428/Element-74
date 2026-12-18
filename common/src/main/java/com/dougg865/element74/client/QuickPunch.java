@@ -24,7 +24,7 @@ public final class QuickPunch {
         boolean down = key.isDown() && mc.screen == null && player.isAlive() && !player.isSpectator();
         if (down && !charging) {
             ItemStack gauntlet = GauntletItem.find(player);
-            if (gauntlet.isEmpty() || player.getCooldowns().isOnCooldown(gauntlet.getItem())) return;
+            if (gauntlet.isEmpty() || player.getCooldowns().isOnCooldown(gauntlet)) return;
             charging = true;
             chargeTicks = 0;
             shown = gauntlet.copy();

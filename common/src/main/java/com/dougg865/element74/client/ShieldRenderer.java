@@ -1,5 +1,13 @@
 package com.dougg865.element74.client;
 
+import org.joml.Quaternionf;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.util.ARGB;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import com.dougg865.element74.Element74;
 import com.dougg865.element74.entity.ShieldEntity;
 import com.dougg865.element74.registry.ModItems;
@@ -7,71 +15,88 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
-public class ShieldRenderer extends EntityRenderer<ShieldEntity> {
+public class ShieldRenderer extends EntityRenderer<ShieldEntity, ShieldRenderer.State> {
     private static final Identifier TEXTURE = Element74.id("textures/entity/shield.png");
     private static final int SLICES = 24;
     private static final int STACKS = 12;
-    private final ItemRenderer items;
+    private final ItemModelResolver models;
     private ItemStack emitter;
 
     public ShieldRenderer(EntityRendererProvider.Context context) {
         super(context);
-        items = context.getItemRenderer();
+        models = context.getItemModelResolver();
+    }
+
+    static final class State extends ItemEntityState {
+        boolean rolling;
+        Quaternionf roll;
+        float radius;
+        int alpha;
     }
 
     @Override
-    public void render(ShieldEntity shield, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(ShieldEntity shield, State state, float partialTick) {
+        super.extractRenderState(shield, state, partialTick);
         if (emitter == null) emitter = new ItemStack(ModItems.SHIELD_EMITTER);
+        models.updateForNonLiving(state.item, emitter, ItemDisplayContext.NONE, shield);
         float time = shield.tickCount + partialTick;
-
-        pose.pushPose();
-        if (shield.isRolling()) pose.translate(0, 1, 0);
-        pose.mulPose(rollAxis(shield, partialTick));
-        if (!shield.isRolling()) pose.translate(0, 0.45, 0);
-        pose.scale(0.9F, 0.9F, 0.9F);
-        items.renderStatic(emitter, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, shield.level(), shield.getId());
-        pose.popPose();
-        // La burbuja es luz: si diera sombra, con shaders se quedaría a oscuras por dentro.
-        if (ShaderPacks.drawingShadows()) return;
-
+        state.rolling = shield.isRolling();
+        state.roll = rollAxis(shield, partialTick);
         float open = Math.min(1, time / 7);
-        float radius = (float) ShieldEntity.RADIUS * (1 - (1 - open) * (1 - open));
+        state.radius = (float) ShieldEntity.RADIUS * (1 - (1 - open) * (1 - open));
         float strength = 0.35F + 0.65F * shield.health();
         int alpha = (int) (255 * Math.min(1, strength + shield.flash(partialTick) * 0.6F));
         if (shield.isEnding()) alpha = (int) (alpha * (0.35F + 0.65F * Math.abs(Mth.cos(time * Mth.PI / 10))));
         // Desde dentro, muy tenue: tiene que dejar ver y apuntar.
-        if (shield.contains(entityRenderDispatcher.camera.getPosition())) alpha = alpha * 3 / 10;
+        if (shield.contains(Minecraft.getInstance().gameRenderer.getMainCamera().position())) alpha = alpha * 3 / 10;
+        state.alpha = alpha;
+    }
+
+    @Override
+    public void submit(State state, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
+        pose.pushPose();
+        if (state.rolling) pose.translate(0, 1, 0);
+        pose.mulPose(state.roll);
+        if (!state.rolling) pose.translate(0, 0.45, 0);
+        pose.scale(0.9F, 0.9F, 0.9F);
+        state.item.submit(pose, out, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+        pose.popPose();
+        // La burbuja es luz: si diera sombra, con shaders se quedaría a oscuras por dentro.
+        if (ShaderPacks.drawingShadows()) return;
+
         pose.pushPose();
         pose.translate(0, 1, 0);
-        pose.mulPose(rollAxis(shield, partialTick));
-        pose.mulPose(Axis.YP.rotationDegrees(time * 0.6F % 360));
-        sphere(pose.last(), buffers.getBuffer(RenderType.entityTranslucentEmissive(TEXTURE)), radius, FastColor.ARGB32.color(alpha, 255, 255, 255));
+        pose.mulPose(state.roll);
+        pose.mulPose(Axis.YP.rotationDegrees(state.ageInTicks * 0.6F % 360));
+        float radius = state.radius;
+        int color = ARGB.color(state.alpha, 255, 255, 255);
+        out.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(TEXTURE), (last, vertices) -> sphere(last, vertices, radius, color));
         pose.popPose();
-        super.render(shield, yaw, partialTick, pose, buffers, light);
+        super.submit(state, pose, out, camera);
     }
 
     /** Al rodar gira sobre el eje perpendicular al avance, según lo recorrido. */
-    private static org.joml.Quaternionf rollAxis(ShieldEntity shield, float partialTick) {
-        if (!shield.isRolling()) return new org.joml.Quaternionf();
+    private static Quaternionf rollAxis(ShieldEntity shield, float partialTick) {
+        if (!shield.isRolling()) return new Quaternionf();
         double dx = shield.getX() - shield.xOld;
         double dz = shield.getZ() - shield.zOld;
         double length = Math.sqrt(dx * dx + dz * dz);
-        if (length < 1.0E-3) return new org.joml.Quaternionf();
+        if (length < 1.0E-3) return new Quaternionf();
         float angle = (shield.tickCount + partialTick) * 0.19F;
-        return new org.joml.Quaternionf().rotateAxis(angle, (float) (dz / length), 0, (float) (-dx / length));
+        return new Quaternionf().rotateAxis(angle, (float) (dz / length), 0, (float) (-dx / length));
     }
 
     private static void sphere(PoseStack.Pose pose, VertexConsumer out, float radius, int color) {
@@ -97,12 +122,7 @@ public class ShieldRenderer extends EntityRenderer<ShieldEntity> {
     }
 
     @Override
-    public boolean shouldRender(ShieldEntity shield, Frustum frustum, double x, double y, double z) {
-        return shield.shouldRender(x, y, z) && frustum.isVisible(shield.getBoundingBoxForCulling());
-    }
-
-    @Override
-    public Identifier getTextureLocation(ShieldEntity shield) {
-        return TEXTURE;
+    protected AABB getBoundingBoxForCulling(ShieldEntity shield) {
+        return shield.getBoundingBoxForCulling();
     }
 }

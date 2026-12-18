@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "element74:shield_closes_and_returns",
+  "environment": "minecraft:default",
+  "structure": "element74:empty",
+  "max_ticks": 200,
+  "required": true
+}

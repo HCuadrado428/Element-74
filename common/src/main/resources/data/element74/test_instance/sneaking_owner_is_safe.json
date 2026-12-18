@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "element74:sneaking_owner_is_safe",
+  "environment": "minecraft:default",
+  "structure": "element74:empty",
+  "max_ticks": 200,
+  "required": true
+}

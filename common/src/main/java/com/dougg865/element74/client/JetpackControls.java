@@ -31,7 +31,7 @@ final class JetpackControls {
     }
 
     static void tick(LocalPlayer player) {
-        boolean jump = player.input.jumping;
+        boolean jump = player.input.keyPresses.jump();
         boolean pressed = jump && !jumpBefore;
         jumpBefore = jump;
         if (player.onGround() || player.isInWater() || player.onClimbable() || player.isPassenger()) {
@@ -47,7 +47,7 @@ final class JetpackControls {
             slamming = false;
             boost(player);
         }
-        boolean sneak = player.input.shiftKeyDown;
+        boolean sneak = player.input.keyPresses.shift();
         if (canFly && airTicks > 4 && sneak && !sneakBefore && !slamming) {
             slamming = true;
             Platform.INSTANCE.sendToServer(new JetpackPayload(JetpackPayload.SLAM));
@@ -70,8 +70,8 @@ final class JetpackControls {
     }
 
     private static void boost(LocalPlayer player) {
-        float forward = player.input.forwardImpulse;
-        float left = player.input.leftImpulse;
+        float forward = player.input.getMoveVector().y;
+        float left = player.input.getMoveVector().x;
         double yaw = Math.toRadians(player.getYRot());
         Vec3 push = new Vec3(left * Math.cos(yaw) - forward * Math.sin(yaw), 0, forward * Math.cos(yaw) + left * Math.sin(yaw));
         if (push.lengthSqr() > 1) push = push.normalize();

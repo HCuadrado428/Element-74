@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "element74:mine_hops_before_exploding",
+  "environment": "minecraft:default",
+  "structure": "element74:empty",
+  "max_ticks": 200,
+  "required": true
+}

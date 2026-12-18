@@ -56,7 +56,7 @@ public final class TreeFeller {
     /** Un pulso de sierra. Devuelve verdadero si hay un tronco delante. */
     static boolean saw(ServerPlayer player) {
         if (JOBS.containsKey(player)) return true;
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         Vec3 eye = player.getEyePosition();
         BlockHitResult hit = level.clip(new ClipContext(eye, eye.add(player.getLookAngle().scale(REACH)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
         if (hit.getType() != HitResult.Type.BLOCK) return false;
@@ -85,7 +85,7 @@ public final class TreeFeller {
     }
 
     public static void fell(ServerPlayer player, BlockPos start) {
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         List<BlockPos> logs = findTree(level, start);
         ItemStack launcher = player.getMainHandItem();
         launcher.hurtAndBreak(1 + logs.size() / 8, player, EquipmentSlot.MAINHAND);

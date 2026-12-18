@@ -1,5 +1,7 @@
 package com.dougg865.element74.item;
 
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.entity.DroneEntity;
@@ -9,14 +11,13 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
-import java.util.List;
 
 /** La durabilidad del objeto es la vida del dron. Con la barra vacía está averiado y hay que repararlo. */
 public class DroneItem extends Item {
@@ -34,20 +35,20 @@ public class DroneItem extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (stack.getDamageValue() >= BROKEN) {
-            if (!level.isClientSide) player.displayClientMessage(Component.translatable("message.element74.drone_broken"), true);
-            return InteractionResultHolder.fail(stack);
+            if (!level.isClientSide()) player.displayClientMessage(Component.translatable("message.element74.drone_broken"), true);
+            return InteractionResult.FAIL;
         }
         if (player instanceof ServerPlayer server) {
             if (DroneEntity.of(server) != null) {
                 player.displayClientMessage(Component.translatable("message.element74.drone_already_out"), true);
-                return InteractionResultHolder.fail(stack);
+                return InteractionResult.FAIL;
             }
             deploy(server, stack);
         }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     private static void deploy(ServerPlayer player, ItemStack stack) {
@@ -70,13 +71,8 @@ public class DroneItem extends Item {
     }
 
     @Override
-    public boolean isValidRepairItem(ItemStack stack, ItemStack repair) {
-        return repair.is(ModItems.WOLFRAM_PLATE);
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        if (stack.getDamageValue() >= BROKEN) lines.add(Component.translatable("message.element74.drone_broken").withStyle(ChatFormatting.RED));
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
+        if (stack.getDamageValue() >= BROKEN) lines.accept(Component.translatable("message.element74.drone_broken").withStyle(ChatFormatting.RED));
         ItemTooltip.append(lines, "drone",
                 ItemTooltip.line("drone", "deploy", Component.keybind("key.element74.drone")),
                 ItemTooltip.line("drone", "mine", Component.keybind("key.element74.drone")),

@@ -22,6 +22,7 @@ import net.neoforged.neoforge.common.NeoForge;
 public class Element74NeoForgeClient {
     public Element74NeoForgeClient(IEventBus bus) {
         bus.addListener((RegisterKeyMappingsEvent event) -> {
+            event.registerCategory(ClientHooks.CATEGORY);
             for (KeyMapping key : ClientHooks.KEYS) event.register(key);
         });
         bus.addListener((EntityRenderersEvent.RegisterRenderers event) -> ClientHooks.registerRenderers(new ClientHooks.RendererRegistrar() {

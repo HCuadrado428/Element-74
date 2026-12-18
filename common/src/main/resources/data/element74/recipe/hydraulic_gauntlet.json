@@ -7,18 +7,10 @@
     "l  "
   ],
   "key": {
-    "p": {
-      "item": "element74:wolfram_plate"
-    },
-    "g": {
-      "item": "element74:wolfram_gear"
-    },
-    "i": {
-      "item": "minecraft:piston"
-    },
-    "l": {
-      "item": "minecraft:leather"
-    }
+    "p": "element74:wolfram_plate",
+    "g": "element74:wolfram_gear",
+    "i": "minecraft:piston",
+    "l": "minecraft:leather"
   },
   "result": {
     "id": "element74:hydraulic_gauntlet",

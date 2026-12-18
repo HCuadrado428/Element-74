@@ -15,7 +15,7 @@ public final class MineManager {
 
     public static List<StickyMineEntity> minesOf(ServerPlayer player) {
         List<StickyMineEntity> mines = new ArrayList<>();
-        for (ServerLevel level : player.server.getAllLevels()) {
+        for (ServerLevel level : player.level().getServer().getAllLevels()) {
             mines.addAll(level.getEntities(ModEntities.STICKY_MINE, m -> m.isAlive() && m.isOwnedBy(player.getUUID())));
         }
         mines.sort(Comparator.comparingInt(m -> -m.age()));

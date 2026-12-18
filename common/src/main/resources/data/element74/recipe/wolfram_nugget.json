@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {
-      "item": "element74:wolfram_ingot"
-    }
+    "element74:wolfram_ingot"
   ],
   "result": {
     "id": "element74:wolfram_nugget",

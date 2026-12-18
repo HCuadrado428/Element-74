@@ -27,7 +27,7 @@ public final class ModEnchantments {
 
     public static int level(Level level, ResourceKey<Enchantment> enchantment, ItemStack stack) {
         if (stack.isEmpty()) return 0;
-        return level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolder(enchantment)
+        return level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(enchantment)
                 .map(holder -> EnchantmentHelper.getItemEnchantmentLevel(holder, stack)).orElse(0);
     }
 

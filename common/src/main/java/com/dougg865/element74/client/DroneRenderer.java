@@ -1,81 +1,78 @@
 package com.dougg865.element74.client;
 
-import net.minecraft.client.renderer.LightTexture;
-import com.dougg865.element74.Element74;
 import com.dougg865.element74.entity.DroneEntity;
 import com.dougg865.element74.registry.ModItems;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
-public class DroneRenderer extends EntityRenderer<DroneEntity> {
-    private static final Identifier PROPELLER = Element74.id("textures/entity/propeller.png");
-    private static final float PROPELLER_SPEED = 41;
-    private final ItemRenderer items;
+public class DroneRenderer extends EntityRenderer<DroneEntity, DroneRenderer.State> {
+    private final ItemModelResolver models;
     private ItemStack body;
     private ItemStack mine;
     private ItemStack token;
 
     public DroneRenderer(EntityRendererProvider.Context context) {
         super(context);
-        items = context.getItemRenderer();
+        models = context.getItemModelResolver();
+    }
+
+    static final class State extends ItemEntityState {
+        final ItemStackRenderState mine = new ItemStackRenderState();
+        final ItemStackRenderState token = new ItemStackRenderState();
+        boolean carriesMine;
+        boolean holdsToken;
+        float yaw;
     }
 
     @Override
-    public void render(DroneEntity drone, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(DroneEntity drone, State state, float partialTick) {
+        super.extractRenderState(drone, state, partialTick);
         if (body == null) {
             body = new ItemStack(ModItems.DRONE);
             mine = new ItemStack(ModItems.STICKY_MINE);
             token = new ItemStack(ModItems.WOLFRAM_TOKEN);
         }
-        float time = drone.tickCount + partialTick;
-        pose.pushPose();
-        pose.translate(0, drone.getBbHeight() / 2 + Mth.sin(time * 0.12F) * 0.04F, 0);
-        pose.mulPose(Axis.YP.rotationDegrees(180 - Mth.rotLerp(partialTick, drone.yRotO, drone.getYRot())));
-        pose.scale(0.45F, 0.45F, 0.45F);
-        items.renderStatic(body, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, drone.level(), drone.getId());
-        if (drone.carriesMine()) {
-            pose.translate(0, -0.45, 0);
-            items.renderStatic(mine, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, drone.level(), drone.getId());
-        }
-        if (drone.holdsToken()) {
-            pose.translate(0, -0.6, 0);
-            pose.mulPose(Axis.YP.rotationDegrees(time * 6 % 360));
-            items.renderStatic(token, ItemDisplayContext.NONE, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pose, buffers, drone.level(), drone.getId());
-        }
-        pose.popPose();
-        super.render(drone, yaw, partialTick, pose, buffers, light);
-    }
-
-    /** Hélices sobre el modelo del objeto, con su origen en una esquina. Giran solo en el dron desplegado. */
-    public static void propellers(PoseStack pose, MultiBufferSource buffers, int light, int overlay, float time) {
-        VertexConsumer vertices = buffers.getBuffer(RenderType.entityCutoutNoCull(PROPELLER));
-        for (int i = 0; i < 4; i++) {
-            pose.pushPose();
-            pose.translate((i % 2 == 0 ? 2 : 14) / 16F, 11.3F / 16, (i < 2 ? 0 : 16) / 16F);
-            pose.mulPose(Axis.YP.rotationDegrees((i % 3 == 0 ? 1 : -1) * time * PROPELLER_SPEED % 360 + 45));
-            PoseStack.Pose last = pose.last();
-            float r = 4.5F / 16;
-            vertices.addVertex(last, -r, 0, -r).setColor(-1).setUv(0, 0).setOverlay(overlay).setLight(light).setNormal(last, 0, 1, 0);
-            vertices.addVertex(last, -r, 0, r).setColor(-1).setUv(0, 1).setOverlay(overlay).setLight(light).setNormal(last, 0, 1, 0);
-            vertices.addVertex(last, r, 0, r).setColor(-1).setUv(1, 1).setOverlay(overlay).setLight(light).setNormal(last, 0, 1, 0);
-            vertices.addVertex(last, r, 0, -r).setColor(-1).setUv(1, 0).setOverlay(overlay).setLight(light).setNormal(last, 0, 1, 0);
-            pose.popPose();
-        }
+        models.updateForNonLiving(state.item, body, ItemDisplayContext.NONE, drone);
+        models.updateForNonLiving(state.mine, mine, ItemDisplayContext.NONE, drone);
+        models.updateForNonLiving(state.token, token, ItemDisplayContext.NONE, drone);
+        state.carriesMine = drone.carriesMine();
+        state.holdsToken = drone.holdsToken();
+        state.yaw = Mth.rotLerp(partialTick, drone.yRotO, drone.getYRot());
     }
 
     @Override
-    public Identifier getTextureLocation(DroneEntity drone) {
-        return PROPELLER;
+    public void submit(State state, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
+        pose.pushPose();
+        pose.translate(0, state.boundingBoxHeight / 2 + Mth.sin(state.ageInTicks * 0.12F) * 0.04F, 0);
+        pose.mulPose(Axis.YP.rotationDegrees(180 - state.yaw));
+        pose.scale(0.45F, 0.45F, 0.45F);
+        state.item.submit(pose, out, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+        if (state.carriesMine) {
+            pose.translate(0, -0.45, 0);
+            state.mine.submit(pose, out, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+        }
+        if (state.holdsToken) {
+            pose.translate(0, -0.6, 0);
+            pose.mulPose(Axis.YP.rotationDegrees(state.ageInTicks * 6 % 360));
+            state.token.submit(pose, out, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, state.outlineColor);
+        }
+        pose.popPose();
+        super.submit(state, pose, out, camera);
     }
 }

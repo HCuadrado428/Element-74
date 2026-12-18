@@ -7,18 +7,10 @@
     "plp"
   ],
   "key": {
-    "p": {
-      "item": "element74:wolfram_plate"
-    },
-    "l": {
-      "item": "minecraft:leather"
-    },
-    "k": {
-      "item": "element74:energy_core"
-    },
-    "g": {
-      "item": "element74:wolfram_gear"
-    }
+    "p": "element74:wolfram_plate",
+    "l": "minecraft:leather",
+    "k": "element74:energy_core",
+    "g": "element74:wolfram_gear"
   },
   "result": {
     "id": "element74:jetpack",

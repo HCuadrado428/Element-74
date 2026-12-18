@@ -13,7 +13,6 @@
   "block.element74.wolfram_block": "Block of Wolfram",
   "entity.element74.saw_disc": "Saw Blade",
   "entity.element74.sticky_mine": "Sticky Mine",
-  "key.categories.element74": "Element 74",
   "key.element74.detonate": "Detonate Mines",
   "message.element74.too_many_discs": "Too many blades in the air",
   "tooltip.element74.saw_launcher.fire": "Right click: fire a blade",
@@ -173,5 +172,6 @@
   "subtitles.element74.saw_fly": "Blade whirs",
   "subtitles.element74.shield_hum": "Shield hums",
   "subtitles.element74.jet_glide": "Jetpack glides",
-  "subtitles.element74.drone_hum": "Drone hums"
+  "subtitles.element74.drone_hum": "Drone hums",
+  "key.category.element74.main": "Element 74"
 }

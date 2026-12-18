@@ -38,7 +38,7 @@ public final class Ricochet {
             double speed = shot.getDeltaMovement().length();
             shot.setPos(center);
             shot.setDeltaMovement(target.getBoundingBox().getCenter().subtract(center).normalize().scale(speed));
-            shot.hasImpulse = true;
+            shot.needsSync = true;
             shot.power = Math.min(MAX_POWER, shot.power * BOOST);
             shot.lastRelay = relay;
             shot.lastRelayTick = shot.tickCount;

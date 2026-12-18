@@ -3,12 +3,8 @@
   "category": "misc",
   "group": "wolfram_ingot",
   "ingredient": [
-    {
-      "item": "element74:raw_wolfram"
-    },
-    {
-      "item": "element74:deepslate_wolfram_ore"
-    }
+    "element74:raw_wolfram",
+    "element74:deepslate_wolfram_ore"
   ],
   "result": {
     "id": "element74:wolfram_ingot"

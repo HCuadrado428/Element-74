@@ -7,7 +7,8 @@ import com.dougg865.element74.registry.ModDamage;
 import com.dougg865.element74.registry.ModEntities;
 import com.dougg865.element74.registry.ModItems;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -102,7 +103,7 @@ public class ShieldEntity extends InterpolatedEntity {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             interpolate();
             if (flash > 0) flash--;
             if (health() < lastHealth) flash = 6;
@@ -133,7 +134,7 @@ public class ShieldEntity extends InterpolatedEntity {
             if (!contains(from.add(motion.scale(t)))) continue;
             Vec3 normal = from.subtract(center).normalize();
             e.setDeltaMovement(motion.subtract(normal.scale(2 * motion.dot(normal))).scale(0.5));
-            e.hasImpulse = true;
+            e.needsSync = true;
             e.hurtMarked = true;
             absorb(PROJECTILE_COST, center.add(normal.scale(RADIUS)));
         }
@@ -189,13 +190,13 @@ public class ShieldEntity extends InterpolatedEntity {
             if (blender) {
                 // Con discos dentro no los aparta: se los traga y los lleva consigo.
                 mob.setDeltaMovement(rollDirection.scale(ROLL_SPEED).add(out.scale(-0.12)).add(0, 0.05, 0));
-                mob.hasImpulse = true;
+                mob.needsSync = true;
                 continue;
             }
             if (isRolling() && flatten(mob, out)) continue;
             double push = 0.3 + 0.12 * (RADIUS - Math.min(RADIUS, offset.length()));
             mob.setDeltaMovement(out.x * push, Math.max(mob.getDeltaMovement().y, 0.08), out.z * push);
-            mob.hasImpulse = true;
+            mob.needsSync = true;
         }
     }
 
@@ -203,7 +204,7 @@ public class ShieldEntity extends InterpolatedEntity {
         Integer last = rolledOver.get(mob.getUUID());
         if (last != null && tickCount - last < 15) return false;
         rolledOver.put(mob.getUUID(), tickCount);
-        mob.hurt(ModDamage.source(level(), ModDamage.SHIELD, this, getOwner()), Config.get().shieldRollDamage);
+        mob.hurtOrSimulate(ModDamage.source(level(), ModDamage.SHIELD, this, getOwner()), Config.get().shieldRollDamage);
         Vec3 launch = rollDirection.scale(1.1).add(out.scale(0.4)).add(0, 0.45, 0);
         mob.setDeltaMovement(launch);
         mob.hurtMarked = true;
@@ -249,7 +250,7 @@ public class ShieldEntity extends InterpolatedEntity {
         playSound(ModSounds.SHIELD_OFF, 1, 1);
         if (getOwner() instanceof Player player && player.isAlive()) {
             if (recoverable) player.getInventory().placeItemBackInInventory(new ItemStack(asItem()));
-            if (!player.getAbilities().instabuild) player.getCooldowns().addCooldown(asItem(), Config.get().shieldCooldownSeconds * 20);
+            if (!player.getAbilities().instabuild) player.getCooldowns().addCooldown(new ItemStack(asItem()), Config.get().shieldCooldownSeconds * 20);
             discard();
         } else {
             dropAsItem();
@@ -258,14 +259,14 @@ public class ShieldEntity extends InterpolatedEntity {
 
     /** Un jugador solo tiene una bola: colocar otra cierra la anterior. */
     public static void closeOthers(ServerPlayer player) {
-        for (ServerLevel level : player.server.getAllLevels()) {
+        for (ServerLevel level : player.level().getServer().getAllLevels()) {
             level.getEntities(ModEntities.SHIELD, s -> s.isAlive() && s.isOwnedBy(player.getUUID())).forEach(ShieldEntity::finish);
         }
     }
 
     /** ¿Un escudo evita este daño? Cuenta lo que llega de fuera, y las minas de su dueño aunque exploten dentro. */
     public static boolean blocks(LivingEntity victim, DamageSource source, float amount) {
-        if (victim.level().isClientSide) return false;
+        if (victim.level().isClientSide()) return false;
         boolean explosion = source.is(DamageTypeTags.IS_EXPLOSION);
         if (!explosion && !source.is(DamageTypeTags.IS_PROJECTILE) && !(source.getDirectEntity() instanceof OwnedProjectile)) return false;
         Vec3 origin = source.getSourcePosition();
@@ -281,7 +282,6 @@ public class ShieldEntity extends InterpolatedEntity {
         return false;
     }
 
-    @Override
     public AABB getBoundingBoxForCulling() {
         return new AABB(center(), center()).inflate(RADIUS + 0.5);
     }
@@ -292,16 +292,16 @@ public class ShieldEntity extends InterpolatedEntity {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Life", life);
         tag.putFloat("Health", health());
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    protected void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        life = tag.getInt("Life");
-        entityData.set(HEALTH, tag.getFloat("Health"));
+        life = tag.getIntOr("Life", 0);
+        entityData.set(HEALTH, tag.getFloatOr("Health", 1));
     }
 }

@@ -5,40 +5,45 @@ import com.dougg865.element74.registry.ModItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
-public class TokenRenderer extends EntityRenderer<TokenEntity> {
-    private final ItemRenderer items;
+public class TokenRenderer extends EntityRenderer<TokenEntity, ItemEntityState> {
+    private final ItemModelResolver models;
     private ItemStack stack;
 
     public TokenRenderer(EntityRendererProvider.Context context) {
         super(context);
-        items = context.getItemRenderer();
+        models = context.getItemModelResolver();
     }
 
     @Override
-    public void render(TokenEntity token, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+    public ItemEntityState createRenderState() {
+        return new ItemEntityState();
+    }
+
+    @Override
+    public void extractRenderState(TokenEntity entity, ItemEntityState state, float partialTick) {
+        super.extractRenderState(entity, state, partialTick);
         if (stack == null) stack = new ItemStack(ModItems.WOLFRAM_TOKEN);
-        pose.pushPose();
-        pose.translate(0, token.getBbHeight() / 2, 0);
-        pose.mulPose(Axis.YP.rotationDegrees((token.tickCount + partialTick) * 12));
-        pose.mulPose(Axis.XP.rotationDegrees((token.tickCount + partialTick) * 40));
-        pose.scale(0.6F, 0.6F, 0.6F);
-        items.renderStatic(stack, ItemDisplayContext.NONE, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pose, buffers, token.level(), token.getId());
-        pose.popPose();
-        super.render(token, yaw, partialTick, pose, buffers, light);
+        models.updateForNonLiving(state.item, stack, ItemDisplayContext.NONE, entity);
     }
 
     @Override
-    public Identifier getTextureLocation(TokenEntity token) {
-        return TextureAtlas.LOCATION_BLOCKS;
+    public void submit(ItemEntityState state, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
+        pose.pushPose();
+        pose.translate(0, state.boundingBoxHeight / 2, 0);
+        pose.mulPose(Axis.YP.rotationDegrees(state.ageInTicks * 12));
+        pose.mulPose(Axis.XP.rotationDegrees(state.ageInTicks * 40));
+        pose.scale(0.6F, 0.6F, 0.6F);
+        state.item.submit(pose, out, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, state.outlineColor);
+        pose.popPose();
+        super.submit(state, pose, out, camera);
     }
 }

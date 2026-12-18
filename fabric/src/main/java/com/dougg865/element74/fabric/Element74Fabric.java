@@ -1,5 +1,6 @@
 package com.dougg865.element74.fabric;
 
+import net.fabricmc.loader.api.FabricLoader;
 import com.dougg865.element74.network.GlidePayload;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.network.DronePayload;
@@ -31,6 +32,7 @@ public class Element74Fabric implements ModInitializer {
     @Override
     public void onInitialize() {
         Config.load();
+        if (FabricLoader.getInstance().isDevelopmentEnvironment()) registerTests();
         ModBlocks.register((name, block) -> Registry.register(BuiltInRegistries.BLOCK, Element74.id(name), block));
         ModEffects.register((name, effect) -> Registry.register(BuiltInRegistries.MOB_EFFECT, Element74.id(name), effect));
         ModSounds.register((name, sound) -> Registry.register(BuiltInRegistries.SOUND_EVENT, Element74.id(name), sound));
@@ -53,5 +55,14 @@ public class Element74Fabric implements ModInitializer {
         PayloadTypeRegistry.playC2S().register(GrindPayload.TYPE, GrindPayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(DetonatePayload.TYPE, (payload, context) -> payload.handle(context.player()));
         ServerPlayNetworking.registerGlobalReceiver(GrindPayload.TYPE, (payload, context) -> SawLauncherItem.grind(context.player()));
+    }
+
+    /** Las pruebas no van en el jar, así que se buscan por su nombre. */
+    private static void registerTests() {
+        try {
+            ((ModInitializer) Class.forName("com.dougg865.element74.fabric.gametest.FabricGameTests").getConstructor().newInstance()).onInitialize();
+        } catch (ReflectiveOperationException e) {
+            Element74.LOG.warn("Sin pruebas", e);
+        }
     }
 }

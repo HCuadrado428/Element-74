@@ -1,5 +1,6 @@
 package com.dougg865.element74.neoforge;
 
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.minecraft.server.level.ServerPlayer;
 import com.dougg865.element74.platform.Platform;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -16,7 +17,7 @@ public class NeoForgePlatform implements Platform {
 
     @Override
     public void sendToServer(CustomPacketPayload payload) {
-        PacketDistributor.sendToServer(payload);
+        ClientPacketDistributor.sendToServer(payload);
     }
 
     @Override

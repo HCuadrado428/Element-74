@@ -7,9 +7,7 @@
     "###"
   ],
   "key": {
-    "#": {
-      "item": "element74:wolfram_nugget"
-    }
+    "#": "element74:wolfram_nugget"
   },
   "result": {
     "id": "element74:wolfram_ingot",

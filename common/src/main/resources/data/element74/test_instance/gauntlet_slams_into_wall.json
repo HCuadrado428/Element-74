@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "element74:gauntlet_slams_into_wall",
+  "environment": "minecraft:default",
+  "structure": "element74:empty",
+  "max_ticks": 200,
+  "required": true
+}

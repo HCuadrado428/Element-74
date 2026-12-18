@@ -1,5 +1,8 @@
 package com.dougg865.element74.item;
 
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.server.level.ServerLevel;
 import com.dougg865.element74.network.GlidePayload;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.registry.ModEnchantments;
@@ -9,25 +12,19 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
 /** Tres impulsos en el aire y planeo. Se lleva en el hueco del peto. */
-public class JetpackItem extends Item implements Equipable {
+public class JetpackItem extends Item {
     public static final int BOOSTS = 3;
     private static final int PUNCH_WINDOW = 10;
     private static final int GLIDE_NOTICE = 10;
@@ -44,16 +41,6 @@ public class JetpackItem extends Item implements Equipable {
 
     public JetpackItem(Properties properties) {
         super(properties);
-    }
-
-    @Override
-    public EquipmentSlot getEquipmentSlot() {
-        return EquipmentSlot.CHEST;
-    }
-
-    @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        return swapWithEquipmentSlot(this, level, player, hand);
     }
 
     public static boolean isWearing(LivingEntity entity) {
@@ -112,7 +99,7 @@ public class JetpackItem extends Item implements Equipable {
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, EquipmentSlot slot) {
         if (!(entity instanceof ServerPlayer player) || player.getItemBySlot(EquipmentSlot.CHEST) != stack) return;
         Flight flight = FLIGHTS.get(player);
         if (flight == null) return;
@@ -143,23 +130,13 @@ public class JetpackItem extends Item implements Equipable {
         Vec3 side = new Vec3(Math.cos(yaw), 0, Math.sin(yaw)).scale(0.2);
         for (int i = -1; i <= 1; i += 2) {
             Vec3 at = player.position().add(back).add(side.scale(i)).add(0, 0.65, 0);
-            player.serverLevel().sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, count, 0.03, 0.05, 0.03, speed);
-            player.serverLevel().sendParticles(ParticleTypes.SMOKE, at.x, at.y - 0.2, at.z, count, 0.05, 0.05, 0.05, speed);
+            player.level().sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, count, 0.03, 0.05, 0.03, speed);
+            player.level().sendParticles(ParticleTypes.SMOKE, at.x, at.y - 0.2, at.z, count, 0.05, 0.05, 0.05, speed);
         }
     }
 
     @Override
-    public int getEnchantmentValue() {
-        return 14;
-    }
-
-    @Override
-    public boolean isValidRepairItem(ItemStack stack, ItemStack repair) {
-        return repair.is(ModItems.WOLFRAM_INGOT);
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
         ItemTooltip.append(lines, "jetpack",
                 ItemTooltip.line("jetpack", "boost", BOOSTS),
                 ItemTooltip.line("jetpack", "glide"),

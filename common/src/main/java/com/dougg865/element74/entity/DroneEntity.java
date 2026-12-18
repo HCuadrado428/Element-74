@@ -6,7 +6,8 @@ import com.dougg865.element74.item.DroneItem;
 import com.dougg865.element74.registry.ModEntities;
 import com.dougg865.element74.registry.ModItems;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
@@ -105,7 +106,7 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
     }
 
     public static DroneEntity of(ServerPlayer player) {
-        for (ServerLevel level : player.server.getAllLevels()) {
+        for (ServerLevel level : player.level().getServer().getAllLevels()) {
             for (DroneEntity drone : level.getEntities(ModEntities.DRONE, d -> d.isAlive() && d.isOwnedBy(player.getUUID()))) return drone;
         }
         return null;
@@ -116,7 +117,7 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             interpolate();
             return;
         }
@@ -384,7 +385,7 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
 
     @Override
     public boolean isPickable() {
-        return !isRemoved() && (!level().isClientSide || clientCanPick);
+        return !isRemoved() && (!level().isClientSide() || clientCanPick);
     }
 
     @Override
@@ -399,7 +400,7 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
             if (!isOwnedBy(player.getUUID())) return InteractionResult.PASS;
             putAway(player);
         }
-        return InteractionResult.sidedSuccess(level().isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     private void putAway(Player player) {
@@ -410,15 +411,15 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (level().isClientSide || isRemoved() || isInvulnerableTo(source)) return false;
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (level().isClientSide() || isRemoved() || isInvulnerableTo(source)) return false;
         if (source.getEntity() != null && isOwnedBy(source.getEntity().getUUID())) return false;
         health -= amount;
         playSound(ModSounds.DRONE_HURT, 0.8F, 1);
         if (health <= 0) {
             ((ServerLevel) level()).sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY(), getZ(), 10, 0.2, 0.2, 0.2, 0.02);
             playSound(ModSounds.DRONE_BREAK, 1, 1);
-            if (recoverable) spawnAtLocation(DroneItem.withHealth(0));
+            if (recoverable) spawnAtLocation(level, DroneItem.withHealth(0));
             dropCargo();
             discard();
         }
@@ -433,7 +434,7 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putFloat("Health", health);
         ListTag items = new ListTag();
@@ -444,9 +445,9 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    protected void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        health = tag.getFloat("Health");
+        health = tag.getFloatOr("Health", 1);
         loot.clear();
         for (Tag item : tag.getList("Loot", Tag.TAG_COMPOUND)) ItemStack.parse(registryAccess(), item).ifPresent(loot::add);
     }

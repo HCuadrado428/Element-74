@@ -3,7 +3,7 @@ package com.dougg865.element74.mixin;
 import com.dougg865.element74.client.ScreenShake;
 import net.minecraft.client.Camera;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,7 +21,7 @@ public abstract class CameraMixin {
     protected abstract void setRotation(float yRot, float xRot);
 
     @Inject(method = "setup", at = @At("TAIL"))
-    private void element74$shake(BlockGetter level, Entity entity, boolean detached, boolean mirrored, float partialTick, CallbackInfo ci) {
+    private void element74$shake(Level level, Entity entity, boolean detached, boolean mirrored, float partialTick, CallbackInfo ci) {
         if (ScreenShake.active()) setRotation(yRot + ScreenShake.yaw(partialTick), xRot + ScreenShake.pitch(partialTick));
     }
 }

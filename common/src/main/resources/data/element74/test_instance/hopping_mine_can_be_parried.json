@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "element74:hopping_mine_can_be_parried",
+  "environment": "minecraft:default",
+  "structure": "element74:empty",
+  "max_ticks": 200,
+  "required": true
+}

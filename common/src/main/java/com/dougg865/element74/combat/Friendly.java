@@ -11,6 +11,6 @@ public final class Friendly {
     private Friendly() {}
 
     public static boolean isPetOf(UUID owner, LivingEntity target) {
-        return owner != null && Config.get().protectPets && target instanceof OwnableEntity pet && owner.equals(pet.getOwnerUUID());
+        return owner != null && Config.get().protectPets && target instanceof OwnableEntity pet && pet.getOwnerReference() != null && owner.equals(pet.getOwnerReference().getUUID());
     }
 }

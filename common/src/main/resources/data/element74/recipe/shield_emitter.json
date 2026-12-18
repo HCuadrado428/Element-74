@@ -7,15 +7,9 @@
     "cpc"
   ],
   "key": {
-    "c": {
-      "item": "minecraft:copper_ingot"
-    },
-    "p": {
-      "item": "element74:wolfram_plate"
-    },
-    "k": {
-      "item": "element74:energy_core"
-    }
+    "c": "minecraft:copper_ingot",
+    "p": "element74:wolfram_plate",
+    "k": "element74:energy_core"
   },
   "result": {
     "id": "element74:shield_emitter",

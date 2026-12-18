@@ -62,9 +62,9 @@ public final class LaunchedTargets {
 
     private static boolean collide(ServerPlayer puncher, LivingEntity target, Flight flight) {
         if (flight.ticks < 2) return false;
-        ServerLevel level = puncher.serverLevel();
+        ServerLevel level = puncher.level();
         if (target.horizontalCollision) {
-            target.hurt(ModDamage.source(level, ModDamage.GAUNTLET, puncher, puncher), Config.get().gauntletWallDamage);
+            target.hurtOrSimulate(ModDamage.source(level, ModDamage.GAUNTLET, puncher, puncher), Config.get().gauntletWallDamage);
             impact(level, target);
             ImpactPayload.send(puncher, 0.5F);
             if (target.isAlive() && target.hasEffect(holder(ModEffects.NAILED))) {
@@ -79,8 +79,8 @@ public final class LaunchedTargets {
                 e -> e != target && e != puncher && !Friendly.isPetOf(puncher.getUUID(), e) && e.isAlive() && e.isPickable());
         if (others.isEmpty()) return false;
         LivingEntity other = others.get(0);
-        target.hurt(ModDamage.source(level, ModDamage.GAUNTLET, puncher, puncher), Config.get().gauntletBowlingDamage);
-        other.hurt(ModDamage.source(level, ModDamage.GAUNTLET, puncher, puncher), Config.get().gauntletBowlingDamage);
+        target.hurtOrSimulate(ModDamage.source(level, ModDamage.GAUNTLET, puncher, puncher), Config.get().gauntletBowlingDamage);
+        other.hurtOrSimulate(ModDamage.source(level, ModDamage.GAUNTLET, puncher, puncher), Config.get().gauntletBowlingDamage);
         other.setDeltaMovement(flight.velocity.scale(0.8));
         other.hurtMarked = true;
         impact(level, other);

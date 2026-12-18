@@ -1,0 +1,18 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "element74:item/drone"
+      },
+      {
+        "type": "minecraft:special",
+        "base": "element74:item/drone",
+        "model": {
+          "type": "element74:propellers"
+        }
+      }
+    ]
+  }
+}

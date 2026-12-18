@@ -3,9 +3,7 @@
   "category": "misc",
   "group": "wolfram_ingot",
   "ingredients": [
-    {
-      "item": "element74:wolfram_block"
-    }
+    "element74:wolfram_block"
   ],
   "result": {
     "id": "element74:wolfram_ingot",

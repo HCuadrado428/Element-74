@@ -7,18 +7,10 @@
     "pp "
   ],
   "key": {
-    "p": {
-      "item": "element74:wolfram_plate"
-    },
-    "c": {
-      "item": "minecraft:copper_ingot"
-    },
-    "g": {
-      "item": "element74:wolfram_gear"
-    },
-    "k": {
-      "item": "element74:energy_core"
-    }
+    "p": "element74:wolfram_plate",
+    "c": "minecraft:copper_ingot",
+    "g": "element74:wolfram_gear",
+    "k": "element74:energy_core"
   },
   "result": {
     "id": "element74:saw_launcher",

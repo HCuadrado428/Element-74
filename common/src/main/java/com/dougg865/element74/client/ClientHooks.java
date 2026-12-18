@@ -1,5 +1,6 @@
 package com.dougg865.element74.client;
 
+import com.dougg865.element74.Element74;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.item.GauntletItem;
 import net.minecraft.client.player.LocalPlayer;
@@ -18,9 +19,10 @@ import net.minecraft.world.entity.EntityType;
 import org.lwjgl.glfw.GLFW;
 
 public final class ClientHooks {
-    public static final KeyMapping DETONATE = new KeyMapping("key.element74.detonate", GLFW.GLFW_KEY_V, "key.categories.element74");
-    public static final KeyMapping PUNCH = new KeyMapping("key.element74.punch", GLFW.GLFW_KEY_R, "key.categories.element74");
-    public static final KeyMapping DRONE = new KeyMapping("key.element74.drone", GLFW.GLFW_KEY_G, "key.categories.element74");
+    public static final KeyMapping.Category CATEGORY = new KeyMapping.Category(Element74.id("main"));
+    public static final KeyMapping DETONATE = new KeyMapping("key.element74.detonate", GLFW.GLFW_KEY_V, CATEGORY);
+    public static final KeyMapping PUNCH = new KeyMapping("key.element74.punch", GLFW.GLFW_KEY_R, CATEGORY);
+    public static final KeyMapping DRONE = new KeyMapping("key.element74.drone", GLFW.GLFW_KEY_G, CATEGORY);
     public static final KeyMapping[] KEYS = {PUNCH, DETONATE, DRONE};
     /** Pulsación corta: todas a la vez. Mantener: una a una. */
     private static final int CHAIN_START = 6;

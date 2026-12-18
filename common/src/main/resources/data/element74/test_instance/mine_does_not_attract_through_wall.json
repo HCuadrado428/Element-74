@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "element74:mine_does_not_attract_through_wall",
+  "environment": "minecraft:default",
+  "structure": "element74:empty",
+  "max_ticks": 200,
+  "required": true
+}

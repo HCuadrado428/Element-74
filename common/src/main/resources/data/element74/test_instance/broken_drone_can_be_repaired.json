@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "element74:broken_drone_can_be_repaired",
+  "environment": "minecraft:default",
+  "structure": "element74:empty",
+  "max_ticks": 200,
+  "required": true
+}

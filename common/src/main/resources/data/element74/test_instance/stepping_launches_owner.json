@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "element74:stepping_launches_owner",
+  "environment": "minecraft:default",
+  "structure": "element74:empty",
+  "max_ticks": 200,
+  "required": true
+}

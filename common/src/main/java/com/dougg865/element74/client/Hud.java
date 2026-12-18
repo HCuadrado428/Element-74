@@ -1,11 +1,12 @@
 package com.dougg865.element74.client;
 
+import org.joml.Matrix3x2fStack;
+import net.minecraft.world.item.ItemStack;
 import com.dougg865.element74.item.GauntletItem;
 import com.dougg865.element74.item.JetpackItem;
 import com.dougg865.element74.item.NailGunItem;
 import com.dougg865.element74.item.SawLauncherItem;
 import com.dougg865.element74.registry.ModItems;
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
@@ -38,12 +39,12 @@ public final class Hud {
         if (ammo == null || player.getAbilities().instabuild) return;
         int count = player.getInventory().countItem(ammo);
         int low = ammo == ModItems.NAIL ? 10 : 1;
-        PoseStack pose = gui.pose();
-        pose.pushPose();
-        pose.translate(x + 9, y + 3, 0);
-        pose.scale(0.75F, 0.75F, 1);
+        Matrix3x2fStack pose = gui.pose();
+        pose.pushMatrix();
+        pose.translate(x + 9, y + 3);
+        pose.scale(0.75F);
         gui.drawString(mc.font, Integer.toString(count), 0, 0, count <= low ? RED : PALE, true);
-        pose.popPose();
+        pose.popMatrix();
     }
 
     private static void boosts(GuiGraphics gui, LocalPlayer player, int x, int y) {
@@ -58,7 +59,7 @@ public final class Hud {
     }
 
     private static boolean canParry(LocalPlayer player) {
-        return !player.getCooldowns().isOnCooldown(ModItems.HYDRAULIC_GAUNTLET) && !GauntletItem.find(player).isEmpty() && GauntletItem.hasParryTarget(player);
+        return !player.getCooldowns().isOnCooldown(new ItemStack(ModItems.HYDRAULIC_GAUNTLET)) && !GauntletItem.find(player).isEmpty() && GauntletItem.hasParryTarget(player);
     }
 
     /** Cuatro esquinas alrededor de la mira. */

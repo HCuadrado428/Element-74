@@ -7,12 +7,8 @@
     " p "
   ],
   "key": {
-    "p": {
-      "item": "element74:wolfram_plate"
-    },
-    "g": {
-      "item": "element74:wolfram_gear"
-    }
+    "p": "element74:wolfram_plate",
+    "g": "element74:wolfram_gear"
   },
   "result": {
     "id": "element74:saw_blade",

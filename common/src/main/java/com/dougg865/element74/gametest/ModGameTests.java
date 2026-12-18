@@ -1,5 +1,6 @@
 package com.dougg865.element74.gametest;
 
+import com.dougg865.element74.registry.Registrar;
 import com.dougg865.element74.registry.ModSounds;
 import com.google.gson.JsonParser;
 import java.io.IOException;
@@ -32,9 +33,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -47,12 +46,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -66,100 +63,90 @@ public class ModGameTests {
     /** Ticks que pasan con seguridad desde la orden hasta la explosión. */
     private static final int BLAST = StickyMineEntity.FUSE_TICKS + 2;
 
-    @GameTestGenerator
-    public Collection<TestFunction> tests() {
-        return all();
-    }
-
-    public static Collection<TestFunction> all() {
-        List<TestFunction> tests = new ArrayList<>();
-        add(tests, "recipes_load", ModGameTests::recipesLoad);
-        add(tests, "ore_drops_raw", ModGameTests::oreDropsRaw);
-        add(tests, "ore_feature_loads", ModGameTests::oreFeatureLoads);
-        add(tests, "disc_bounces", ModGameTests::discBounces);
-        add(tests, "disc_corner", ModGameTests::discCorner);
-        add(tests, "disc_pierces", ModGameTests::discPierces);
-        add(tests, "disc_sticks_after_last_bounce", ModGameTests::discSticks);
-        add(tests, "disc_creative_gives_nothing", ModGameTests::discCreative);
-        add(tests, "mine_sticks_to_wall", ModGameTests::mineSticksToWall);
-        add(tests, "mine_explosion_keeps_blocks", ModGameTests::mineExplosion);
-        add(tests, "mine_falls_when_host_dies", ModGameTests::mineHostDies);
-        add(tests, "mine_drops_when_owner_leaves", ModGameTests::mineOwnerLeaves);
-        add(tests, "fourth_mine_drops_oldest", ModGameTests::fourthMine);
-        add(tests, "disc_orbits_own_mine", ModGameTests::discOrbits);
-        add(tests, "disc_ignores_other_mine", ModGameTests::discIgnoresOther);
-        add(tests, "orbit_stays_out_of_wall", ModGameTests::orbitNearWall);
-        add(tests, "mine_does_not_attract_through_wall", ModGameTests::attractThroughWall);
-        add(tests, "three_nails_pin", ModGameTests::nailsPin);
-        add(tests, "nail_sticks_in_block", ModGameTests::nailSticks);
-        add(tests, "token_redirects_to_enemy", ModGameTests::tokenRedirects);
-        add(tests, "tokens_chain", ModGameTests::tokensChain);
-        add(tests, "token_ignores_pets", ModGameTests::tokenIgnoresAnimals);
-        add(tests, "gauntlet_slams_into_wall", ModGameTests::gauntletWall);
-        add(tests, "gauntlet_bowling", ModGameTests::gauntletBowling);
-        add(tests, "gauntlet_parries_disc", ModGameTests::gauntletDisc);
-        add(tests, "gauntlet_parries_arrow", ModGameTests::gauntletArrow);
-        add(tests, "feats_exist", ModGameTests::featsExist);
-        add(tests, "tree_falls_whole", ModGameTests::treeFalls);
-        add(tests, "big_tree_wears_out_disc", ModGameTests::bigTree);
-        add(tests, "log_house_is_safe", ModGameTests::logHouse);
-        add(tests, "punched_mine_explodes_on_contact", ModGameTests::punchedMine);
-        add(tests, "discs_clash", ModGameTests::discsClash);
-        add(tests, "mine_jump", ModGameTests::mineJump);
-        add(tests, "nailed_enemy_hangs_on_wall", ModGameTests::hangs);
-        add(tests, "sounds_have_files", ModGameTests::soundsHaveFiles);
-        add(tests, "mine_hops_before_exploding", ModGameTests::mineHops);
-        add(tests, "hopping_mine_can_be_parried", ModGameTests::mineParry);
-        add(tests, "mine_is_placed_in_reach", ModGameTests::minePlaced);
-        add(tests, "mine_is_lobbed_out_of_reach", ModGameTests::mineLobbed);
-        add(tests, "quick_punch_from_inventory", ModGameTests::quickPunch);
-        add(tests, "mines_detonate_one_by_one", ModGameTests::chainDetonation);
-        add(tests, "stuck_discs_come_back", ModGameTests::recall);
-        add(tests, "missed_disc_comes_back", ModGameTests::missedDisc);
-        add(tests, "shield_stops_arrow", ModGameTests::shieldArrow);
-        add(tests, "shield_lets_own_nail_out", ModGameTests::shieldNail);
-        add(tests, "shield_keeps_mobs_out", ModGameTests::shieldMobs);
-        add(tests, "shield_stops_explosion", ModGameTests::shieldExplosion);
-        add(tests, "shield_closes_and_returns", ModGameTests::shieldCloses);
-        add(tests, "shield_rolls", ModGameTests::shieldRolls);
-        add(tests, "jetpack_boosts_three_times", ModGameTests::jetpackBoosts);
-        add(tests, "jetpack_glide_cancels_fall", ModGameTests::jetpackGlide);
-        add(tests, "drone_brings_items", ModGameTests::droneItems);
-        add(tests, "drone_delivers_mine", ModGameTests::droneMine);
-        add(tests, "broken_drone_can_be_repaired", ModGameTests::droneBreaks);
-        add(tests, "slam_hits_around", ModGameTests::slam);
-        add(tests, "rocket_punch_carries_enemy", ModGameTests::rocketPunch);
-        add(tests, "shield_cages_discs", ModGameTests::cagedDisc);
-        add(tests, "drone_token_relays_twice", ModGameTests::droneToken);
-        add(tests, "drone_ignores_head_turns", ModGameTests::droneStaysPut);
-        add(tests, "drone_clears_the_view", ModGameTests::droneClearsView);
-        add(tests, "drone_waits_when_sneaking", ModGameTests::droneWaits);
-        add(tests, "pets_are_safe", ModGameTests::petsSafe);
-        add(tests, "drone_key_releases_it", ModGameTests::droneKey);
-        add(tests, "stepped_mine_explodes", ModGameTests::mineStepped);
-        add(tests, "stepping_launches_owner", ModGameTests::mineStepJump);
-        add(tests, "sneaking_owner_is_safe", ModGameTests::mineSneak);
-        add(tests, "mine_with_discs_waits", ModGameTests::mineWithDiscs);
-        add(tests, "orbiting_discs_spread_out", ModGameTests::discsSpread);
-        add(tests, "enchantments_fit_their_items", ModGameTests::enchantmentsFit);
-        add(tests, "bfs_disc_is_bigger", ModGameTests::bfs);
-        add(tests, "rebound_adds_bounces", ModGameTests::rebound);
-        add(tests, "conductor_shocks_pair", ModGameTests::conductor);
-        add(tests, "aftershock_hits_behind", ModGameTests::aftershock);
-        add(tests, "reservoir_adds_boosts", ModGameTests::reservoir);
-        add(tests, "detonation_flings_discs", ModGameTests::detonationFlings);
-        return tests;
-    }
-
-    private static void add(List<TestFunction> tests, String name, Consumer<GameTestHelper> test) {
-        tests.add(new TestFunction("defaultBatch", Element74.MOD_ID + "." + name, Element74.MOD_ID + ":empty", Rotation.NONE, 200, 0L, true, test));
+    /** Cada prueba tiene además su archivo en data/element74/test_instance. */
+    public static void register(Registrar<Consumer<GameTestHelper>> r) {
+        r.register("recipes_load", ModGameTests::recipesLoad);
+        r.register("ore_drops_raw", ModGameTests::oreDropsRaw);
+        r.register("ore_feature_loads", ModGameTests::oreFeatureLoads);
+        r.register("disc_bounces", ModGameTests::discBounces);
+        r.register("disc_corner", ModGameTests::discCorner);
+        r.register("disc_pierces", ModGameTests::discPierces);
+        r.register("disc_sticks_after_last_bounce", ModGameTests::discSticks);
+        r.register("disc_creative_gives_nothing", ModGameTests::discCreative);
+        r.register("mine_sticks_to_wall", ModGameTests::mineSticksToWall);
+        r.register("mine_explosion_keeps_blocks", ModGameTests::mineExplosion);
+        r.register("mine_falls_when_host_dies", ModGameTests::mineHostDies);
+        r.register("mine_drops_when_owner_leaves", ModGameTests::mineOwnerLeaves);
+        r.register("fourth_mine_drops_oldest", ModGameTests::fourthMine);
+        r.register("disc_orbits_own_mine", ModGameTests::discOrbits);
+        r.register("disc_ignores_other_mine", ModGameTests::discIgnoresOther);
+        r.register("orbit_stays_out_of_wall", ModGameTests::orbitNearWall);
+        r.register("mine_does_not_attract_through_wall", ModGameTests::attractThroughWall);
+        r.register("three_nails_pin", ModGameTests::nailsPin);
+        r.register("nail_sticks_in_block", ModGameTests::nailSticks);
+        r.register("token_redirects_to_enemy", ModGameTests::tokenRedirects);
+        r.register("tokens_chain", ModGameTests::tokensChain);
+        r.register("token_ignores_pets", ModGameTests::tokenIgnoresAnimals);
+        r.register("gauntlet_slams_into_wall", ModGameTests::gauntletWall);
+        r.register("gauntlet_bowling", ModGameTests::gauntletBowling);
+        r.register("gauntlet_parries_disc", ModGameTests::gauntletDisc);
+        r.register("gauntlet_parries_arrow", ModGameTests::gauntletArrow);
+        r.register("feats_exist", ModGameTests::featsExist);
+        r.register("tree_falls_whole", ModGameTests::treeFalls);
+        r.register("big_tree_wears_out_disc", ModGameTests::bigTree);
+        r.register("log_house_is_safe", ModGameTests::logHouse);
+        r.register("punched_mine_explodes_on_contact", ModGameTests::punchedMine);
+        r.register("discs_clash", ModGameTests::discsClash);
+        r.register("mine_jump", ModGameTests::mineJump);
+        r.register("nailed_enemy_hangs_on_wall", ModGameTests::hangs);
+        r.register("sounds_have_files", ModGameTests::soundsHaveFiles);
+        r.register("mine_hops_before_exploding", ModGameTests::mineHops);
+        r.register("hopping_mine_can_be_parried", ModGameTests::mineParry);
+        r.register("mine_is_placed_in_reach", ModGameTests::minePlaced);
+        r.register("mine_is_lobbed_out_of_reach", ModGameTests::mineLobbed);
+        r.register("quick_punch_from_inventory", ModGameTests::quickPunch);
+        r.register("mines_detonate_one_by_one", ModGameTests::chainDetonation);
+        r.register("stuck_discs_come_back", ModGameTests::recall);
+        r.register("missed_disc_comes_back", ModGameTests::missedDisc);
+        r.register("shield_stops_arrow", ModGameTests::shieldArrow);
+        r.register("shield_lets_own_nail_out", ModGameTests::shieldNail);
+        r.register("shield_keeps_mobs_out", ModGameTests::shieldMobs);
+        r.register("shield_stops_explosion", ModGameTests::shieldExplosion);
+        r.register("shield_closes_and_returns", ModGameTests::shieldCloses);
+        r.register("shield_rolls", ModGameTests::shieldRolls);
+        r.register("jetpack_boosts_three_times", ModGameTests::jetpackBoosts);
+        r.register("jetpack_glide_cancels_fall", ModGameTests::jetpackGlide);
+        r.register("drone_brings_items", ModGameTests::droneItems);
+        r.register("drone_delivers_mine", ModGameTests::droneMine);
+        r.register("broken_drone_can_be_repaired", ModGameTests::droneBreaks);
+        r.register("slam_hits_around", ModGameTests::slam);
+        r.register("rocket_punch_carries_enemy", ModGameTests::rocketPunch);
+        r.register("shield_cages_discs", ModGameTests::cagedDisc);
+        r.register("drone_token_relays_twice", ModGameTests::droneToken);
+        r.register("drone_ignores_head_turns", ModGameTests::droneStaysPut);
+        r.register("drone_clears_the_view", ModGameTests::droneClearsView);
+        r.register("drone_waits_when_sneaking", ModGameTests::droneWaits);
+        r.register("pets_are_safe", ModGameTests::petsSafe);
+        r.register("drone_key_releases_it", ModGameTests::droneKey);
+        r.register("stepped_mine_explodes", ModGameTests::mineStepped);
+        r.register("stepping_launches_owner", ModGameTests::mineStepJump);
+        r.register("sneaking_owner_is_safe", ModGameTests::mineSneak);
+        r.register("mine_with_discs_waits", ModGameTests::mineWithDiscs);
+        r.register("orbiting_discs_spread_out", ModGameTests::discsSpread);
+        r.register("enchantments_fit_their_items", ModGameTests::enchantmentsFit);
+        r.register("bfs_disc_is_bigger", ModGameTests::bfs);
+        r.register("rebound_adds_bounces", ModGameTests::rebound);
+        r.register("conductor_shocks_pair", ModGameTests::conductor);
+        r.register("aftershock_hits_behind", ModGameTests::aftershock);
+        r.register("reservoir_adds_boosts", ModGameTests::reservoir);
+        r.register("detonation_flings_discs", ModGameTests::detonationFlings);
     }
 
     // --- Material
 
     private static void recipesLoad(GameTestHelper helper) {
         for (String name : RECIPES) {
-            helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Element74.id(name)).isPresent(), "Falta la receta " + name);
+            helper.assertTrue(helper.getLevel().getServer().getRecipeManager().byKey(ResourceKey.create(Registries.RECIPE, Element74.id(name))).isPresent(), "Falta la receta " + name);
             helper.assertTrue(helper.getLevel().getServer().getAdvancements().get(Element74.id("recipes/" + name)) != null, "No se desbloquea " + name);
         }
         helper.succeed();
@@ -177,10 +164,9 @@ public class ModGameTests {
 
     private static void oreFeatureLoads(GameTestHelper helper) {
         var key = ResourceKey.create(Registries.PLACED_FEATURE, Element74.id("wolfram_ore"));
-        var feature = helper.getLevel().registryAccess().registryOrThrow(Registries.PLACED_FEATURE).getHolder(key);
+        var feature = helper.getLevel().registryAccess().lookupOrThrow(Registries.PLACED_FEATURE).get(key);
         helper.assertTrue(feature.isPresent(), "Falta la generación de la mena");
-        var biome = helper.getLevel().getServer().overworld().registryAccess().registryOrThrow(Registries.BIOME)
-                .getOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS);
+        var biome = helper.getLevel().getServer().overworld().registryAccess().lookupOrThrow(Registries.BIOME).getValueOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS);
         boolean found = biome.getGenerationSettings().features().stream().anyMatch(set -> set.contains(feature.get()));
         helper.assertTrue(found, "La mena no está en los biomas");
         helper.succeed();
@@ -262,7 +248,7 @@ public class ModGameTests {
 
     private static ServerPlayer player(GameTestHelper helper) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
-        player.moveTo(helper.absoluteVec(new Vec3(5.5, 2, 5.5)));
+        player.snapTo(helper.absoluteVec(new Vec3(5.5, 2, 5.5)));
         player.setNoGravity(true);
         return player;
     }
@@ -303,7 +289,7 @@ public class ModGameTests {
 
     private static void mineExplosion(GameTestHelper helper) {
         ServerPlayer player = player(helper);
-        player.moveTo(helper.absoluteVec(new Vec3(1.5, 40, 1.5)));
+        player.snapTo(helper.absoluteVec(new Vec3(1.5, 40, 1.5)));
         LivingEntity target = dummy(helper, 6.5, 5.5);
         mineOnFloor(helper, player, 4, 5);
         helper.runAfterDelay(2, () -> {
@@ -364,7 +350,7 @@ public class ModGameTests {
 
     private static void discOrbits(GameTestHelper helper) {
         ServerPlayer player = player(helper);
-        player.moveTo(helper.absoluteVec(new Vec3(1.5, 40, 1.5)));
+        player.snapTo(helper.absoluteVec(new Vec3(1.5, 40, 1.5)));
         StickyMineEntity mine = mineOnFloor(helper, player, 5, 5);
         SawDiscEntity disc = disc(helper, player.getUUID(), 1.5, 2.5, 5.5, new Vec3(1, 0, 0));
         helper.runAfterDelay(30, () -> {
@@ -395,7 +381,7 @@ public class ModGameTests {
         wall(helper, 7);
         LivingEntity behind = dummy(helper, 8.9, 5.5);
         ServerPlayer player = player(helper);
-        player.moveTo(helper.absoluteVec(new Vec3(1.5, 40, 1.5)));
+        player.snapTo(helper.absoluteVec(new Vec3(1.5, 40, 1.5)));
         mineOnFloor(helper, player, 5, 5);
         SawDiscEntity disc = disc(helper, player.getUUID(), 2.5, 2.5, 5.5, new Vec3(1, 0, 0));
         double limit = helper.absoluteVec(new Vec3(7, 0, 0)).x;
@@ -416,7 +402,7 @@ public class ModGameTests {
     private static void attractThroughWall(GameTestHelper helper) {
         wall(helper, 5);
         ServerPlayer player = player(helper);
-        player.moveTo(helper.absoluteVec(new Vec3(1.5, 40, 1.5)));
+        player.snapTo(helper.absoluteVec(new Vec3(1.5, 40, 1.5)));
         mineOnFloor(helper, player, 7, 5);
         SawDiscEntity disc = disc(helper, player.getUUID(), 3.5, 2.5, 3.5, new Vec3(0, 0, 1));
         helper.runAfterDelay(4, () -> {
@@ -454,7 +440,7 @@ public class ModGameTests {
     /** Aparta al jugador para que no estorbe en la escena. */
     private static ServerPlayer distantPlayer(GameTestHelper helper) {
         ServerPlayer player = player(helper);
-        player.moveTo(helper.absoluteVec(new Vec3(1.5, 40, 1.5)));
+        player.snapTo(helper.absoluteVec(new Vec3(1.5, 40, 1.5)));
         return player;
     }
 
@@ -529,7 +515,7 @@ public class ModGameTests {
         for (int i = 1; i <= 9; i++) for (int z = 4; z <= 6; z++) helper.setBlock(i, 1, z, Blocks.STONE);
         ServerPlayer player = player(helper);
         Vec3 at = helper.absoluteVec(new Vec3(x, 2, 5.5));
-        player.moveTo(at.x, at.y, at.z, -90, 0);
+        player.snapTo(at.x, at.y, at.z, -90, 0);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.HYDRAULIC_GAUNTLET));
         return player;
     }
@@ -682,7 +668,7 @@ public class ModGameTests {
         ServerPlayer player = boxer(helper, 2.5);
         // Muy por encima de la zona de prueba: no hay nada con lo que chocar.
         Vec3 at = helper.absoluteVec(new Vec3(5.5, 60, 5.5));
-        player.moveTo(at);
+        player.snapTo(at);
         SawDiscEntity disc = new SawDiscEntity(ModEntities.SAW_DISC, helper.getLevel());
         disc.setOwner(player);
         disc.setPos(at.add(0, 5, 0));
@@ -769,7 +755,7 @@ public class ModGameTests {
             ShieldEntity.closeOthers(player);
             helper.assertTrue(shield.isRemoved(), "No se cierra");
             helper.assertTrue(player.getInventory().countItem(ModItems.SHIELD_EMITTER) == 1, "No devuelve el emisor");
-            helper.assertTrue(player.getCooldowns().isOnCooldown(ModItems.SHIELD_EMITTER), "No tiene recarga");
+            helper.assertTrue(player.getCooldowns().isOnCooldown(new ItemStack(ModItems.SHIELD_EMITTER)), "No tiene recarga");
             finish(helper, player);
         });
     }
@@ -1119,12 +1105,12 @@ public class ModGameTests {
 
     private static ItemStack enchanted(GameTestHelper helper, net.minecraft.world.item.Item item, ResourceKey<Enchantment> key, int level) {
         ItemStack stack = new ItemStack(item);
-        stack.enchant(helper.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(key), level);
+        stack.enchant(helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(key), level);
         return stack;
     }
 
     private static void enchantmentsFit(GameTestHelper helper) {
-        var registry = helper.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+        var registry = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         var rebound = registry.getHolderOrThrow(ModEnchantments.REBOUND);
         var bfs = registry.getHolderOrThrow(ModEnchantments.BFS);
         helper.assertTrue(bfs.value().canEnchant(new ItemStack(ModItems.SAW_LAUNCHER)), "BFS no va en el lanzasierras");
@@ -1372,7 +1358,7 @@ public class ModGameTests {
 
     private static void detonationFlings(GameTestHelper helper) {
         ServerPlayer player = player(helper);
-        player.moveTo(helper.absoluteVec(new Vec3(1.5, 40, 1.5)));
+        player.snapTo(helper.absoluteVec(new Vec3(1.5, 40, 1.5)));
         mineOnFloor(helper, player, 5, 5);
         SawDiscEntity disc = disc(helper, player.getUUID(), 2.5, 2.5, 5.5, new Vec3(1, 0, 0));
         helper.runAfterDelay(20, () -> {

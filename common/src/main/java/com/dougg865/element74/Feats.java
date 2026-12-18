@@ -15,7 +15,7 @@ public final class Feats {
 
     public static void award(Entity entity, String feat) {
         if (!(entity instanceof ServerPlayer player)) return;
-        AdvancementHolder holder = player.server.getAdvancements().get(Element74.id("feats/" + feat));
+        AdvancementHolder holder = player.level().getServer().getAdvancements().get(Element74.id("feats/" + feat));
         if (holder != null) player.getAdvancements().award(holder, "done");
     }
 }

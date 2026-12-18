@@ -2,16 +2,17 @@ package com.dougg865.element74.neoforge.gametest;
 
 import com.dougg865.element74.Element74;
 import com.dougg865.element74.gametest.ModGameTests;
-import net.minecraft.gametest.framework.GameTestGenerator;
-import net.minecraft.gametest.framework.TestFunction;
-import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.minecraft.core.registries.Registries;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.registries.RegisterEvent;
 
-import java.util.Collection;
+@EventBusSubscriber(modid = Element74.MOD_ID)
+public final class NeoForgeGameTests {
+    private NeoForgeGameTests() {}
 
-@GameTestHolder(Element74.MOD_ID)
-public class NeoForgeGameTests {
-    @GameTestGenerator
-    public static Collection<TestFunction> tests() {
-        return ModGameTests.all();
+    @SubscribeEvent
+    public static void register(RegisterEvent event) {
+        event.register(Registries.TEST_FUNCTION, helper -> ModGameTests.register((name, test) -> helper.register(Element74.id(name), test)));
     }
 }

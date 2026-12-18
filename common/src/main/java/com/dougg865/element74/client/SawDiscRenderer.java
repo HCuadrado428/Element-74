@@ -1,46 +1,69 @@
 package com.dougg865.element74.client;
 
-import com.dougg865.element74.entity.SawDiscEntity;
 import com.dougg865.element74.entity.StickyMineEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.core.Direction;
+import com.dougg865.element74.entity.SawDiscEntity;
 import com.dougg865.element74.registry.ModItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
-public class SawDiscRenderer extends EntityRenderer<SawDiscEntity> {
-    private final ItemRenderer items;
+public class SawDiscRenderer extends EntityRenderer<SawDiscEntity, SawDiscRenderer.State> {
+    private final ItemModelResolver models;
     private ItemStack stack;
 
     public SawDiscRenderer(EntityRendererProvider.Context context) {
         super(context);
-        items = context.getItemRenderer();
+        models = context.getItemModelResolver();
+    }
+
+    static final class State extends ItemEntityState {
+        /** Cara de la mina que orbita, o null. */
+        Direction face;
+        boolean stuck;
+        boolean big;
     }
 
     @Override
-    public void render(SawDiscEntity disc, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(SawDiscEntity entity, State state, float partialTick) {
+        super.extractRenderState(entity, state, partialTick);
         if (stack == null) stack = new ItemStack(ModItems.SAW_BLADE);
-        pose.pushPose();
-        pose.translate(0, disc.getBbHeight() / 2, 0);
-        StickyMineEntity mine = disc.orbitedMine();
-        if (mine != null) pose.mulPose(mine.face().getRotation());
-        if (!disc.isStuck()) pose.mulPose(Axis.YP.rotationDegrees(((disc.tickCount + partialTick) * BladeSpin.SPEED) % 360));
-        float size = disc.isBig() ? 1.9F : 0.85F;
-        pose.scale(size, size * (disc.isBig() ? 0.6F : 1), size);
-        items.renderStatic(stack, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, disc.level(), disc.getId());
-        pose.popPose();
-        super.render(disc, yaw, partialTick, pose, buffers, light);
+        models.updateForNonLiving(state.item, stack, ItemDisplayContext.NONE, entity);
+        StickyMineEntity mine = entity.orbitedMine();
+        state.face = mine == null ? null : mine.face();
+        state.stuck = entity.isStuck();
+        state.big = entity.isBig();
+    }
+
+    /** Lo justo para que no desaparezca al borde de la pantalla. */
+    @Override
+    protected AABB getBoundingBoxForCulling(SawDiscEntity disc) {
+        return disc.getBoundingBoxForCulling();
     }
 
     @Override
-    public Identifier getTextureLocation(SawDiscEntity disc) {
-        return TextureAtlas.LOCATION_BLOCKS;
+    public void submit(State state, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
+        pose.pushPose();
+        pose.translate(0, state.boundingBoxHeight / 2, 0);
+        if (state.face != null) pose.mulPose(state.face.getRotation());
+        if (!state.stuck) pose.mulPose(Axis.YP.rotationDegrees(state.ageInTicks * BladeSpin.SPEED % 360));
+        float size = state.big ? 1.9F : 0.85F;
+        pose.scale(size, size * (state.big ? 0.6F : 1), size);
+        state.item.submit(pose, out, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+        pose.popPose();
+        super.submit(state, pose, out, camera);
     }
 }

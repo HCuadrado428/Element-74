@@ -35,8 +35,7 @@ public class NailedEffect extends MobEffect {
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity target, int amplifier) {
-        if (!(target.level() instanceof ServerLevel level)) return true;
+    public boolean applyEffectTick(ServerLevel level, LivingEntity target, int amplifier) {
         // Una descarga por intervalo con el más cercano: juntar a muchos alarga la cadena, no multiplica el daño.
         LivingEntity other = level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(ARC_RANGE), e -> e != target && e.isAlive() && isConductive(e)).stream()
                 .filter(target::hasLineOfSight).min(Comparator.comparingDouble(target::distanceToSqr)).orElse(null);
@@ -49,7 +48,7 @@ public class NailedEffect extends MobEffect {
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 1, 0.06, 0.06, 0.06, 0);
         }
         level.playSound(null, target.blockPosition(), ModSounds.SHOCK, SoundSource.PLAYERS, 0.6F, 1);
-        target.hurt(ModDamage.source(level, ModDamage.SHOCK, null, target.getLastHurtByMob()), ARC_DAMAGE);
+        target.hurtOrSimulate(ModDamage.source(level, ModDamage.SHOCK, null, target.getLastHurtByMob()), ARC_DAMAGE);
         return true;
     }
 

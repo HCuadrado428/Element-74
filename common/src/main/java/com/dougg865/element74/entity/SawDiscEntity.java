@@ -1,5 +1,6 @@
 package com.dougg865.element74.entity;
 
+import net.minecraft.world.entity.InterpolationHandler;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.combat.Friendly;
@@ -12,7 +13,8 @@ import com.dougg865.element74.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -74,6 +76,7 @@ public class SawDiscEntity extends OwnedProjectile {
     private int nextClash = OWNER_GRACE;
     private double phase = Double.NaN;
     private BlockPos stuckIn;
+    private final InterpolationHandler ignoredCorrections = new InterpolationHandler(this);
     private final Map<UUID, Integer> lastHit = new HashMap<>();
 
     public SawDiscEntity(EntityType<? extends SawDiscEntity> type, Level level) {
@@ -126,7 +129,7 @@ public class SawDiscEntity extends OwnedProjectile {
 
     public void launch(Vec3 direction) {
         setDeltaMovement(direction.normalize().scale((isHot() ? SPEED * 2 : SPEED) * (isBig() ? 0.85 : 1)));
-        hasImpulse = true;
+        needsSync = true;
     }
 
     public boolean isStuck() {
@@ -164,7 +167,7 @@ public class SawDiscEntity extends OwnedProjectile {
     private void hold(Entity owner) {
         Vec3 front = owner.getEyePosition().add(owner.getLookAngle().scale(1.2));
         setPos(isClear(owner.getEyePosition(), front) ? front : owner.getEyePosition());
-        hasImpulse = true;
+        needsSync = true;
     }
 
     /** Llamada del lanzasierras: se desclava y vuelve a la mano, cortando lo que pille. */
@@ -180,7 +183,7 @@ public class SawDiscEntity extends OwnedProjectile {
     }
 
     private void tickReturn() {
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             setPos(position().add(getDeltaMovement()));
             return;
         }
@@ -199,13 +202,13 @@ public class SawDiscEntity extends OwnedProjectile {
         safeForOwnerUntil = tickCount + 2;
         Vec3 next = from.add(path.normalize().scale(RETURN_SPEED));
         setDeltaMovement(next.subtract(from));
-        hasImpulse = true;
+        needsSync = true;
         setPos(next);
         hitAlong(from, next, Config.get().discOrbitDamage);
     }
 
     private void tickHeld() {
-        if (level().isClientSide) return;
+        if (level().isClientSide()) return;
         Entity owner = getOwner();
         if (owner == null) {
             dropAsItem();
@@ -294,7 +297,7 @@ public class SawDiscEntity extends OwnedProjectile {
     }
 
     private void tickFlight() {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             if (modeTicks > FLY_TICKS || getDeltaMovement().lengthSqr() < 1.0E-4) {
                 dropAsItem();
                 return;
@@ -332,8 +335,8 @@ public class SawDiscEntity extends OwnedProjectile {
             Vec3 end = blocked ? hit.getLocation() : to;
             boolean caged = cage != null && !cage.contains(end);
             if (caged) end = cage.exit(pos, direction);
-            if (!level().isClientSide && (Ricochet.redirect(this, pos, end) || clash(pos, end))) return;
-            if (!level().isClientSide) hitAlong(pos, end, Config.get().discDamage * (!isHot() ? 1 : isBig() ? 1.5F : 2));
+            if (!level().isClientSide() && (Ricochet.redirect(this, pos, end) || clash(pos, end))) return;
+            if (!level().isClientSide()) hitAlong(pos, end, Config.get().discDamage * (!isHot() ? 1 : isBig() ? 1.5F : 2));
             if (isRemoved()) return;
             remaining -= pos.distanceTo(end);
             pos = end;
@@ -344,27 +347,27 @@ public class SawDiscEntity extends OwnedProjectile {
                 Vec3 bounced = v.subtract(inward.scale(2 * v.dot(inward))).add(random.nextGaussian() * 0.15, random.nextGaussian() * 0.04, random.nextGaussian() * 0.15);
                 setDeltaMovement(bounced.normalize().scale(v.length()));
                 pos = pos.add(inward.scale(0.1));
-                hasImpulse = true;
-                if (!level().isClientSide) playSound(ModSounds.SHIELD_HIT, 0.5F, 1.2F);
+                needsSync = true;
+                if (!level().isClientSide()) playSound(ModSounds.SHIELD_HIT, 0.5F, 1.2F);
                 continue;
             }
             if (!blocked) break;
 
             // Un paso atrás además de separarse de la cara: en una arista exacta el siguiente tramo empezaría dentro del bloque vecino.
-            pos = pos.subtract(direction.scale(0.02)).add(Vec3.atLowerCornerOf(hit.getDirection().getNormal()).scale(0.05));
+            pos = pos.subtract(direction.scale(0.02)).add(Vec3.atLowerCornerOf(hit.getDirection().getUnitVec3i()).scale(0.05));
             if (bouncesLeft <= 0 && cage == null) {
                 setPos(pos);
-                if (!level().isClientSide) stick(hit);
+                if (!level().isClientSide()) stick(hit);
                 return;
             }
             if (cage == null) bouncesLeft--;
             ticksSinceBounce = 0;
             setDeltaMovement(reflect(getDeltaMovement(), hit.getDirection()));
-            hasImpulse = true;
-            if (!level().isClientSide) playSound(ModSounds.SAW_BOUNCE, 1, 0.9F + random.nextFloat() * 0.2F);
+            needsSync = true;
+            if (!level().isClientSide()) playSound(ModSounds.SAW_BOUNCE, 1, 0.9F + random.nextFloat() * 0.2F);
         }
         setPos(pos);
-        if (level().isClientSide && isHot()) level().addParticle(ParticleTypes.FLAME, getX(), getY() + 0.1, getZ(), 0, 0, 0);
+        if (level().isClientSide() && isHot()) level().addParticle(ParticleTypes.FLAME, getX(), getY() + 0.1, getZ(), 0, 0, 0);
     }
 
     public static Vec3 reflect(Vec3 v, Direction face) {
@@ -383,7 +386,7 @@ public class SawDiscEntity extends OwnedProjectile {
     }
 
     private void tickStuck() {
-        if (level().isClientSide) return;
+        if (level().isClientSide()) return;
         boolean gone = stuckIn == null || level().getBlockState(stuckIn).getCollisionShape(level(), stuckIn).isEmpty();
         if (gone) dropAsItem();
         else if (modeTicks > STUCK_TICKS) {
@@ -405,14 +408,14 @@ public class SawDiscEntity extends OwnedProjectile {
     private void tickOrbit() {
         StickyMineEntity mine = orbitedMine();
         if (mine == null || modeTicks > ORBIT_TICKS) {
-            if (level().isClientSide) return;
+            if (level().isClientSide()) return;
             if (getOwner() instanceof Player) comeBack();
             else dropAsItem();
             return;
         }
-        if (!level().isClientSide) takeSlot(mine);
+        if (!level().isClientSide()) takeSlot(mine);
         // Gira en el plano de la cara donde está pegada la mina, para no meterse en la pared.
-        Vec3 normal = Vec3.atLowerCornerOf(mine.face().getNormal());
+        Vec3 normal = Vec3.atLowerCornerOf(mine.face().getUnitVec3i());
         Vec3 u = mine.face().getAxis() == Direction.Axis.Y ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
         Vec3 w = normal.cross(u);
         // Se acerca poco a poco a su hueco, para que al llegar otro disco se recoloquen sin saltos.
@@ -436,7 +439,7 @@ public class SawDiscEntity extends OwnedProjectile {
         setPos(next);
 
         if (scraping) scrape(wall);
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             hitAlong(clear ? from : next, next, Config.get().discOrbitDamage);
             if (modeTicks == 20 && mine.host() != null && level().getEntitiesOfClass(SawDiscEntity.class, mine.getBoundingBox().inflate(4), d -> d.orbitedMine() == mine).size() >= 3) {
                 Feats.award(getOwner(), Feats.BLENDER);
@@ -457,9 +460,9 @@ public class SawDiscEntity extends OwnedProjectile {
     }
 
     private void scrape(BlockHitResult wall) {
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             Vec3 at = wall.getLocation();
-            Vec3 away = Vec3.atLowerCornerOf(wall.getDirection().getNormal()).scale(0.15);
+            Vec3 away = Vec3.atLowerCornerOf(wall.getDirection().getUnitVec3i()).scale(0.15);
             for (int i = 0; i < 3; i++) {
                 level().addParticle(ParticleTypes.ELECTRIC_SPARK, at.x + away.x, at.y + away.y + getBbHeight() / 2, at.z + away.z,
                         away.x * 4 + random.nextGaussian() * 0.6, random.nextDouble() * 0.8, away.z * 4 + random.nextGaussian() * 0.6);
@@ -470,7 +473,7 @@ public class SawDiscEntity extends OwnedProjectile {
     }
 
     private static Vec3 orbitCenter(StickyMineEntity mine) {
-        return mine.center().add(Vec3.atLowerCornerOf(mine.face().getNormal()).scale(0.35));
+        return mine.center().add(Vec3.atLowerCornerOf(mine.face().getUnitVec3i()).scale(0.35));
     }
 
     /** La mina explota: el disco sale hacia fuera con dos rebotes. */
@@ -498,7 +501,7 @@ public class SawDiscEntity extends OwnedProjectile {
             float amount = self ? damage * Config.get().discSelfDamageFactor : damage * power;
             if (amount <= 0) continue;
             lastHit.put(target.getUUID(), tickCount);
-            if (target.hurt(ModDamage.source(level(), ModDamage.SAW, this, owner), amount)) {
+            if (target.hurtOrSimulate(ModDamage.source(level(), ModDamage.SAW, this, owner), amount)) {
                 playSound(ModSounds.SAW_CUT, 0.7F, 0.9F + random.nextFloat() * 0.2F);
                 if (isHot()) target.igniteForSeconds(4);
             }
@@ -507,7 +510,7 @@ public class SawDiscEntity extends OwnedProjectile {
 
     @Override
     public void playerTouch(Player player) {
-        if (level().isClientSide || !isStuck() || isRemoved()) return;
+        if (level().isClientSide() || !isStuck() || isRemoved()) return;
         if (!recoverable) {
             if (player.getAbilities().instabuild) discard();
             return;
@@ -518,19 +521,18 @@ public class SawDiscEntity extends OwnedProjectile {
         }
     }
 
+    /** En órbita el cliente calcula la posición: las correcciones van a uno que no se aplica nunca, porque darían tirones. */
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
-        // En órbita el cliente calcula la posición; las correcciones darían tirones.
-        if (!isOrbiting()) super.lerpTo(x, y, z, yRot, xRot, steps);
+    public InterpolationHandler getInterpolation() {
+        return isOrbiting() ? ignoredCorrections : null;
     }
 
-    @Override
     public AABB getBoundingBoxForCulling() {
         return getBoundingBox().inflate(1);
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Big", isBig());
         tag.putBoolean("Stuck", isStuck());
@@ -540,12 +542,12 @@ public class SawDiscEntity extends OwnedProjectile {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    protected void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        entityData.set(BIG, tag.getBoolean("Big"));
-        setMode(tag.getBoolean("Stuck") ? STUCK : FLYING);
-        bouncesLeft = tag.getInt("Bounces");
-        modeTicks = tag.getInt("ModeTicks");
-        stuckIn = tag.contains("StuckIn") ? BlockPos.of(tag.getLong("StuckIn")) : null;
+        entityData.set(BIG, tag.getBooleanOr("Big", false));
+        setMode(tag.getBooleanOr("Stuck", false) ? STUCK : FLYING);
+        bouncesLeft = tag.getIntOr("Bounces", 0);
+        modeTicks = tag.getIntOr("ModeTicks", 0);
+        stuckIn = tag.getLong("StuckIn").map(BlockPos::of).orElse(null);
     }
 }

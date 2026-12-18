@@ -4,19 +4,19 @@ import com.dougg865.element74.client.ClientTooltips;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
-import java.util.List;
+import java.util.function.Consumer;
 
 /** Una línea por objeto; los controles, al pulsar Mayús. */
 final class ItemTooltip {
     private ItemTooltip() {}
 
-    static void append(List<Component> lines, String item, Component... details) {
-        lines.add(Component.translatable("tooltip.element74." + item).withStyle(ChatFormatting.GRAY));
+    static void append(Consumer<Component> lines, String item, Component... details) {
+        lines.accept(Component.translatable("tooltip.element74." + item).withStyle(ChatFormatting.GRAY));
         // Solo se llama en el cliente.
         if (ClientTooltips.expanded()) {
-            for (Component detail : details) lines.add(detail.copy().withStyle(ChatFormatting.DARK_AQUA));
+            for (Component detail : details) lines.accept(detail.copy().withStyle(ChatFormatting.DARK_AQUA));
         } else {
-            lines.add(Component.translatable("tooltip.element74.more").withStyle(ChatFormatting.DARK_GRAY));
+            lines.accept(Component.translatable("tooltip.element74.more").withStyle(ChatFormatting.DARK_GRAY));
         }
     }
 

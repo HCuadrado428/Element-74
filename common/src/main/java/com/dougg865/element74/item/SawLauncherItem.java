@@ -1,5 +1,7 @@
 package com.dougg865.element74.item;
 
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.combat.Friendly;
@@ -16,7 +18,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -44,42 +46,42 @@ public class SawLauncherItem extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player.isShiftKeyDown() && recallDiscs(level, player)) {
-            player.getCooldowns().addCooldown(this, RECALL_COOLDOWN);
-            return InteractionResultHolder.consume(stack);
+            player.getCooldowns().addCooldown(new ItemStack(this), RECALL_COOLDOWN);
+            return InteractionResult.CONSUME;
         }
         ItemStack ammo = findAmmo(player);
         boolean free = player.getAbilities().instabuild;
         boolean big = ModEnchantments.has(level, ModEnchantments.BFS, stack);
         if (ammo.isEmpty() && !free) {
             Ammo.empty(player, this, "message.element74.no_discs");
-            return InteractionResultHolder.fail(stack);
+            return InteractionResult.FAIL;
         }
 
         if (level instanceof ServerLevel server) {
             if (activeDiscs(server, player) + (big ? 2 : 1) > Config.get().maxDiscsPerPlayer) {
                 player.displayClientMessage(Component.translatable("message.element74.too_many_discs"), true);
-                return InteractionResultHolder.fail(stack);
+                return InteractionResult.FAIL;
             }
             SawDiscEntity disc = new SawDiscEntity(ModEntities.SAW_DISC, level);
             disc.applyEnchantments(stack);
             disc.shootFrom(player, !free);
             level.addFreshEntity(disc);
             if (!free) ammo.shrink(1);
-            stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+            stack.hurtAndBreak(1, player, hand);
             level.playSound(null, player.blockPosition(), big ? ModSounds.SAW_SHOOT_BIG : ModSounds.SAW_SHOOT, SoundSource.PLAYERS, 1, 0.95F + level.random.nextFloat() * 0.1F);
         }
-        player.getCooldowns().addCooldown(this, big ? FIRE_COOLDOWN * 2 : FIRE_COOLDOWN);
-        return InteractionResultHolder.consume(stack);
+        player.getCooldowns().addCooldown(new ItemStack(this), big ? FIRE_COOLDOWN * 2 : FIRE_COOLDOWN);
+        return InteractionResult.CONSUME;
     }
 
     /** Falso si no hay discos clavados cerca: entonces agachado se dispara como siempre. */
     private static boolean recallDiscs(Level level, Player player) {
         List<SawDiscEntity> discs = level.getEntitiesOfClass(SawDiscEntity.class, player.getBoundingBox().inflate(SawDiscEntity.RECALL_RANGE),
                 d -> d.isStuck() && d.isOwnedBy(player.getUUID()));
-        if (!level.isClientSide) discs.forEach(SawDiscEntity::recall);
+        if (!level.isClientSide()) discs.forEach(SawDiscEntity::recall);
         return !discs.isEmpty();
     }
 
@@ -93,8 +95,8 @@ public class SawLauncherItem extends Item {
     }
 
     public static boolean canGrind(Player player) {
-        return player.getMainHandItem().getItem() instanceof SawLauncherItem launcher
-                && !player.isSpectator() && player.isAlive() && !player.getCooldowns().isOnCooldown(launcher)
+        return player.getMainHandItem().getItem() instanceof SawLauncherItem
+                && !player.isSpectator() && player.isAlive() && !player.getCooldowns().isOnCooldown(player.getMainHandItem())
                 && (player.getAbilities().instabuild || !findAmmo(player).isEmpty());
     }
 
@@ -111,7 +113,7 @@ public class SawLauncherItem extends Item {
         for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class, area, e -> e != player && !Friendly.isPetOf(player.getUUID(), e) && e.isPickable())) {
             AABB box = target.getBoundingBox().inflate(0.5);
             if ((box.contains(from) || box.clip(from, to).isPresent()) && player.hasLineOfSight(target)) {
-                hit |= target.hurt(ModDamage.source(player.level(), ModDamage.SAW, player, player), Config.get().discGrindDamage);
+                hit |= target.hurtOrSimulate(ModDamage.source(player.level(), ModDamage.SAW, player, player), Config.get().discGrindDamage);
             }
         }
         if (!hit) TreeFeller.saw(player);
@@ -120,28 +122,18 @@ public class SawLauncherItem extends Item {
     }
 
     @Override
-    public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
+    public boolean canDestroyBlock(ItemStack stack, BlockState state, Level level, BlockPos pos, LivingEntity entity) {
         // El clic izquierdo normal está anulado en el cliente; esto deja que el árbol caiga por la vía habitual.
         return state.is(BlockTags.LOGS);
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
-        if (selected && entity instanceof ServerPlayer player) TreeFeller.tick(player);
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, EquipmentSlot slot) {
+        if (slot == EquipmentSlot.MAINHAND && entity instanceof ServerPlayer player) TreeFeller.tick(player);
     }
 
     @Override
-    public int getEnchantmentValue() {
-        return 14;
-    }
-
-    @Override
-    public boolean isValidRepairItem(ItemStack stack, ItemStack repair) {
-        return repair.is(ModItems.WOLFRAM_INGOT);
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
         ItemTooltip.append(lines, "saw_launcher",
                 ItemTooltip.line("saw_launcher", "fire"),
                 ItemTooltip.line("saw_launcher", "recall"),

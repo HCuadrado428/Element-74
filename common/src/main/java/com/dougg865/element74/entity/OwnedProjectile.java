@@ -1,10 +1,13 @@
 package com.dougg865.element74.entity;
 
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -63,9 +66,14 @@ public abstract class OwnedProjectile extends Entity implements TraceableEntity 
 
     protected abstract Item asItem();
 
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        return false;
+    }
+
     public void dropAsItem() {
-        if (level().isClientSide || isRemoved()) return;
-        if (recoverable) spawnAtLocation(asItem());
+        if (!(level() instanceof ServerLevel server) || isRemoved()) return;
+        if (recoverable) spawnAtLocation(server, asItem());
         discard();
     }
 
@@ -86,18 +94,18 @@ public abstract class OwnedProjectile extends Entity implements TraceableEntity 
     public void recreateFromPacket(ClientboundAddEntityPacket packet) {
         super.recreateFromPacket(packet);
         if (level().getEntity(packet.getData()) instanceof Player owner) ownerId = owner.getUUID();
-        setDeltaMovement(packet.getXa(), packet.getYa(), packet.getZa());
+        setDeltaMovement(packet.getMovement());
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
-        if (ownerId != null) tag.putUUID("Owner", ownerId);
+    protected void addAdditionalSaveData(ValueOutput tag) {
+        tag.storeNullable("Owner", UUIDUtil.CODEC, ownerId);
         tag.putBoolean("Recoverable", recoverable);
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        ownerId = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
-        recoverable = tag.getBoolean("Recoverable");
+    protected void readAdditionalSaveData(ValueInput tag) {
+        ownerId = tag.read("Owner", UUIDUtil.CODEC).orElse(null);
+        recoverable = tag.getBooleanOr("Recoverable", false);
     }
 }

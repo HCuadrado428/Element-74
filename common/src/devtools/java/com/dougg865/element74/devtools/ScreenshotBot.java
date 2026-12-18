@@ -76,9 +76,9 @@ public class ScreenshotBot {
                 creating = true;
                 waited = 0;
                 mc.createWorldOpenFlows().createFreshLevel("capturas",
-                        new LevelSettings("capturas", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
+                        new LevelSettings("capturas", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(WorldDataConfiguration.DEFAULT.enabledFeatures()), WorldDataConfiguration.DEFAULT),
                         new WorldOptions(74, false, false),
-                        access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                        access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
                         new TitleScreen());
             }
             return;
@@ -94,10 +94,10 @@ public class ScreenshotBot {
 
     private void script() {
         step(80, () -> {
-            command("gamerule sendCommandFeedback false");
+            command("gamerule minecraft:send_command_feedback false");
             command("time set 4000");
-            command("gamerule doDaylightCycle false");
-            command("gamerule doMobSpawning false");
+            command("gamerule minecraft:advance_time false");
+            command("gamerule minecraft:spawn_mobs false");
             command("fill -12 -61 -12 12 -61 12 minecraft:smooth_stone");
             command("fill -6 -60 7 6 -55 7 minecraft:stone_bricks");
             command("tp @p 0.5 -60 0.5 0 10");
@@ -297,7 +297,7 @@ public class ScreenshotBot {
         shot(14, "26_aviso_devolver");
         step(2, () -> {
             command("kill @e[type=!player]");
-            command("item replace entity @p weapon.mainhand with element74:saw_launcher[minecraft:enchantments={levels:{'element74:bfs':1}}]");
+            command("item replace entity @p weapon.mainhand with element74:saw_launcher[minecraft:enchantments={'element74:bfs':1}]");
             server((level, player) -> {
                 StickyMineEntity mine = new StickyMineEntity(ModEntities.STICKY_MINE, level);
                 mine.setOwner(player);
@@ -397,8 +397,8 @@ public class ScreenshotBot {
 
     private void flight() {
         var p = mc.player;
-        Element74.LOG.info("VUELO y={} vy={} salto={} tecla={} suelo={} volando={} peto={} pantalla={}", p.getY(), p.getDeltaMovement().y, p.input.jumping,
-                mc.options.keyJump.isDown(), p.onGround(), p.getAbilities().flying, p.getInventory().getArmor(2), mc.screen);
+        Element74.LOG.info("VUELO y={} vy={} salto={} tecla={} suelo={} volando={} peto={} pantalla={}", p.getY(), p.getDeltaMovement().y, p.input.keyPresses.jump(),
+                mc.options.keyJump.isDown(), p.onGround(), p.getAbilities().flying, p.getItemBySlot(EquipmentSlot.CHEST), mc.screen);
     }
 
     private void firstPerson() {
@@ -419,7 +419,7 @@ public class ScreenshotBot {
         for (int i = 0; i < 3; i++) {
             SawDiscEntity disc = new SawDiscEntity(ModEntities.SAW_DISC, level);
             disc.setOwner(player);
-            disc.setPos(mine.center().add(Vec3.atLowerCornerOf(face.getNormal())).add(i * 0.5 - 0.5, 0, 0));
+            disc.setPos(mine.center().add(Vec3.atLowerCornerOf(face.getUnitVec3i())).add(i * 0.5 - 0.5, 0, 0));
             disc.launch(new Vec3(1, 0, 0));
             level.addFreshEntity(disc);
         }
@@ -433,7 +433,7 @@ public class ScreenshotBot {
         MinecraftServer server = mc.getSingleplayerServer();
         server.execute(() -> {
             ServerPlayer player = server.getPlayerList().getPlayers().get(0);
-            action.run(player.serverLevel(), player);
+            action.run(player.level(), player);
         });
     }
 
@@ -453,7 +453,7 @@ public class ScreenshotBot {
     private void shot(int wait, String name) {
         step(wait, () -> {
             Element74.LOG.info("SUENA {} {}", name, Hums.playing());
-            Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), message -> {});
+            Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), 1, message -> {});
         });
     }
 }

@@ -1,7 +1,16 @@
 package com.dougg865.element74.registry;
 
+import java.util.function.UnaryOperator;
+import java.util.function.Function;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
-import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.core.registries.Registries;
 import com.dougg865.element74.Element74;
 import com.dougg865.element74.item.DroneItem;
@@ -17,8 +26,6 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.Tiers;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -26,29 +33,46 @@ import java.util.Map;
 public final class ModItems {
     private static final Map<String, Item> ALL = new LinkedHashMap<>();
 
-    public static final Item SAW_LAUNCHER = add("saw_launcher", new SawLauncherItem(new Item.Properties().durability(500)));
-    public static final Item SAW_BLADE = add("saw_blade", new Item(new Item.Properties()));
-    public static final Item NAIL_GUN = add("nail_gun", new NailGunItem(new Item.Properties().durability(800)));
-    public static final Item NAIL = add("nail", new Item(new Item.Properties()));
-    public static final Item HYDRAULIC_GAUNTLET = add("hydraulic_gauntlet", new GauntletItem(new Item.Properties().durability(500)
-            .attributes(SwordItem.createAttributes(Tiers.STONE, 3, -2.4F))));
-    public static final Item WOLFRAM_TOKEN = add("wolfram_token", new WolframTokenItem(new Item.Properties()));
-    public static final Item STICKY_MINE = add("sticky_mine", new StickyMineItem(new Item.Properties().stacksTo(16)));
-    public static final Item SHIELD_EMITTER = add("shield_emitter", new ShieldEmitterItem(new Item.Properties().stacksTo(1)));
-    public static final Item JETPACK = add("jetpack", new JetpackItem(new Item.Properties().durability(600)));
-    public static final Item DRONE = add("drone", new DroneItem(new Item.Properties().durability(DroneItem.DURABILITY)));
-    public static final Item RAW_WOLFRAM = add("raw_wolfram", new Item(new Item.Properties()));
-    public static final Item WOLFRAM_INGOT = add("wolfram_ingot", new Item(new Item.Properties()));
-    public static final Item WOLFRAM_NUGGET = add("wolfram_nugget", new Item(new Item.Properties()));
-    public static final Item WOLFRAM_PLATE = add("wolfram_plate", new Item(new Item.Properties()));
-    public static final Item WOLFRAM_GEAR = add("wolfram_gear", new Item(new Item.Properties()));
-    public static final Item ENERGY_CORE = add("energy_core", new Item(new Item.Properties()));
-    public static final Item DEEPSLATE_WOLFRAM_ORE = add("deepslate_wolfram_ore", new BlockItem(ModBlocks.DEEPSLATE_WOLFRAM_ORE, new Item.Properties()));
-    public static final Item WOLFRAM_BLOCK = add("wolfram_block", new BlockItem(ModBlocks.WOLFRAM_BLOCK, new Item.Properties()));
+    private static final int ENCHANTABILITY = 14;
+
+    public static final Item SAW_LAUNCHER = add("saw_launcher", SawLauncherItem::new, p -> tool(p, 500));
+    public static final Item SAW_BLADE = add("saw_blade");
+    public static final Item NAIL_GUN = add("nail_gun", NailGunItem::new, p -> tool(p, 800));
+    public static final Item NAIL = add("nail");
+    public static final Item HYDRAULIC_GAUNTLET = add("hydraulic_gauntlet", GauntletItem::new, p -> tool(p, 500).attributes(ItemAttributeModifiers.builder()
+            .add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 4, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+            .add(Attributes.ATTACK_SPEED, new AttributeModifier(Item.BASE_ATTACK_SPEED_ID, -2.4, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.MAINHAND)
+            .build()));
+    public static final Item WOLFRAM_TOKEN = add("wolfram_token", WolframTokenItem::new, p -> p);
+    public static final Item STICKY_MINE = add("sticky_mine", StickyMineItem::new, p -> p.stacksTo(16));
+    public static final Item SHIELD_EMITTER = add("shield_emitter", ShieldEmitterItem::new, p -> p.stacksTo(1));
+    public static final Item JETPACK = add("jetpack", JetpackItem::new, p -> tool(p, 600).equippable(EquipmentSlot.CHEST));
+    public static final Item DRONE = add("drone", DroneItem::new, p -> p.durability(DroneItem.DURABILITY).repairable(tag("repairs_drone")));
+    public static final Item RAW_WOLFRAM = add("raw_wolfram");
+    public static final Item WOLFRAM_INGOT = add("wolfram_ingot");
+    public static final Item WOLFRAM_NUGGET = add("wolfram_nugget");
+    public static final Item WOLFRAM_PLATE = add("wolfram_plate");
+    public static final Item WOLFRAM_GEAR = add("wolfram_gear");
+    public static final Item ENERGY_CORE = add("energy_core");
+    public static final Item DEEPSLATE_WOLFRAM_ORE = add("deepslate_wolfram_ore", p -> new BlockItem(ModBlocks.DEEPSLATE_WOLFRAM_ORE, p), Item.Properties::useBlockDescriptionPrefix);
+    public static final Item WOLFRAM_BLOCK = add("wolfram_block", p -> new BlockItem(ModBlocks.WOLFRAM_BLOCK, p), Item.Properties::useBlockDescriptionPrefix);
 
     private ModItems() {}
 
-    private static Item add(String name, Item item) {
+    private static Item.Properties tool(Item.Properties properties, int durability) {
+        return properties.durability(durability).enchantable(ENCHANTABILITY).repairable(tag("repairs_tools"));
+    }
+
+    private static TagKey<Item> tag(String name) {
+        return TagKey.create(Registries.ITEM, Element74.id(name));
+    }
+
+    private static Item add(String name) {
+        return add(name, Item::new, p -> p);
+    }
+
+    private static Item add(String name, Function<Item.Properties, Item> factory, UnaryOperator<Item.Properties> settings) {
+        Item item = factory.apply(settings.apply(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, Element74.id(name)))));
         ALL.put(name, item);
         return item;
     }
@@ -64,8 +88,8 @@ public final class ModItems {
                 .displayItems((params, out) -> {
                     ALL.values().forEach(out::accept);
                     params.holders().lookupOrThrow(Registries.ENCHANTMENT).listElements()
-                            .filter(e -> e.key().location().getNamespace().equals(Element74.MOD_ID))
-                            .forEach(e -> out.accept(EnchantedBookItem.createForEnchantment(new EnchantmentInstance(e, e.value().getMaxLevel()))));
+                            .filter(e -> e.key().identifier().getNamespace().equals(Element74.MOD_ID))
+                            .forEach(e -> out.accept(EnchantmentHelper.createBook(new EnchantmentInstance(e, e.value().getMaxLevel()))));
                 })
                 .build();
     }

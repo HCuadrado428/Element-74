@@ -9,7 +9,7 @@
     "description": {
       "translate": "advancement.element74.root.desc"
     },
-    "background": "element74:textures/block/wolfram_block.png"
+    "background": "element74:block/wolfram_block"
   },
   "criteria": {
     "has_wolfram": {

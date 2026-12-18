@@ -30,7 +30,7 @@ public final class GroundSlam {
         float power = (float) Math.min(1, height / FULL_HEIGHT);
         int crater = ModEnchantments.level(player.level(), ModEnchantments.CRATER, player.getItemBySlot(EquipmentSlot.CHEST));
         double radius = 3 + 3 * power + crater;
-        ServerLevel level = player.serverLevel();
+        ServerLevel level = player.level();
         Config config = Config.get();
         float damage = config.slamMinDamage + (config.slamMaxDamage - config.slamMinDamage) * power;
         damage *= 1 + 0.15F * crater;
@@ -38,7 +38,7 @@ public final class GroundSlam {
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius, 1.5, radius),
                 e -> e != player && !Friendly.isPetOf(player.getUUID(), e) && e.isAlive() && e.isPickable() && e.distanceToSqr(player) <= radius * radius)) {
             double near = 1 - 0.5 * Math.sqrt(target.distanceToSqr(player)) / radius;
-            if (!target.hurt(ModDamage.source(level, ModDamage.SLAM, player, player), (float) (damage * near))) continue;
+            if (!target.hurtOrSimulate(ModDamage.source(level, ModDamage.SLAM, player, player), (float) (damage * near))) continue;
             hits++;
             Vec3 out = new Vec3(target.getX() - player.getX(), 0, target.getZ() - player.getZ());
             out = out.lengthSqr() < 0.01 ? Vec3.ZERO : out.normalize().scale(0.35);

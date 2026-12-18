@@ -13,7 +13,6 @@
   "block.element74.wolfram_block": "Bloque de wolframio",
   "entity.element74.saw_disc": "Disco de sierra",
   "entity.element74.sticky_mine": "Mina adhesiva",
-  "key.categories.element74": "Element 74",
   "key.element74.detonate": "Detonar minas",
   "message.element74.too_many_discs": "Demasiados discos en el aire",
   "tooltip.element74.saw_launcher.fire": "Clic derecho: dispara un disco",
@@ -173,5 +172,6 @@
   "subtitles.element74.saw_fly": "Disco silba",
   "subtitles.element74.shield_hum": "Escudo zumba",
   "subtitles.element74.jet_glide": "Mochila planea",
-  "subtitles.element74.drone_hum": "Dron zumba"
+  "subtitles.element74.drone_hum": "Dron zumba",
+  "key.category.element74.main": "Element 74"
 }

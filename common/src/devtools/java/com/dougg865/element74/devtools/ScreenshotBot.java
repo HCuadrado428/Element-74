@@ -193,7 +193,7 @@ public class ScreenshotBot {
         step(2, () -> ClientHooks.PUNCH.setDown(false));
         shot(3, "15_tecla_golpe");
         step(20, () -> mc.options.keyAttack.setDown(true));
-        shot(24, "17_sierra_girando");
+        shot(100, "17_sierra_girando");
         step(2, () -> mc.options.keyAttack.setDown(false));
         step(10, () -> {
             command("tp @p 0.5 -60 -9.5 0 5");

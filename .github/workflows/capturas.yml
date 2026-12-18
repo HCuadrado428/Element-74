@@ -21,8 +21,10 @@ jobs:
           mkdir -p fabric/runs/screenshots
           printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nguiScale:3\nrenderDistance:4\nsoundCategory_master:1.0\nskipMultiplayerWarning:true\njoinedFirstServer:true\n' > fabric/runs/screenshots/options.txt
       - name: Jugar
-        env: { ALSOFT_DRIVERS: 'null' }
-        run: timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew :fabric:runScreenshots
+        env: { ALSOFT_DRIVERS: 'wave', ALSOFT_CONF: '/tmp/alsoft.conf' }
+        run: |
+          printf '[general]\nchannels=mono\nfrequency=44100\n[wave]\nfile=/tmp/juego.wav\n' > /tmp/alsoft.conf
+          timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew :fabric:runScreenshots
       - name: Imágenes
         if: always()
         run: |
@@ -36,6 +38,11 @@ jobs:
               for i in range(0, len(d), 4000): print('IMG', d[i:i+4000])
               print('IMG-END')
           PY
+      - name: Audio
+        run: |
+          ls -la /tmp/juego.wav; sudo apt-get install -yq ffmpeg > /dev/null
+          ffmpeg -v error -i /tmp/juego.wav -ac 1 -ar 32000 -c:a libvorbis -q:a 2 /tmp/juego.ogg; ls -la /tmp/juego.ogg
+          base64 -w 4000 /tmp/juego.ogg | sed 's/^/AUDIO /'
       - name: Archivos del mod
         run: |
           ./gradlew -q :fabric:build :neoforge:build

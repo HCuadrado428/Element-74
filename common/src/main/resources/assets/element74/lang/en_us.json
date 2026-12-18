@@ -79,7 +79,7 @@
   "tooltip.element74.shield_emitter.roll": "Charged gauntlet punch: sends it rolling",
   "tooltip.element74.jetpack.boost": "Jump in mid-air: boost (%s)",
   "tooltip.element74.jetpack.glide": "Hold jump while falling: glide",
-  "tooltip.element74.drone.deploy": "Right click: release. Sneak + right click on it: take it back",
+  "tooltip.element74.drone.deploy": "Right click: release. Sneak + %s: put it away",
   "tooltip.element74.drone.mine": "%s: delivers a mine where you aim",
   "message.element74.no_drone": "You have no drone deployed here",
   "message.element74.drone_too_far": "Too far for the drone",

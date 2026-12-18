@@ -123,6 +123,8 @@ public class ModGameTests {
         add(tests, "rocket_punch_carries_enemy", ModGameTests::rocketPunch);
         add(tests, "shield_cages_discs", ModGameTests::cagedDisc);
         add(tests, "drone_token_relays_twice", ModGameTests::droneToken);
+        add(tests, "drone_ignores_head_turns", ModGameTests::droneStaysPut);
+        add(tests, "drone_waits_when_sneaking", ModGameTests::droneWaits);
         add(tests, "detonation_flings_discs", ModGameTests::detonationFlings);
         return tests;
     }
@@ -793,6 +795,46 @@ public class ModGameTests {
         pack.getItem().inventoryTick(pack, helper.getLevel(), player, 38, false);
         helper.assertTrue(player.fallDistance == 0, "Planear no quita el daño de caída");
         finish(helper, player);
+    }
+
+    private static void droneStaysPut(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 5.5);
+        DroneEntity drone = drone(helper, player);
+        Vec3[] before = new Vec3[1];
+        double[] farthest = new double[1];
+        helper.onEachTick(() -> farthest[0] = Math.max(farthest[0], drone.position().distanceTo(player.getEyePosition())));
+        // Lo mira fijamente y luego gira un poco, como al ir a cogerlo.
+        helper.runAfterDelay(40, () -> {
+            Vec3 to = drone.position().subtract(player.getEyePosition());
+            player.setYRot((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
+            player.setXRot((float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance())));
+        });
+        helper.runAfterDelay(50, () -> before[0] = drone.position());
+        helper.runAfterDelay(51, () -> player.setYRot(player.getYRot() + 60));
+        helper.runAfterDelay(61, () -> {
+            double moved = drone.position().distanceTo(before[0]);
+            helper.assertTrue(moved < 0.6, "Se aparta al girar la cabeza: " + moved);
+            helper.assertTrue(farthest[0] < 5, "Se aleja demasiado: " + farthest[0]);
+            drone.discard();
+            finish(helper, player);
+        });
+    }
+
+    private static void droneWaits(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 5.5);
+        player.getAbilities().instabuild = false;
+        DroneEntity drone = drone(helper, player);
+        Vec3[] before = new Vec3[1];
+        helper.runAfterDelay(30, () -> player.setShiftKeyDown(true));
+        helper.runAfterDelay(60, () -> before[0] = drone.position());
+        helper.runAfterDelay(61, () -> player.setYRot(player.getYRot() + 120));
+        helper.runAfterDelay(80, () -> {
+            helper.assertTrue(drone.position().distanceTo(player.getEyePosition()) < 3, "No se acerca");
+            helper.assertTrue(drone.position().distanceTo(before[0]) < 0.2, "No se queda quieto");
+            helper.assertTrue(DroneEntity.command(player), "No obedece");
+            helper.assertTrue(drone.isRemoved() && player.getInventory().countItem(ModItems.DRONE) == 1, "No vuelve al inventario");
+            finish(helper, player);
+        });
     }
 
     private static void slam(GameTestHelper helper) {

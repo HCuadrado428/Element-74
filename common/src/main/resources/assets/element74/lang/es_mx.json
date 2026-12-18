@@ -79,7 +79,7 @@
   "tooltip.element74.shield_emitter.roll": "Puñetazo cargado con el guantelete: la echa a rodar",
   "tooltip.element74.jetpack.boost": "Saltar en el aire: impulso (%s)",
   "tooltip.element74.jetpack.glide": "Mantener salto al caer: planear",
-  "tooltip.element74.drone.deploy": "Clic derecho: soltarlo. Agachado + clic derecho sobre él: recogerlo",
+  "tooltip.element74.drone.deploy": "Clic derecho: soltarlo. Agachado + %s: guardarlo",
   "tooltip.element74.drone.mine": "%s: lleva una mina a donde apuntes",
   "message.element74.no_drone": "No tienes el dron desplegado aquí",
   "message.element74.drone_too_far": "Demasiado lejos para el dron",

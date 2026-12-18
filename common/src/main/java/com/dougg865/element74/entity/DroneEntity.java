@@ -45,9 +45,12 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
     private static final double LEASH = 32;
     public static final double SEND_RANGE = 32;
     private static final int MAX_STACKS = 9;
+    private static final double CATCH_DISTANCE = 1.7;
     /** Lo que acabas de tirar tú no te lo devuelve enseguida. */
     private static final int THROWN_GRACE = 100;
     private static final int DELIVERY_TIMEOUT = 200;
+    /** Solo en el cliente: si no estás agachado, los clics lo atraviesan y no te estorba. */
+    public static boolean clientCanPick;
     private static final EntityDataAccessor<Boolean> CARRIES_MINE = SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> HOLDS_TOKEN = SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.BOOLEAN);
     /** Sin nada a lo que apuntar, sujeta la ficha a esta distancia. */
@@ -56,6 +59,10 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
     private float health = Config.get().droneHealth;
     private final List<ItemStack> loot = new ArrayList<>();
     private ItemEntity wanted;
+    private Vec3 catchPoint;
+    /** Sitio respecto a tu cabeza, en coordenadas del mundo: no depende de hacia dónde mires. */
+    private Vec3 idleOffset;
+    private int idleUntil;
     private BlockHitResult dropBlock;
     private LivingEntity dropTarget;
     private Vec3 dropPoint;
@@ -85,7 +92,7 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
         setOwner(player);
         this.recoverable = recoverable;
         this.health = health;
-        setPos(hoverPoint(player));
+        setPos(inFrontOf(player));
         setYRot(player.getYRot());
     }
 
@@ -124,24 +131,74 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
             else flyTo(tokenPoint, 1);
             return;
         }
-        if (distanceToSqr(owner) > LEASH * LEASH) setPos(hoverPoint(owner));
+        if (distanceToSqr(owner) > LEASH * LEASH) setPos(inFrontOf(owner));
 
         if (tickCount % 5 == 0 || wanted != null && !wanted.isAlive()) wanted = loot.size() < MAX_STACKS ? findItem(owner) : null;
         if (wanted != null) {
             flyTo(wanted.position().add(0, 0.4, 0), 0.5);
             if (distanceToSqr(wanted) < 1) collect(owner);
         } else {
-            Vec3 hover = hoverPoint(owner);
-            flyTo(hover, 0.7);
-            if (!loot.isEmpty() && position().distanceToSqr(hover) < 2.5) handOver(owner);
+            accompany(owner);
         }
     }
 
-    private static Vec3 hoverPoint(Player owner) {
-        double yaw = Math.toRadians(owner.getYRot());
-        Vec3 forward = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
-        Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw));
-        return owner.getEyePosition().add(forward.scale(-0.6)).add(right.scale(-1.1)).add(0, 0.35, 0);
+    private static Vec3 inFrontOf(Player owner) {
+        Vec3 look = owner.getLookAngle();
+        Vec3 flat = new Vec3(look.x, 0, look.z);
+        flat = flat.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : flat.normalize();
+        return owner.getEyePosition().add(flat.scale(CATCH_DISTANCE)).add(0, -0.2, 0);
+    }
+
+    /** Sin nada que hacer: entrega lo que lleve, se deja coger o da vueltas por los alrededores. */
+    private void accompany(ServerPlayer owner) {
+        Vec3 eye = owner.getEyePosition();
+        double distance = position().distanceTo(eye);
+        if (!loot.isEmpty()) {
+            flyTo(eye, 0.7);
+            if (distance < 2) handOver(owner);
+            return;
+        }
+        if (owner.isShiftKeyDown()) {
+            // Agachado lo llamas: viene delante una vez y se queda quieto, aunque te gires.
+            if (catchPoint == null) catchPoint = distance < CATCH_DISTANCE + 0.8 ? position() : inFrontOf(owner);
+            if (catchPoint.distanceTo(eye) > 3.5) catchPoint = inFrontOf(owner);
+            flyTo(catchPoint, 0.7);
+            faceTowards(eye);
+            return;
+        }
+        catchPoint = null;
+        if (distance < 6 && position().subtract(eye).normalize().dot(owner.getLookAngle()) > 0.97) {
+            // Lo estás mirando: no se mueve.
+            flyTo(position(), 0.7);
+            faceTowards(eye);
+            idleUntil = Math.max(idleUntil, tickCount + 20);
+            idleOffset = position().subtract(eye);
+            return;
+        }
+        if (idleOffset == null || tickCount >= idleUntil) {
+            idleOffset = pickIdleOffset(owner);
+            idleUntil = tickCount + 60 + random.nextInt(80);
+        }
+        // Va contigo al andar, pero girar la cabeza no lo mueve.
+        flyTo(eye.add(idleOffset), distance > 8 ? 1 : 0.35);
+    }
+
+    private Vec3 pickIdleOffset(ServerPlayer owner) {
+        Vec3 eye = owner.getEyePosition();
+        for (int i = 0; i < 8; i++) {
+            // Por delante y a los lados, dejando libre el centro de la vista.
+            double side = random.nextBoolean() ? 1 : -1;
+            double angle = Math.toRadians(owner.getYRot() + side * (30 + random.nextInt(80)));
+            double radius = 1.8 + random.nextDouble() * 1.4;
+            Vec3 offset = new Vec3(-Math.sin(angle) * radius, random.nextDouble() * 1.1 - 0.1, Math.cos(angle) * radius);
+            if (isClear(eye, eye.add(offset.scale(1.2)))) return offset;
+        }
+        return new Vec3(0, 0.9, 0);
+    }
+
+    private void faceTowards(Vec3 point) {
+        Vec3 to = point.subtract(position());
+        setYRot(Mth.rotLerp(0.25F, getYRot(), (float) Math.toDegrees(Math.atan2(-to.x, to.z))));
     }
 
     private void flyTo(Vec3 target, double maxSpeed) {
@@ -224,10 +281,16 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
         if (tokenRecoverable) owner.getInventory().placeItemBackInInventory(new ItemStack(ModItems.WOLFRAM_TOKEN));
     }
 
-    /** Tecla del dron: con una ficha en la mano la sujeta donde apuntes; sin ella, devuelve la que tenga o lleva una mina. */
+    /** Tecla del dron: agachado, lo guarda. Con una ficha en la mano la sujeta donde apuntes; sin ella, devuelve la que tenga o lleva una mina. */
     public static boolean command(ServerPlayer player) {
         DroneEntity drone = of(player);
         if (drone == null || drone.level() != player.level()) return tell(player, "message.element74.no_drone");
+        if (player.isShiftKeyDown()) {
+            // Como la carga cae junto a él, primero lo trae a tu lado.
+            drone.setPos(player.getEyePosition());
+            drone.putAway(player);
+            return true;
+        }
         ItemStack held = player.getMainHandItem().is(ModItems.WOLFRAM_TOKEN) ? player.getMainHandItem() : player.getOffhandItem();
         if (!held.is(ModItems.WOLFRAM_TOKEN)) {
             if (!drone.holdsToken()) return sendWithMine(player);
@@ -310,7 +373,12 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
 
     @Override
     public boolean isPickable() {
-        return !isRemoved();
+        return !isRemoved() && (!level().isClientSide || clientCanPick);
+    }
+
+    @Override
+    public float getPickRadius() {
+        return 0.3F;
     }
 
     @Override
@@ -318,11 +386,16 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
         if (!player.isShiftKeyDown()) return InteractionResult.PASS;
         if (player instanceof ServerPlayer) {
             if (!isOwnedBy(player.getUUID())) return InteractionResult.PASS;
-            if (recoverable) player.getInventory().placeItemBackInInventory(DroneItem.withHealth(health));
-            dropCargo();
-            discard();
+            putAway(player);
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    private void putAway(Player player) {
+        if (recoverable) player.getInventory().placeItemBackInInventory(DroneItem.withHealth(health));
+        dropCargo();
+        playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 0.8F, 0.8F);
+        discard();
     }
 
     @Override

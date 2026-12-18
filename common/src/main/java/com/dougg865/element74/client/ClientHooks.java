@@ -1,5 +1,6 @@
 package com.dougg865.element74.client;
 
+import com.dougg865.element74.entity.DroneEntity;
 import com.dougg865.element74.network.DronePayload;
 import com.dougg865.element74.item.SawLauncherItem;
 import com.dougg865.element74.network.DetonatePayload;
@@ -58,6 +59,7 @@ public final class ClientHooks {
         QuickPunch.tick(mc, PUNCH);
         tickDetonator(mc);
         JetpackControls.tick(mc.player);
+        DroneEntity.clientCanPick = mc.player.isShiftKeyDown();
         while (DRONE.consumeClick()) Platform.INSTANCE.sendToServer(new DronePayload());
 
         boolean grinding = mc.screen == null && mc.options.keyAttack.isDown() && SawLauncherItem.canGrind(mc.player);

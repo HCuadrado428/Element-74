@@ -342,17 +342,30 @@ public class ScreenshotBot implements ClientModInitializer {
             mc.setScreen(null);
             command("gamemode survival @p");
             command("item replace entity @p armor.chest with element74:jetpack");
-            command("tp @p 0.5 -30 0.5 0 20");
+            command("tp @p 0.5 60 0.5 0 20");
         });
         for (int i = 0; i < 4; i++) {
-            step(6, () -> mc.options.keyJump.setDown(true));
-            step(2, () -> mc.options.keyJump.setDown(false));
+            step(6, () -> {
+                flight();
+                mc.options.keyJump.setDown(true);
+            });
+            step(2, () -> {
+                flight();
+                mc.options.keyJump.setDown(false);
+            });
         }
         step(2, () -> mc.options.keyJump.setDown(true));
-        shot(25, "28_planeo");
+        for (int i = 0; i < 5; i++) step(4, this::flight);
+        shot(5, "28_planeo");
         step(2, () -> mc.options.keyJump.setDown(false));
         shot(20, "29_fin_planeo");
         step(10, () -> {});
+    }
+
+    private void flight() {
+        var p = mc.player;
+        Element74.LOG.info("VUELO y={} vy={} salto={} tecla={} suelo={} volando={} peto={} pantalla={}", p.getY(), p.getDeltaMovement().y, p.input.jumping,
+                mc.options.keyJump.isDown(), p.onGround(), p.getAbilities().flying, p.getInventory().getArmor(2), mc.screen);
     }
 
     private void firstPerson() {

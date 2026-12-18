@@ -387,10 +387,9 @@ public class StickyMineEntity extends OwnedProjectile {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
-        if (isAttached() && player.isShiftKeyDown() && player.getItemInHand(hand).getItem() instanceof StickyMineItem) return hideOrPickUp(player);
+        if (isAttached() && isOwnedBy(player.getUUID()) && player.isShiftKeyDown() && player.getItemInHand(hand).getItem() instanceof StickyMineItem) return hideOrPickUp(player);
         if (!player.getItemInHand(hand).isEmpty() || !isAttached()) return InteractionResult.PASS;
         if (player instanceof ServerPlayer) {
-            if (!isOwnedBy(player.getUUID())) return InteractionResult.PASS;
             if (recoverable) player.getInventory().placeItemBackInInventory(new ItemStack(asItem()));
             discard();
         }
@@ -400,7 +399,6 @@ public class StickyMineEntity extends OwnedProjectile {
     /** Agachado y con una mina en la mano: oculta la que ya está puesta, o recoge la que estaba oculta. */
     private InteractionResult hideOrPickUp(Player player) {
         if (player instanceof ServerPlayer server) {
-            if (!isOwnedBy(player.getUUID())) return InteractionResult.PASS;
             if (isHidden()) {
                 if (recoverable) player.getInventory().placeItemBackInInventory(new ItemStack(asItem()));
                 discard();

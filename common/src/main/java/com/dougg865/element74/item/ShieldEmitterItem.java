@@ -1,11 +1,11 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.entity.ShieldEntity;
 import com.dougg865.element74.registry.ModEntities;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
@@ -38,7 +38,7 @@ public class ShieldEmitterItem extends Item {
             ShieldEntity shield = new ShieldEntity(ModEntities.SHIELD, level);
             shield.deploy(player, floor ? hit.getLocation() : player.position(), !player.getAbilities().instabuild);
             level.addFreshEntity(shield);
-            shield.playSound(SoundEvents.BEACON_ACTIVATE, 1, 1.6F);
+            shield.playSound(ModSounds.SHIELD_ON, 1, 1);
         }
         stack.consume(1, player);
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);

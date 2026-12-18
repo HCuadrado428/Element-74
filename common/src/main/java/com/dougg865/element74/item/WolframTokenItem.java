@@ -1,10 +1,10 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.entity.TokenEntity;
 import com.dougg865.element74.registry.ModEntities;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -28,7 +28,7 @@ public class WolframTokenItem extends Item {
             TokenEntity token = new TokenEntity(ModEntities.TOKEN, level);
             token.tossFrom(player, !player.getAbilities().instabuild);
             level.addFreshEntity(token);
-            level.playSound(null, player.blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS, 0.5F, 2);
+            level.playSound(null, player.blockPosition(), ModSounds.TOKEN_TOSS, SoundSource.PLAYERS, 0.7F, 1);
         }
         stack.consume(1, player);
         player.getCooldowns().addCooldown(this, 4);

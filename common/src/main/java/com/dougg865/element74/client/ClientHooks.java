@@ -1,7 +1,7 @@
 package com.dougg865.element74.client;
 
+import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.item.GauntletItem;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.client.player.LocalPlayer;
 import com.dougg865.element74.entity.DroneEntity;
 import com.dougg865.element74.network.DronePayload;
@@ -48,7 +48,7 @@ public final class ClientHooks {
     private static void tickChargeClick(LocalPlayer player) {
         boolean held = player.isUsingItem() && player.getUseItem().getItem() instanceof GauntletItem && GauntletItem.charge(player, 0) >= 1;
         boolean full = held || QuickPunch.charge(0) >= 1;
-        if (full && !fullyCharged) player.playSound(SoundEvents.LEVER_CLICK, 0.8F, 1.5F);
+        if (full && !fullyCharged) player.playSound(ModSounds.GAUNTLET_READY, 0.8F, 1);
         fullyCharged = full;
     }
 

@@ -1,5 +1,6 @@
 package com.dougg865.element74.entity;
 
+import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.combat.Friendly;
 import com.dougg865.element74.network.ImpactPayload;
 import com.dougg865.element74.Feats;
@@ -16,7 +17,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -202,7 +202,7 @@ public class StickyMineEntity extends OwnedProjectile {
         settledTicks = 0;
         setDeltaMovement(Vec3.ZERO);
         hasImpulse = true;
-        playSound(SoundEvents.SLIME_BLOCK_PLACE, 0.8F, 1.2F);
+        playSound(ModSounds.MINE_STICK, 0.8F, 1);
     }
 
     private void fall() {
@@ -219,7 +219,7 @@ public class StickyMineEntity extends OwnedProjectile {
             fall();
             return;
         }
-        if (++settledTicks == ARM_TICKS && face() == Direction.UP) playSound(SoundEvents.LEVER_CLICK, 0.5F, 1.8F);
+        if (++settledTicks == ARM_TICKS && face() == Direction.UP) playSound(ModSounds.MINE_ARM, 0.6F, 1);
         if (settledTicks >= ARM_TICKS && face() == Direction.UP && isSteppedOn() && !hasDiscs()) detonate();
     }
 
@@ -265,7 +265,7 @@ public class StickyMineEntity extends OwnedProjectile {
         entityData.set(STATE, PRIMED);
         primedTicks = 0;
         hasImpulse = true;
-        playSound(SoundEvents.PISTON_EXTEND, 0.7F, 1.8F);
+        playSound(ModSounds.MINE_HOP, 0.9F, 1);
     }
 
     private void tickPrimed() {
@@ -281,7 +281,7 @@ public class StickyMineEntity extends OwnedProjectile {
             level().addParticle(ParticleTypes.SMOKE, getX(), getY() + 0.2, getZ(), 0, 0.02, 0);
             return;
         }
-        if (primedTicks == 4 || primedTicks == 8 || primedTicks == 11) playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 1, 1.2F + primedTicks * 0.06F);
+        if (primedTicks == 4 || primedTicks == 8 || primedTicks == 11) playSound(ModSounds.MINE_BEEP, 1, 0.8F + primedTicks * 0.06F);
         if (primedTicks >= FUSE_TICKS) detonate();
     }
 
@@ -309,7 +309,7 @@ public class StickyMineEntity extends OwnedProjectile {
         float radius = Config.get().mineRadius * (power > 1 ? 1.25F : 1);
         discard();
         server.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 1, 0, 0, 0, 0);
-        server.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 2, 1.1F);
+        server.playSound(null, center.x, center.y, center.z, ModSounds.MINE_EXPLODE, SoundSource.PLAYERS, 3, 0.95F + random.nextFloat() * 0.1F);
         // Daño propio en vez de Level.explode: no rompe bloques ni destruye objetos del suelo.
         for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(radius), LivingEntity::isAlive)) {
             if (Friendly.isPetOf(ownerId(), target)) continue;

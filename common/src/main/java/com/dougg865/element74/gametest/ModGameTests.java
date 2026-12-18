@@ -1,5 +1,10 @@
 package com.dougg865.element74.gametest;
 
+import com.dougg865.element74.registry.ModSounds;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import net.minecraft.world.item.enchantment.Enchantment;
 import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.combat.RocketPunch;
@@ -102,6 +107,7 @@ public class ModGameTests {
         add(tests, "discs_clash", ModGameTests::discsClash);
         add(tests, "mine_jump", ModGameTests::mineJump);
         add(tests, "nailed_enemy_hangs_on_wall", ModGameTests::hangs);
+        add(tests, "sounds_have_files", ModGameTests::soundsHaveFiles);
         add(tests, "mine_hops_before_exploding", ModGameTests::mineHops);
         add(tests, "hopping_mine_can_be_parried", ModGameTests::mineParry);
         add(tests, "mine_is_placed_in_reach", ModGameTests::minePlaced);
@@ -1325,6 +1331,25 @@ public class ModGameTests {
             helper.assertTrue(has(helper, player, Feats.ELEVATOR), "No da el logro");
             finish(helper, player);
         });
+    }
+
+    private static void soundsHaveFiles(GameTestHelper helper) {
+        String assets = "/assets/element74/";
+        try (var in = ModSounds.class.getResourceAsStream(assets + "sounds.json")) {
+            helper.assertTrue(in != null, "Falta sounds.json");
+            var json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            helper.assertTrue(json.keySet().equals(ModSounds.all().keySet()), "sounds.json y ModSounds no coinciden");
+            for (String name : json.keySet()) {
+                helper.assertTrue(BuiltInRegistries.SOUND_EVENT.containsKey(Element74.id(name)), "Sin registrar: " + name);
+                for (var file : json.getAsJsonObject(name).getAsJsonArray("sounds")) {
+                    String path = assets + "sounds/" + file.getAsString().substring("element74:".length()) + ".ogg";
+                    helper.assertTrue(ModSounds.class.getResource(path) != null, "Falta " + path);
+                }
+            }
+        } catch (IOException e) {
+            helper.fail(e.toString());
+        }
+        helper.succeed();
     }
 
     private static void hangs(GameTestHelper helper) {

@@ -1,5 +1,6 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.combat.Friendly;
 import net.minecraft.world.entity.Entity;
@@ -13,7 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -69,8 +69,7 @@ public class SawLauncherItem extends Item {
             level.addFreshEntity(disc);
             if (!free) ammo.shrink(1);
             stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
-            level.playSound(null, player.blockPosition(), SoundEvents.PISTON_EXTEND, SoundSource.PLAYERS, big ? 1.2F : 0.8F, big ? 0.6F : 1.6F);
-            level.playSound(null, player.blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.PLAYERS, 0.6F, 1.8F);
+            level.playSound(null, player.blockPosition(), big ? ModSounds.SAW_SHOOT_BIG : ModSounds.SAW_SHOOT, SoundSource.PLAYERS, 1, 0.95F + level.random.nextFloat() * 0.1F);
         }
         player.getCooldowns().addCooldown(this, big ? FIRE_COOLDOWN * 2 : FIRE_COOLDOWN);
         return InteractionResultHolder.consume(stack);
@@ -117,7 +116,7 @@ public class SawLauncherItem extends Item {
         }
         if (!hit) TreeFeller.saw(player);
         if (hit) player.getMainHandItem().hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
-        player.level().playSound(null, player.blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.PLAYERS, 0.4F, hit ? 1.3F : 1.9F);
+        player.level().playSound(null, player.blockPosition(), ModSounds.SAW_GRIND, SoundSource.PLAYERS, 0.6F, hit ? 0.8F : 1.1F);
     }
 
     @Override

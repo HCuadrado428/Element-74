@@ -1,5 +1,6 @@
 package com.dougg865.element74.entity;
 
+import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.combat.Friendly;
 import net.minecraft.server.level.ServerLevel;
@@ -15,7 +16,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -172,7 +172,7 @@ public class SawDiscEntity extends OwnedProjectile {
         stuckIn = null;
         lastHit.clear();
         setMode(RETURNING);
-        playSound(SoundEvents.CHAIN_HIT, 0.8F, 1.6F);
+        playSound(ModSounds.SAW_RETURN, 0.8F, 1);
     }
 
     private void tickReturn() {
@@ -226,7 +226,7 @@ public class SawDiscEntity extends OwnedProjectile {
             scatter();
             other.scatter();
             ((ServerLevel) level()).sendParticles(ParticleTypes.ELECTRIC_SPARK, point.x, point.y, point.z, 25, 0.1, 0.1, 0.1, 0.8);
-            playSound(SoundEvents.ANVIL_LAND, 0.8F, 1.9F);
+            playSound(ModSounds.SAW_CLASH, 1.2F, 1);
             Feats.award(getOwner(), Feats.CLASH);
             return true;
         }
@@ -341,7 +341,7 @@ public class SawDiscEntity extends OwnedProjectile {
                 setDeltaMovement(bounced.normalize().scale(v.length()));
                 pos = pos.add(inward.scale(0.1));
                 hasImpulse = true;
-                if (!level().isClientSide) playSound(SoundEvents.AMETHYST_BLOCK_HIT, 0.5F, 1.6F);
+                if (!level().isClientSide) playSound(ModSounds.SHIELD_HIT, 0.5F, 1.2F);
                 continue;
             }
             if (!blocked) break;
@@ -357,7 +357,7 @@ public class SawDiscEntity extends OwnedProjectile {
             ticksSinceBounce = 0;
             setDeltaMovement(reflect(getDeltaMovement(), hit.getDirection()));
             hasImpulse = true;
-            if (!level().isClientSide) playSound(SoundEvents.CHAIN_HIT, 1, 1.5F);
+            if (!level().isClientSide) playSound(ModSounds.SAW_BOUNCE, 1, 0.9F + random.nextFloat() * 0.2F);
         }
         setPos(pos);
         if (level().isClientSide && isHot()) level().addParticle(ParticleTypes.FLAME, getX(), getY() + 0.1, getZ(), 0, 0, 0);
@@ -375,7 +375,7 @@ public class SawDiscEntity extends OwnedProjectile {
         stuckIn = hit.getBlockPos();
         setDeltaMovement(Vec3.ZERO);
         setMode(STUCK);
-        playSound(SoundEvents.ANVIL_LAND, 0.3F, 2);
+        playSound(ModSounds.SAW_STICK, 0.8F, 1);
     }
 
     private void tickStuck() {
@@ -461,7 +461,7 @@ public class SawDiscEntity extends OwnedProjectile {
                         away.x * 4 + random.nextGaussian() * 0.6, random.nextDouble() * 0.8, away.z * 4 + random.nextGaussian() * 0.6);
             }
         } else if (modeTicks % 6 == 0) {
-            playSound(SoundEvents.GRINDSTONE_USE, 0.25F, 1.8F);
+            playSound(ModSounds.SAW_GRIND, 0.35F, 1.3F);
         }
     }
 
@@ -495,7 +495,7 @@ public class SawDiscEntity extends OwnedProjectile {
             if (amount <= 0) continue;
             lastHit.put(target.getUUID(), tickCount);
             if (target.hurt(ModDamage.source(level(), ModDamage.SAW, this, owner), amount)) {
-                playSound(SoundEvents.GRINDSTONE_USE, 0.5F, 2);
+                playSound(ModSounds.SAW_CUT, 0.7F, 0.9F + random.nextFloat() * 0.2F);
                 if (isHot()) target.igniteForSeconds(4);
             }
         }

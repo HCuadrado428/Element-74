@@ -1,10 +1,10 @@
 package com.dougg865.element74.effect;
 
+import com.dougg865.element74.registry.ModSounds;
 import java.util.Comparator;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.particles.ParticleTypes;
 import com.dougg865.element74.registry.ModDamage;
@@ -48,7 +48,7 @@ public class NailedEffect extends MobEffect {
             Vec3 at = from.lerp(to, i / (double) Math.max(1, steps));
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 1, 0.06, 0.06, 0.06, 0);
         }
-        level.playSound(null, target.blockPosition(), SoundEvents.REDSTONE_TORCH_BURNOUT, SoundSource.PLAYERS, 0.5F, 1.8F);
+        level.playSound(null, target.blockPosition(), ModSounds.SHOCK, SoundSource.PLAYERS, 0.6F, 1);
         target.hurt(ModDamage.source(level, ModDamage.SHOCK, null, target.getLastHurtByMob()), ARC_DAMAGE);
         return true;
     }

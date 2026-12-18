@@ -1,0 +1,278 @@
+{
+  "saw_shoot": {
+    "subtitle": "subtitles.element74.saw_shoot",
+    "sounds": [
+      "element74:saw_shoot1",
+      "element74:saw_shoot2",
+      "element74:saw_shoot3"
+    ]
+  },
+  "saw_shoot_big": {
+    "subtitle": "subtitles.element74.saw_shoot_big",
+    "sounds": [
+      "element74:saw_shoot_big1",
+      "element74:saw_shoot_big2"
+    ]
+  },
+  "saw_grind": {
+    "subtitle": "subtitles.element74.saw_grind",
+    "sounds": [
+      "element74:saw_grind1",
+      "element74:saw_grind2",
+      "element74:saw_grind3"
+    ]
+  },
+  "saw_cut": {
+    "subtitle": "subtitles.element74.saw_cut",
+    "sounds": [
+      "element74:saw_cut1",
+      "element74:saw_cut2",
+      "element74:saw_cut3"
+    ]
+  },
+  "saw_bounce": {
+    "subtitle": "subtitles.element74.saw_bounce",
+    "sounds": [
+      "element74:saw_bounce1",
+      "element74:saw_bounce2",
+      "element74:saw_bounce3",
+      "element74:saw_bounce4"
+    ]
+  },
+  "saw_stick": {
+    "subtitle": "subtitles.element74.saw_stick",
+    "sounds": [
+      "element74:saw_stick1",
+      "element74:saw_stick2",
+      "element74:saw_stick3"
+    ]
+  },
+  "saw_return": {
+    "subtitle": "subtitles.element74.saw_return",
+    "sounds": [
+      "element74:saw_return1",
+      "element74:saw_return2"
+    ]
+  },
+  "saw_clash": {
+    "subtitle": "subtitles.element74.saw_clash",
+    "sounds": [
+      "element74:saw_clash"
+    ]
+  },
+  "saw_break": {
+    "subtitle": "subtitles.element74.saw_break",
+    "sounds": [
+      "element74:saw_break"
+    ]
+  },
+  "nail_shoot": {
+    "subtitle": "subtitles.element74.nail_shoot",
+    "sounds": [
+      "element74:nail_shoot1",
+      "element74:nail_shoot2",
+      "element74:nail_shoot3"
+    ]
+  },
+  "nail_hit": {
+    "subtitle": "subtitles.element74.nail_hit",
+    "sounds": [
+      "element74:nail_hit1",
+      "element74:nail_hit2",
+      "element74:nail_hit3"
+    ]
+  },
+  "nailed": {
+    "subtitle": "subtitles.element74.nailed",
+    "sounds": [
+      "element74:nailed"
+    ]
+  },
+  "empty": {
+    "subtitle": "subtitles.element74.empty",
+    "sounds": [
+      "element74:empty1",
+      "element74:empty2"
+    ]
+  },
+  "shock": {
+    "subtitle": "subtitles.element74.shock",
+    "sounds": [
+      "element74:shock1",
+      "element74:shock2"
+    ]
+  },
+  "gauntlet_charge": {
+    "subtitle": "subtitles.element74.gauntlet_charge",
+    "sounds": [
+      "element74:gauntlet_charge"
+    ]
+  },
+  "gauntlet_ready": {
+    "subtitle": "subtitles.element74.gauntlet_ready",
+    "sounds": [
+      "element74:gauntlet_ready"
+    ]
+  },
+  "gauntlet_punch": {
+    "subtitle": "subtitles.element74.gauntlet_punch",
+    "sounds": [
+      "element74:gauntlet_punch1",
+      "element74:gauntlet_punch2",
+      "element74:gauntlet_punch3"
+    ]
+  },
+  "gauntlet_hit": {
+    "subtitle": "subtitles.element74.gauntlet_hit",
+    "sounds": [
+      "element74:gauntlet_hit1",
+      "element74:gauntlet_hit2",
+      "element74:gauntlet_hit3"
+    ]
+  },
+  "parry": {
+    "subtitle": "subtitles.element74.parry",
+    "sounds": [
+      "element74:parry1",
+      "element74:parry2"
+    ]
+  },
+  "mine_stick": {
+    "subtitle": "subtitles.element74.mine_stick",
+    "sounds": [
+      "element74:mine_stick1",
+      "element74:mine_stick2",
+      "element74:mine_stick3"
+    ]
+  },
+  "mine_arm": {
+    "subtitle": "subtitles.element74.mine_arm",
+    "sounds": [
+      "element74:mine_arm"
+    ]
+  },
+  "mine_hop": {
+    "subtitle": "subtitles.element74.mine_hop",
+    "sounds": [
+      "element74:mine_hop"
+    ]
+  },
+  "mine_beep": {
+    "subtitle": "subtitles.element74.mine_beep",
+    "sounds": [
+      "element74:mine_beep"
+    ]
+  },
+  "mine_explode": {
+    "subtitle": "subtitles.element74.mine_explode",
+    "sounds": [
+      "element74:mine_explode1",
+      "element74:mine_explode2",
+      "element74:mine_explode3"
+    ]
+  },
+  "token_toss": {
+    "subtitle": "subtitles.element74.token_toss",
+    "sounds": [
+      "element74:token_toss1",
+      "element74:token_toss2"
+    ]
+  },
+  "relay": {
+    "subtitle": "subtitles.element74.relay",
+    "sounds": [
+      "element74:relay1",
+      "element74:relay2"
+    ]
+  },
+  "shield_on": {
+    "subtitle": "subtitles.element74.shield_on",
+    "sounds": [
+      "element74:shield_on"
+    ]
+  },
+  "shield_hit": {
+    "subtitle": "subtitles.element74.shield_hit",
+    "sounds": [
+      "element74:shield_hit1",
+      "element74:shield_hit2"
+    ]
+  },
+  "shield_warn": {
+    "subtitle": "subtitles.element74.shield_warn",
+    "sounds": [
+      "element74:shield_warn"
+    ]
+  },
+  "shield_roll": {
+    "subtitle": "subtitles.element74.shield_roll",
+    "sounds": [
+      "element74:shield_roll"
+    ]
+  },
+  "shield_off": {
+    "subtitle": "subtitles.element74.shield_off",
+    "sounds": [
+      "element74:shield_off"
+    ]
+  },
+  "jet_boost": {
+    "subtitle": "subtitles.element74.jet_boost",
+    "sounds": [
+      "element74:jet_boost1",
+      "element74:jet_boost2",
+      "element74:jet_boost3"
+    ]
+  },
+  "jet_dive": {
+    "subtitle": "subtitles.element74.jet_dive",
+    "sounds": [
+      "element74:jet_dive"
+    ]
+  },
+  "jet_dash": {
+    "subtitle": "subtitles.element74.jet_dash",
+    "sounds": [
+      "element74:jet_dash"
+    ]
+  },
+  "slam_land": {
+    "subtitle": "subtitles.element74.slam_land",
+    "sounds": [
+      "element74:slam_land1",
+      "element74:slam_land2"
+    ]
+  },
+  "drone_on": {
+    "subtitle": "subtitles.element74.drone_on",
+    "sounds": [
+      "element74:drone_on"
+    ]
+  },
+  "drone_off": {
+    "subtitle": "subtitles.element74.drone_off",
+    "sounds": [
+      "element74:drone_off"
+    ]
+  },
+  "drone_order": {
+    "subtitle": "subtitles.element74.drone_order",
+    "sounds": [
+      "element74:drone_order1",
+      "element74:drone_order2"
+    ]
+  },
+  "drone_hurt": {
+    "subtitle": "subtitles.element74.drone_hurt",
+    "sounds": [
+      "element74:drone_hurt1",
+      "element74:drone_hurt2"
+    ]
+  },
+  "drone_break": {
+    "subtitle": "subtitles.element74.drone_break",
+    "sounds": [
+      "element74:drone_break"
+    ]
+  }
+}

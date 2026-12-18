@@ -1,7 +1,7 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.registry.ModSounds;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -23,6 +23,6 @@ final class Ammo {
         player.getCooldowns().addCooldown(weapon, 10);
         if (player.level().isClientSide) return;
         player.displayClientMessage(Component.translatable(message), true);
-        player.level().playSound(null, player.blockPosition(), SoundEvents.DISPENSER_FAIL, SoundSource.PLAYERS, 0.6F, 1.6F);
+        player.level().playSound(null, player.blockPosition(), ModSounds.EMPTY, SoundSource.PLAYERS, 0.7F, 1);
     }
 }

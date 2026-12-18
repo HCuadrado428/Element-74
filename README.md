@@ -21,3 +21,5 @@ Sin dimensiones, mobs ni estructuras nuevas: solo objetos, cada uno con su propi
 ## Licencia
 
 Copyright © 2026 DougG865. Todos los derechos reservados. Ver [LICENSE](LICENSE).
+
+Los sonidos son mezclas de grabaciones de dominio público: ver [CREDITS.md](CREDITS.md).

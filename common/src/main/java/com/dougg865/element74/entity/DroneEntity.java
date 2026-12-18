@@ -1,5 +1,6 @@
 package com.dougg865.element74.entity;
 
+import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.item.DroneItem;
 import com.dougg865.element74.registry.ModEntities;
@@ -280,7 +281,7 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
     @Override
     public void onRelay() {
         ((ServerLevel) level()).sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.2, getZ(), 12, 0.1, 0.1, 0.1, 0.4);
-        playSound(SoundEvents.NOTE_BLOCK_BELL.value(), 1.2F, 1.5F);
+        playSound(ModSounds.RELAY, 1.2F, 0.9F);
     }
 
     private void returnToken(ServerPlayer owner) {
@@ -318,7 +319,7 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
             held.consume(1, player);
             drone.entityData.set(HOLDS_TOKEN, true);
         }
-        drone.playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 0.8F, 1.9F);
+        drone.playSound(ModSounds.DRONE_ORDER, 0.8F, 1.15F);
         return true;
     }
 
@@ -348,7 +349,7 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
         drone.dropPoint = entity == null ? end : entity.getLocation();
         drone.deliveryTicks = 0;
         drone.entityData.set(CARRIES_MINE, true);
-        drone.playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 0.8F, 1.6F);
+        drone.playSound(ModSounds.DRONE_ORDER, 0.8F, 1);
         return true;
     }
 
@@ -404,7 +405,7 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
     private void putAway(Player player) {
         if (recoverable) player.getInventory().placeItemBackInInventory(DroneItem.withHealth(health));
         dropCargo();
-        playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 0.8F, 0.8F);
+        playSound(ModSounds.DRONE_OFF, 0.8F, 1);
         discard();
     }
 
@@ -413,10 +414,10 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
         if (level().isClientSide || isRemoved() || isInvulnerableTo(source)) return false;
         if (source.getEntity() != null && isOwnedBy(source.getEntity().getUUID())) return false;
         health -= amount;
-        playSound(SoundEvents.IRON_GOLEM_HURT, 0.6F, 1.8F);
+        playSound(ModSounds.DRONE_HURT, 0.8F, 1);
         if (health <= 0) {
             ((ServerLevel) level()).sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY(), getZ(), 10, 0.2, 0.2, 0.2, 0.02);
-            playSound(SoundEvents.ITEM_BREAK, 1, 0.7F);
+            playSound(ModSounds.DRONE_BREAK, 1, 1);
             if (recoverable) spawnAtLocation(DroneItem.withHealth(0));
             dropCargo();
             discard();

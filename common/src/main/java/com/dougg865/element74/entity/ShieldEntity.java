@@ -1,5 +1,6 @@
 package com.dougg865.element74.entity;
 
+import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.Feats;
 import com.dougg865.element74.registry.ModDamage;
@@ -12,7 +13,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -115,7 +115,7 @@ public class ShieldEntity extends InterpolatedEntity {
         }
         int left = Config.get().shieldSeconds * 20 - life;
         entityData.set(ENDING, left <= 60);
-        if (left <= 60 && left % 20 == 0) playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 1, 0.7F);
+        if (left <= 60 && left % 20 == 0) playSound(ModSounds.SHIELD_WARN, 1, 1);
         stopProjectiles();
         catchDiscs();
         if (isRolling()) roll();
@@ -175,7 +175,7 @@ public class ShieldEntity extends InterpolatedEntity {
     private void absorb(float amount, Vec3 at) {
         entityData.set(HEALTH, Math.max(0, health() - amount / Config.get().shieldHealth));
         ((ServerLevel) level()).sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 8, 0.1, 0.1, 0.1, 0.3);
-        level().playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_HIT, getSoundSource(), 1.5F, 0.7F);
+        level().playSound(null, at.x, at.y, at.z, ModSounds.SHIELD_HIT, getSoundSource(), 1, 0.9F + random.nextFloat() * 0.2F);
     }
 
     private void repelMobs() {
@@ -207,7 +207,7 @@ public class ShieldEntity extends InterpolatedEntity {
         Vec3 launch = rollDirection.scale(1.1).add(out.scale(0.4)).add(0, 0.45, 0);
         mob.setDeltaMovement(launch);
         mob.hurtMarked = true;
-        playSound(SoundEvents.IRON_GOLEM_DAMAGE, 0.8F, 0.6F);
+        playSound(ModSounds.GAUNTLET_HIT, 0.9F, 0.9F);
         if (rolledOver.size() >= 3) Feats.award(getOwner(), Feats.STEAMROLLER);
         return true;
     }
@@ -223,7 +223,7 @@ public class ShieldEntity extends InterpolatedEntity {
             if (flat.lengthSqr() < 1.0E-4) continue;
             shield.rollDirection = flat.normalize();
             shield.entityData.set(ROLLING, true);
-            shield.playSound(SoundEvents.BEACON_POWER_SELECT, 1.2F, 0.6F);
+            shield.playSound(ModSounds.SHIELD_ROLL, 1.2F, 1);
             return true;
         }
         return false;
@@ -246,7 +246,7 @@ public class ShieldEntity extends InterpolatedEntity {
     private void finish() {
         Vec3 c = center();
         ((ServerLevel) level()).sendParticles(ParticleTypes.ELECTRIC_SPARK, c.x, c.y, c.z, 60, 2, 2, 2, 0.2);
-        playSound(SoundEvents.BEACON_DEACTIVATE, 1, 1.4F);
+        playSound(ModSounds.SHIELD_OFF, 1, 1);
         if (getOwner() instanceof Player player && player.isAlive()) {
             if (recoverable) player.getInventory().placeItemBackInInventory(new ItemStack(asItem()));
             if (!player.getAbilities().instabuild) player.getCooldowns().addCooldown(asItem(), Config.get().shieldCooldownSeconds * 20);

@@ -1,5 +1,6 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.combat.Friendly;
 import com.dougg865.element74.combat.RocketPunch;
@@ -15,7 +16,6 @@ import com.dougg865.element74.registry.ModItems;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -66,7 +66,7 @@ public class GauntletItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         player.startUsingItem(hand);
-        player.playSound(SoundEvents.PISTON_CONTRACT, 0.3F, 0.7F);
+        player.playSound(ModSounds.GAUNTLET_CHARGE, 0.6F, 1);
         return InteractionResultHolder.consume(player.getItemInHand(hand));
     }
 
@@ -109,7 +109,7 @@ public class GauntletItem extends Item {
     /** Devuelve verdadero si ha golpeado algo. */
     public static boolean punch(ServerPlayer player, float charge) {
         PUNCHED_AT.put(player, player.level().getGameTime());
-        player.level().playSound(null, player.blockPosition(), SoundEvents.PISTON_EXTEND, SoundSource.PLAYERS, 0.9F, 0.9F + charge * 0.4F);
+        player.level().playSound(null, player.blockPosition(), ModSounds.GAUNTLET_PUNCH, SoundSource.PLAYERS, 0.9F, 1.15F - charge * 0.25F);
         if (parry(player)) return true;
         if (JetpackItem.boostedRecently(player)) {
             RocketPunch.start(player);
@@ -122,7 +122,7 @@ public class GauntletItem extends Item {
         }
         if (target == null) {
             if (charge < 1 || !ShieldEntity.tryRoll(player)) return false;
-            player.level().playSound(null, player.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1.2F, 0.8F);
+            player.level().playSound(null, player.blockPosition(), ModSounds.GAUNTLET_HIT, SoundSource.PLAYERS, 1, 1);
             ImpactPayload.send(player, 0.8F);
             return true;
         }
@@ -219,8 +219,7 @@ public class GauntletItem extends Item {
     private static void parried(ServerPlayer player, Entity shot) {
         PUNCHED_AT.remove(player);
         player.serverLevel().sendParticles(ParticleTypes.FLASH, shot.getX(), shot.getY(), shot.getZ(), 1, 0, 0, 0, 0);
-        player.level().playSound(null, player.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.6F, 1.8F);
-        player.level().playSound(null, player.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1.2F, 1.4F);
+        player.level().playSound(null, player.blockPosition(), ModSounds.PARRY, SoundSource.PLAYERS, 1.2F, 1);
         ImpactPayload.send(player, 1);
     }
 

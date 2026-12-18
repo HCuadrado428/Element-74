@@ -1,12 +1,12 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.combat.GroundSlam;
 import com.dougg865.element74.registry.ModItems;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -74,7 +74,7 @@ public class JetpackItem extends Item implements Equipable {
         player.getItemBySlot(EquipmentSlot.CHEST).hurtAndBreak(1, player, EquipmentSlot.CHEST);
         exhaust(player, 12, 0.08);
         // Cada impulso suena más agudo: así sabes cuántos te quedan sin mirar nada.
-        player.level().playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.6F, Math.min(2, 0.8F + flight.used * 0.3F));
+        player.level().playSound(null, player.blockPosition(), ModSounds.JET_BOOST, SoundSource.PLAYERS, 0.8F, Math.min(1.6F, 0.75F + flight.used * 0.2F));
         return true;
     }
 
@@ -93,7 +93,7 @@ public class JetpackItem extends Item implements Equipable {
         // El juego solo cuenta la caída por debajo de este punto: así no hay daño al aterrizar.
         player.currentImpulseImpactPos = new Vec3(player.getX(), -10000, player.getZ());
         player.setIgnoreFallDamageFromCurrentImpulse(true);
-        player.level().playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.8F, 0.5F);
+        player.level().playSound(null, player.blockPosition(), ModSounds.JET_DIVE, SoundSource.PLAYERS, 0.9F, 1);
     }
 
     private static void endSlam(ServerPlayer player, Flight flight) {

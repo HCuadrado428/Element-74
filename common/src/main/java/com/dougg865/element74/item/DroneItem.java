@@ -1,5 +1,6 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.entity.DroneEntity;
 import com.dougg865.element74.registry.ModEntities;
@@ -7,7 +8,6 @@ import com.dougg865.element74.registry.ModItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
@@ -54,7 +54,7 @@ public class DroneItem extends Item {
         DroneEntity drone = new DroneEntity(ModEntities.DRONE, player.level());
         drone.deploy(player, Config.get().droneHealth * (1 - stack.getDamageValue() / (float) BROKEN), !player.getAbilities().instabuild);
         player.level().addFreshEntity(drone);
-        drone.playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 0.8F, 1.2F);
+        drone.playSound(ModSounds.DRONE_ON, 0.8F, 1);
         stack.consume(1, player);
     }
 

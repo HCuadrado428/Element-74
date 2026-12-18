@@ -1,5 +1,6 @@
 package com.dougg865.element74.combat;
 
+import com.dougg865.element74.registry.ModSounds;
 import net.minecraft.world.entity.EquipmentSlot;
 import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.Config;
@@ -11,7 +12,6 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -57,8 +57,7 @@ public final class GroundSlam {
             if (!state.isAir()) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), x, player.getY() + 0.1, z, 4, 0.2, 0.1, 0.2, 0.15);
             level.sendParticles(ParticleTypes.CLOUD, x, player.getY() + 0.1, z, 0, Math.cos(angle), 0.1, Math.sin(angle), 0.25 + 0.2 * power);
         }
-        level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.6F + power, 1.5F - 0.6F * power);
-        level.playSound(null, player.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.4F, 0.5F);
+        level.playSound(null, player.blockPosition(), ModSounds.SLAM_LAND, SoundSource.PLAYERS, 0.5F + power, 1.2F - 0.3F * power);
         ImpactPayload.send(player, 0.6F + 0.8F * power);
     }
 }

@@ -1,5 +1,6 @@
 package com.dougg865.element74.entity;
 
+import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.registry.ModEnchantments;
 import net.minecraft.core.particles.ParticleTypes;
 import com.dougg865.element74.combat.Friendly;
@@ -13,7 +14,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -120,7 +120,7 @@ public class NailEntity extends OwnedProjectile {
                 // Asoma del bloque: se ve mejor y toma la luz de fuera.
                 setPos(to.subtract(getDeltaMovement().normalize().scale(0.2)));
                 entityData.set(STUCK, true);
-                playSound(SoundEvents.CHAIN_HIT, 0.6F, 1.8F);
+                playSound(ModSounds.NAIL_HIT, 0.4F, 0.9F + random.nextFloat() * 0.2F);
             }
             setDeltaMovement(Vec3.ZERO);
             return;

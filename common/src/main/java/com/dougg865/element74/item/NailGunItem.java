@@ -1,10 +1,10 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.entity.NailEntity;
 import com.dougg865.element74.registry.ModEntities;
 import com.dougg865.element74.registry.ModItems;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -41,7 +41,7 @@ public class NailGunItem extends Item {
             level.addFreshEntity(nail);
             if (!free) ammo.shrink(1);
             stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
-            level.playSound(null, player.blockPosition(), SoundEvents.PISTON_CONTRACT, SoundSource.PLAYERS, 0.4F, 2);
+            level.playSound(null, player.blockPosition(), ModSounds.NAIL_SHOOT, SoundSource.PLAYERS, 0.6F, 0.95F + level.random.nextFloat() * 0.1F);
         }
         player.getCooldowns().addCooldown(this, COOLDOWN);
         return InteractionResultHolder.consume(stack);

@@ -64,6 +64,10 @@ jar {
         rename { "${it}_${mod_name}" }
     }
 
+    from(rootProject.file('CREDITS.md')) {
+        rename { "CREDITS_${mod_name}.md" }
+    }
+
     manifest {
         attributes([
                 'Specification-Title'   : mod_name,

@@ -1,11 +1,11 @@
 package com.dougg865.element74.combat;
 
+import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.effect.NailedEffect;
 import com.dougg865.element74.Element74;
 import com.dougg865.element74.registry.ModEffects;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
@@ -44,6 +44,6 @@ public final class NailPins {
         int ticks = conductive ? PIN_TICKS * 3 / 2 : PIN_TICKS;
         state.immuneUntil = now + ticks + IMMUNITY;
         target.addEffect(new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(ModEffects.NAILED), ticks, conductive ? NailedEffect.CONDUCTIVE : 0));
-        target.playSound(SoundEvents.ANVIL_LAND, 0.4F, 1.6F);
+        target.playSound(ModSounds.NAILED, 0.9F, 1);
     }
 }

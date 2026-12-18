@@ -1,12 +1,12 @@
 package com.dougg865.element74.combat;
 
+import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.Feats;
 import com.dougg865.element74.network.ImpactPayload;
 import com.dougg865.element74.registry.ModDamage;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -41,7 +41,7 @@ public final class RocketPunch {
         dash.updated = player.level().getGameTime();
         DASHES.put(player, dash);
         push(player, dash.direction);
-        player.level().playSound(null, player.blockPosition(), SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 1.2F, 0.7F);
+        player.level().playSound(null, player.blockPosition(), ModSounds.JET_DASH, SoundSource.PLAYERS, 1, 1);
         ImpactPayload.send(player, 0.4F);
         sweep(player, dash);
     }
@@ -78,7 +78,7 @@ public final class RocketPunch {
             if (!target.hurt(ModDamage.source(player.level(), ModDamage.GAUNTLET, player, player), Config.get().rocketPunchDamage)) continue;
             dash.carried.add(target);
             player.serverLevel().sendParticles(ParticleTypes.CRIT, target.getX(), target.getY(0.6), target.getZ(), 15, 0.2, 0.2, 0.2, 0.5);
-            player.level().playSound(null, target.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.7F, 1.4F);
+            player.level().playSound(null, target.blockPosition(), ModSounds.GAUNTLET_HIT, SoundSource.PLAYERS, 1, 1.1F);
             ImpactPayload.send(player, 0.9F);
             Feats.award(player, Feats.ROCKET_PUNCH);
             LaunchedTargets.launch(player, target, dash.direction.scale(SPEED));

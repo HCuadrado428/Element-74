@@ -1,5 +1,6 @@
 package com.dougg865.element74.combat;
 
+import com.dougg865.element74.registry.ModSounds;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -12,7 +13,6 @@ import com.dougg865.element74.registry.ModDamage;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -96,6 +96,6 @@ public final class LaunchedTargets {
     private static void impact(ServerLevel level, LivingEntity at) {
         Vec3 c = at.getBoundingBox().getCenter();
         level.sendParticles(ParticleTypes.CRIT, c.x, c.y, c.z, 20, 0.3, 0.3, 0.3, 0.5);
-        level.playSound(null, c.x, c.y, c.z, SoundEvents.IRON_GOLEM_DAMAGE, SoundSource.PLAYERS, 1, 0.7F);
+        level.playSound(null, c.x, c.y, c.z, ModSounds.GAUNTLET_HIT, SoundSource.PLAYERS, 1, 0.8F);
     }
 }

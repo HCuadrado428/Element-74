@@ -1,5 +1,6 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.Feats;
 import com.dougg865.element74.registry.ModItems;
@@ -9,7 +10,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -94,7 +94,7 @@ public final class TreeFeller {
                 Ammo.find(player, ModItems.SAW_BLADE).shrink(1);
                 player.displayClientMessage(Component.translatable("message.element74.disc_worn_out"), true);
             }
-            level.playSound(null, player.blockPosition(), SoundEvents.ITEM_BREAK, SoundSource.PLAYERS, 1, 0.8F);
+            level.playSound(null, player.blockPosition(), ModSounds.SAW_BREAK, SoundSource.PLAYERS, 1, 1);
             Feats.award(player, Feats.LUMBERJACK);
         }
         JOBS.put(player, new Job(new ArrayDeque<>(logs), Math.max(1, (logs.size() + FELL_TICKS - 1) / FELL_TICKS)));

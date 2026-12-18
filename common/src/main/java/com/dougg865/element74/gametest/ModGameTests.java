@@ -127,6 +127,10 @@ public class ModGameTests {
         r.register("stepping_launches_owner", ModGameTests::mineStepJump);
         r.register("sneaking_owner_is_safe", ModGameTests::mineSneak);
         r.register("mine_with_discs_waits", ModGameTests::mineWithDiscs);
+        r.register("hidden_mine_ignored_by_disc", ModGameTests::hiddenMineIgnoredByDisc);
+        r.register("hidden_mine_is_safe_to_step_on", ModGameTests::hiddenMineSteps);
+        r.register("hidden_mines_have_no_limit", ModGameTests::hiddenMinesUnlimited);
+        r.register("hidden_mine_stays_when_owner_leaves", ModGameTests::hiddenMineStays);
         r.register("orbiting_discs_spread_out", ModGameTests::discsSpread);
         r.register("enchantments_fit_their_items", ModGameTests::enchantmentsFit);
         r.register("bfs_disc_is_bigger", ModGameTests::bfs);
@@ -1311,6 +1315,76 @@ public class ModGameTests {
             helper.fail(e.toString());
         }
         helper.succeed();
+    }
+
+    private static StickyMineEntity hiddenMine(GameTestHelper helper, ServerPlayer owner, int x, int z) {
+        StickyMineEntity mine = mineOnFloor(helper, owner, x, z);
+        mine.setHidden(true);
+        return mine;
+    }
+
+    private static void hiddenMineSteps(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        player.snapTo(helper.absoluteVec(new Vec3(1.5, 40, 1.5)));
+        StickyMineEntity mine = hiddenMine(helper, player, 5, 5);
+        Mob walker = mob(helper, EntityType.HUSK, 5.5, 5.5);
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(mine.isAlive(), "Estalla al pisarla");
+            helper.assertTrue(walker.getHealth() == walker.getMaxHealth(), "Le ha hecho daño");
+            helper.assertFalse(mine.isPickable(), "Se puede apuntar a ella");
+            helper.assertTrue(MineManager.detonateAll(player) == 0 && !MineManager.detonateNext(player), "La orden normal la detona");
+            helper.assertTrue(MineManager.detonateHidden(player) == 1, "Su orden no la detona");
+        });
+        helper.runAfterDelay(43, () -> {
+            helper.assertTrue(mine.isRemoved(), "No estalla");
+            helper.assertTrue(walker.getHealth() < walker.getMaxHealth(), "No hace daño");
+            finish(helper, player);
+        });
+    }
+
+    private static void hiddenMineIgnoredByDisc(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        player.snapTo(helper.absoluteVec(new Vec3(1.5, 40, 1.5)));
+        StickyMineEntity mine = hiddenMine(helper, player, 5, 5);
+        SawDiscEntity disc = disc(helper, player.getUUID(), 1.5, 2.5, 5.5, new Vec3(1, 0, 0));
+        helper.runAfterDelay(30, () -> {
+            helper.assertFalse(disc.isOrbiting(), "Un disco la descubre");
+            helper.assertTrue(mine.isAlive(), "El disco la detona");
+            disc.discard();
+            finish(helper, player);
+        });
+    }
+
+    private static void hiddenMinesUnlimited(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        player.snapTo(helper.absoluteVec(new Vec3(1.5, 40, 1.5)));
+        List<StickyMineEntity> hidden = new ArrayList<>();
+        for (int i = 0; i < 2000; i++) hidden.add(hiddenMine(helper, player, 1 + i % 9, 1 + i / 9 % 9));
+        StickyMineEntity normal = mineOnFloor(helper, player, 9, 9);
+        MineManager.makeRoom(player);
+        helper.assertTrue(normal.isAlive() && hidden.stream().allMatch(StickyMineEntity::isAlive), "Las ocultas cuentan para el límite");
+        helper.runAfterDelay(5, () -> {
+            long start = System.nanoTime();
+            helper.assertTrue(MineManager.detonateHidden(player) == 2000, "No están todas");
+            Element74.LOG.info("Orden a 2000 minas: {} ms", (System.nanoTime() - start) / 1_000_000);
+        });
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(hidden.stream().allMatch(StickyMineEntity::isRemoved), "Quedan sin estallar");
+            helper.assertTrue(normal.isAlive(), "Se lleva por delante la normal");
+            normal.discard();
+            finish(helper, player);
+        });
+    }
+
+    private static void hiddenMineStays(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        StickyMineEntity mine = hiddenMine(helper, player, 5, 5);
+        helper.runAfterDelay(2, () -> leave(helper, player));
+        helper.runAfterDelay(45, () -> {
+            helper.assertTrue(mine.isAlive() && mine.isAttached(), "Desaparece al irse su dueño");
+            mine.discard();
+            helper.succeed();
+        });
     }
 
     private static void hangs(GameTestHelper helper) {

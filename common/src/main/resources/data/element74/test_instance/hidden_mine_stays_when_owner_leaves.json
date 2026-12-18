@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "element74:hidden_mine_stays_when_owner_leaves",
+  "environment": "minecraft:default",
+  "structure": "element74:empty",
+  "max_ticks": 200,
+  "required": true
+}

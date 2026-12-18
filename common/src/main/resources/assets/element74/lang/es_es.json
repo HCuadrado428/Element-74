@@ -17,7 +17,7 @@
   "tooltip.element74.saw_launcher.fire": "Clic derecho: dispara un disco",
   "tooltip.element74.saw_launcher.grind": "Mantener clic izquierdo: sierra",
   "tooltip.element74.sticky_mine.throw": "Clic derecho: colocar de cerca, lanzar de lejos",
-  "tooltip.element74.sticky_mine.detonate": "%s, o agachado + clic derecho: detonar todas",
+  "tooltip.element74.sticky_mine.detonate": "%s: detonar todas",
   "death.attack.element74.saw": "%1$s acabó en rodajas",
   "death.attack.element74.saw.player": "%2$s hizo rodajas a %1$s",
   "death.attack.element74.mine": "%1$s voló por los aires",
@@ -172,5 +172,9 @@
   "subtitles.element74.shield_hum": "Escudo zumba",
   "subtitles.element74.jet_glide": "Mochila planea",
   "subtitles.element74.drone_hum": "Dron zumba",
-  "key.category.element74.main": "Element 74"
+  "key.category.element74.main": "Element 74",
+  "tooltip.element74.sticky_mine.hide": "Agachado + clic derecho: dejarla oculta, sin límite",
+  "tooltip.element74.sticky_mine.hidden": "Agachado + %s: detonar las ocultas",
+  "message.element74.hidden_mines": "Minas ocultas: %s",
+  "message.element74.hide_needs_surface": "Apunta a una superficie para ocultarla"
 }

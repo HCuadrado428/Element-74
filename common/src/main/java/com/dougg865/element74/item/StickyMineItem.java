@@ -26,10 +26,7 @@ public class StickyMineItem extends Item {
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (player.isShiftKeyDown()) {
-            if (player instanceof ServerPlayer server) MineManager.detonateAll(server);
-            return InteractionResult.SUCCESS;
-        }
+        if (player.isShiftKeyDown()) return hide(level, player, stack);
         if (player instanceof ServerPlayer server) {
             MineManager.makeRoom(server);
             StickyMineEntity mine = new StickyMineEntity(ModEntities.STICKY_MINE, level);
@@ -44,12 +41,31 @@ public class StickyMineItem extends Item {
         return InteractionResult.SUCCESS;
     }
 
+    /** Agachado: la deja oculta en la superficie que tengas delante. Sin límite y en silencio. */
+    private static InteractionResult hide(Level level, Player player, ItemStack stack) {
+        if (player instanceof ServerPlayer server) {
+            StickyMineEntity mine = new StickyMineEntity(ModEntities.STICKY_MINE, level);
+            mine.setHidden(true);
+            mine.throwFrom(player, !player.getAbilities().instabuild);
+            if (!mine.placeWhereLooking(player)) {
+                player.displayClientMessage(Component.translatable("message.element74.hide_needs_surface"), true);
+                return InteractionResult.FAIL;
+            }
+            level.addFreshEntity(mine);
+            stack.consume(1, player);
+            MineManager.tellHidden(server);
+        }
+        return InteractionResult.SUCCESS;
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
         ItemTooltip.append(lines, "sticky_mine",
                 ItemTooltip.line("sticky_mine", "throw"),
                 ItemTooltip.line("sticky_mine", "step"),
+                ItemTooltip.line("sticky_mine", "hide"),
                 ItemTooltip.line("sticky_mine", "detonate", Component.keybind("key.element74.detonate")),
-                ItemTooltip.line("sticky_mine", "chain", Component.keybind("key.element74.detonate")));
+                ItemTooltip.line("sticky_mine", "chain", Component.keybind("key.element74.detonate")),
+                ItemTooltip.line("sticky_mine", "hidden", Component.keybind("key.element74.detonate")));
     }
 }

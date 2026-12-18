@@ -28,6 +28,7 @@ public class StickyMineRenderer extends EntityRenderer<StickyMineEntity, StickyM
         /** Cara a la que está pegada, o null. */
         Direction face;
         boolean primed;
+        boolean unseen;
         float primedTicks;
     }
 
@@ -43,11 +44,13 @@ public class StickyMineRenderer extends EntityRenderer<StickyMineEntity, StickyM
         models.updateForNonLiving(state.item, stack, ItemDisplayContext.NONE, entity);
         state.face = entity.isAttached() ? entity.face() : null;
         state.primed = entity.isPrimed();
+        state.unseen = entity.isHidden() && !Outlines.seesHidden(entity);
         state.primedTicks = entity.primedTicks() + partialTick;
     }
 
     @Override
     public void submit(State state, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
+        if (state.unseen) return;
         pose.pushPose();
         pose.translate(0, state.boundingBoxHeight / 2, 0);
         if (state.face != null) {

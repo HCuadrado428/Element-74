@@ -54,7 +54,6 @@ public final class ModSounds {
     public static final SoundEvent SAW_FLY = add("saw_fly");
     public static final SoundEvent SHIELD_HUM = add("shield_hum");
     public static final SoundEvent JET_GLIDE = add("jet_glide");
-    public static final SoundEvent DRONE_HUM = add("drone_hum");
 
     private ModSounds() {}
 

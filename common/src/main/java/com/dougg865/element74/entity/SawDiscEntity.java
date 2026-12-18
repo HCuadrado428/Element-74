@@ -39,8 +39,9 @@ public class SawDiscEntity extends OwnedProjectile {
     public static final double ORBIT_RADIUS = 2.5;
     public static final int ORBIT_TICKS = 160;
     private static final int FLY_TICKS = 200;
-    /** Sin chocar con nada en este tiempo, vuelve a la mano. */
-    private static final int MISS_TICKS = 60;
+    /** Sin chocar con nada en este tiempo, empieza a caer y se clava en el suelo. */
+    private static final int MISS_TICKS = 25;
+    private static final double FALL = 0.07;
     private static final int STUCK_TICKS = 6000;
     private static final int HIT_COOLDOWN = 10;
     private static final int OWNER_GRACE = 10;
@@ -307,9 +308,14 @@ public class SawDiscEntity extends OwnedProjectile {
                 modeTicks = 0;
                 ticksSinceBounce = 0;
             }
-            if (++ticksSinceBounce > MISS_TICKS && getOwner() instanceof Player) {
-                comeBack();
-                return;
+            if (isFalling(++ticksSinceBounce)) {
+                // Si cae al vacío no hay suelo donde recogerlo.
+                if (getY() < level().getMinBuildHeight() - 8 && getOwner() instanceof Player) {
+                    comeBack();
+                    return;
+                }
+                setDeltaMovement(getDeltaMovement().scale(0.97).add(0, -FALL, 0));
+                hasImpulse = true;
             }
             StickyMineEntity mine = isHot() || entityData.get(CAGE) >= 0 ? null : findMine();
             if (mine != null) {
@@ -352,7 +358,7 @@ public class SawDiscEntity extends OwnedProjectile {
 
             // Un paso atrás además de separarse de la cara: en una arista exacta el siguiente tramo empezaría dentro del bloque vecino.
             pos = pos.subtract(direction.scale(0.02)).add(Vec3.atLowerCornerOf(hit.getDirection().getNormal()).scale(0.05));
-            if (bouncesLeft <= 0 && cage == null) {
+            if (cage == null && (bouncesLeft <= 0 || isFalling(ticksSinceBounce) && hit.getDirection() == Direction.UP)) {
                 setPos(pos);
                 if (!level().isClientSide) stick(hit);
                 return;
@@ -365,6 +371,10 @@ public class SawDiscEntity extends OwnedProjectile {
         }
         setPos(pos);
         if (level().isClientSide && isHot()) level().addParticle(ParticleTypes.FLAME, getX(), getY() + 0.1, getZ(), 0, 0, 0);
+    }
+
+    private static boolean isFalling(int ticks) {
+        return ticks > MISS_TICKS;
     }
 
     public static Vec3 reflect(Vec3 v, Direction face) {
@@ -464,7 +474,7 @@ public class SawDiscEntity extends OwnedProjectile {
                 level().addParticle(ParticleTypes.ELECTRIC_SPARK, at.x + away.x, at.y + away.y + getBbHeight() / 2, at.z + away.z,
                         away.x * 4 + random.nextGaussian() * 0.6, random.nextDouble() * 0.8, away.z * 4 + random.nextGaussian() * 0.6);
             }
-        } else if (modeTicks % 6 == 0) {
+        } else if (modeTicks % 12 == 0) {
             playSound(ModSounds.SAW_GRIND, 0.35F, 1.3F);
         }
     }

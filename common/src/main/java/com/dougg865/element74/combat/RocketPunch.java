@@ -73,7 +73,7 @@ public final class RocketPunch {
     private static void sweep(ServerPlayer player, Dash dash) {
         Vec3 from = player.getBoundingBox().getCenter();
         AABB area = new AABB(from, from.add(dash.direction.scale(REACH))).inflate(0.9);
-        for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class, area, e -> e != player && !Friendly.isPetOf(player.getUUID(), e) && e.isAlive() && e.isPickable())) {
+        for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class, area, e -> !Rivals.isFriend(player, e) && e.isAlive() && e.isPickable())) {
             if (dash.carried.contains(target) || !player.hasLineOfSight(target)) continue;
             if (!target.hurt(ModDamage.source(player.level(), ModDamage.GAUNTLET, player, player), Config.get().rocketPunchDamage)) continue;
             dash.carried.add(target);

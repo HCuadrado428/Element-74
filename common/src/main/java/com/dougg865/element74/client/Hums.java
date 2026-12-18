@@ -1,6 +1,5 @@
 package com.dougg865.element74.client;
 
-import com.dougg865.element74.entity.DroneEntity;
 import com.dougg865.element74.entity.SawDiscEntity;
 import com.dougg865.element74.entity.ShieldEntity;
 import com.dougg865.element74.registry.ModSounds;
@@ -18,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
-/** Sonidos continuos: sierra en marcha, discos en el aire, escudo encendido, dron y planeo. */
+/** Sonidos continuos: sierra en marcha, discos en el aire, escudo encendido y planeo. */
 public final class Hums {
     /** Si el motor de sonido no lo acepta (volumen a cero, sin canales), se vuelve a intentar pasado este tiempo. */
     private static final int RETRY = 20;
@@ -75,7 +74,6 @@ public final class Hums {
     private static Hum create(Minecraft mc, Entity entity) {
         if (entity instanceof SawDiscEntity disc) return disc.isStuck() ? null : new Disc(disc);
         if (entity instanceof ShieldEntity shield) return new Shield(shield);
-        if (entity instanceof DroneEntity drone) return new Drone(drone);
         return isGliding(entity) ? new Glide(entity) : null;
     }
 
@@ -239,28 +237,6 @@ public final class Hums {
         @Override
         float tone(double speed) {
             return 0.75F + shield.health() * 0.25F + (shield.isRolling() ? 0.25F : 0);
-        }
-    }
-
-    private static final class Drone extends Hum {
-        private Drone(DroneEntity drone) {
-            super(ModSounds.DRONE_HUM, SoundSource.PLAYERS, drone);
-        }
-
-        @Override
-        boolean running() {
-            return true;
-        }
-
-        @Override
-        float loudness(double speed) {
-            // Va siempre contigo: quieto casi no se oye.
-            return 0.12F + (float) Math.min(0.3, speed * 0.6);
-        }
-
-        @Override
-        float tone(double speed) {
-            return 0.9F + (float) Math.min(0.5, speed * 0.7);
         }
     }
 

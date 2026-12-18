@@ -77,7 +77,7 @@ public final class LaunchedTargets {
             return true;
         }
         List<LivingEntity> others = level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(0.3),
-                e -> e != target && e != puncher && !Friendly.isPetOf(puncher.getUUID(), e) && e.isAlive() && e.isPickable());
+                e -> e != target && !Rivals.isFriend(puncher, e) && e.isAlive() && e.isPickable());
         if (others.isEmpty()) return false;
         LivingEntity other = others.get(0);
         target.hurt(ModDamage.source(level, ModDamage.GAUNTLET, puncher, puncher), Config.get().gauntletBowlingDamage);

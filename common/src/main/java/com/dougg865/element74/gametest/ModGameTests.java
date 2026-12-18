@@ -1,5 +1,6 @@
 package com.dougg865.element74.gametest;
 
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.core.Holder;
@@ -170,6 +171,8 @@ public class ModGameTests {
         add(tests, "rebound_adds_bounces", ModGameTests::rebound);
         add(tests, "conductor_shocks_pair", ModGameTests::conductor);
         add(tests, "conductor_gun_shocks_pair", ModGameTests::conductorGun);
+        add(tests, "conductor_zaps_loose_enemy", ModGameTests::conductorTower);
+        add(tests, "slam_and_rocket_spare_team", ModGameTests::teamSpared);
         add(tests, "aftershock_hits_behind", ModGameTests::aftershock);
         add(tests, "reservoir_adds_boosts", ModGameTests::reservoir);
         add(tests, "detonation_flings_discs", ModGameTests::detonationFlings);
@@ -684,19 +687,14 @@ public class ModGameTests {
 
     private static void missedDisc(GameTestHelper helper) {
         ServerPlayer player = boxer(helper, 2.5);
-        // Muy por encima de la zona de prueba: no hay nada con lo que chocar.
-        Vec3 at = helper.absoluteVec(new Vec3(5.5, 60, 5.5));
-        player.moveTo(at);
-        SawDiscEntity disc = new SawDiscEntity(ModEntities.SAW_DISC, helper.getLevel());
-        disc.setOwner(player);
-        disc.setPos(at.add(0, 5, 0));
-        disc.launch(new Vec3(0, 0.05, 0));
-        disc.setDeltaMovement(0, 0.05, 0);
-        helper.getLevel().addFreshEntity(disc);
-        helper.runAfterDelay(40, () -> helper.assertTrue(disc.isAlive(), "Vuelve demasiado pronto"));
-        helper.runAfterDelay(90, () -> {
-            helper.assertTrue(disc.isRemoved(), "No ha vuelto");
-            helper.assertTrue(player.getInventory().countItem(ModItems.SAW_BLADE) == 1, "No está en el inventario");
+        player.setGameMode(GameType.SURVIVAL);
+        // Hacia arriba: no hay nada con lo que chocar hasta que cae.
+        SawDiscEntity disc = disc(helper, player.getUUID(), 7.5, 3, 5.5, new Vec3(0, 1, 0));
+        helper.runAfterDelay(20, () -> helper.assertTrue(disc.getDeltaMovement().y > 1, "Cae demasiado pronto"));
+        helper.runAfterDelay(150, () -> {
+            helper.assertTrue(disc.isAlive() && disc.isStuck(), "No se ha clavado: " + disc.position() + " " + disc.getDeltaMovement());
+            helper.assertTrue(player.getInventory().countItem(ModItems.SAW_BLADE) == 0, "Ha vuelto solo");
+            disc.discard();
             finish(helper, player);
         });
     }
@@ -1206,6 +1204,46 @@ public class ModGameTests {
         helper.runAfterDelay(92, () -> {
             Element74.LOG.info("CONDUCTOR {}", log);
             helper.assertTrue(left.getHealth() < 13 && right.getHealth() < 13, "No hay descargas: " + log);
+            finish(helper, player);
+        });
+    }
+
+    private static void conductorTower(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 1.5);
+        Mob pinned = mob(helper, EntityType.HUSK, 4.5, 5.5);
+        Mob loose = mob(helper, EntityType.HUSK, 7.5, 5.5);
+        Mob cow = mob(helper, EntityType.COW, 4.5, 7.5);
+        helper.runAfterDelay(3, () -> {
+            pinned.setLastHurtByMob(player);
+            for (int i = 0; i < NailPins.NAILS; i++) NailPins.hit(pinned, true);
+        });
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(loose.getHealth() < 16, "No alcanza al suelto: " + loose.getHealth());
+            helper.assertTrue(cow.getHealth() == cow.getMaxHealth(), "Alcanza a una vaca");
+            finish(helper, player);
+        });
+    }
+
+    private static void teamSpared(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 5.5);
+        player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModItems.JETPACK));
+        Mob friend = mob(helper, EntityType.HUSK, 7.5, 5.5);
+        Mob enemy = mob(helper, EntityType.HUSK, 3.5, 5.5);
+        var board = helper.getLevel().getScoreboard();
+        var team = board.addPlayerTeam("e74_equipo");
+        board.addPlayerToTeam(player.getScoreboardName(), team);
+        board.addPlayerToTeam(friend.getScoreboardName(), team);
+        ItemStack pack = player.getItemBySlot(EquipmentSlot.CHEST);
+        helper.runAfterDelay(3, () -> {
+            dive(player, 15);
+            player.setOnGround(true);
+            pack.getItem().inventoryTick(pack, helper.getLevel(), player, 38, false);
+            RocketPunch.start(player);
+            boolean spared = friend.getHealth() == friend.getMaxHealth();
+            boolean hit = enemy.getHealth() < enemy.getMaxHealth();
+            board.removePlayerTeam(team);
+            helper.assertTrue(spared, "Daña a su equipo: " + friend.getHealth());
+            helper.assertTrue(hit, "No daña al enemigo");
             finish(helper, player);
         });
     }

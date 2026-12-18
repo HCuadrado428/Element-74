@@ -1,5 +1,8 @@
 package com.dougg865.element74.effect;
 
+import net.minecraft.world.entity.player.Player;
+import java.util.function.Predicate;
+import com.dougg865.element74.combat.Rivals;
 import com.dougg865.element74.registry.ModSounds;
 import java.util.Comparator;
 import net.minecraft.world.phys.Vec3;
@@ -14,7 +17,7 @@ import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
-/** No puede andar, saltar ni volar, pero sí atacar. Con Conductor, los clavados cercanos se pasan descargas. */
+/** No puede andar, saltar ni volar, pero sí atacar. Con Conductor, da descargas al enemigo más cercano, y entre clavados se las pasan. */
 public class NailedEffect extends MobEffect {
     /** Nivel del efecto con el encantamiento Conductor. */
     public static final int CONDUCTIVE = 1;
@@ -37,20 +40,37 @@ public class NailedEffect extends MobEffect {
     @Override
     public boolean applyEffectTick(LivingEntity target, int amplifier) {
         if (!(target.level() instanceof ServerLevel level)) return true;
-        // Una descarga por intervalo con el más cercano: juntar a muchos alarga la cadena, no multiplica el daño.
-        LivingEntity other = level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(ARC_RANGE), e -> e != target && e.isAlive() && isConductive(e)).stream()
-                .filter(target::hasLineOfSight).min(Comparator.comparingDouble(target::distanceToSqr)).orElse(null);
-        if (other == null) return true;
-        Vec3 from = target.getBoundingBox().getCenter();
-        Vec3 to = other.getBoundingBox().getCenter();
+        // Entre clavados se reparten la descarga: cada uno recibe la suya, así juntar a muchos alarga la cadena y no multiplica el daño.
+        LivingEntity linked = nearest(level, target, NailedEffect::isConductive);
+        if (linked != null) {
+            arc(level, target, linked);
+            target.hurt(ModDamage.source(level, ModDamage.SHOCK, null, target.getLastHurtByMob()), ARC_DAMAGE);
+        }
+        // Y el clavado hace de torre: alcanza también al enemigo suelto más cercano.
+        if (target.getLastHurtByMob() instanceof Player player) {
+            LivingEntity loose = nearest(level, target, e -> !isConductive(e) && Rivals.isFighting(player, e));
+            if (loose != null) {
+                arc(level, target, loose);
+                loose.hurt(ModDamage.source(level, ModDamage.SHOCK, null, player), ARC_DAMAGE);
+            }
+        }
+        return true;
+    }
+
+    private static LivingEntity nearest(ServerLevel level, LivingEntity from, Predicate<LivingEntity> wanted) {
+        return level.getEntitiesOfClass(LivingEntity.class, from.getBoundingBox().inflate(ARC_RANGE), e -> e != from && e.isAlive() && wanted.test(e)).stream()
+                .filter(from::hasLineOfSight).min(Comparator.comparingDouble(from::distanceToSqr)).orElse(null);
+    }
+
+    private static void arc(ServerLevel level, LivingEntity a, LivingEntity b) {
+        Vec3 from = a.getBoundingBox().getCenter();
+        Vec3 to = b.getBoundingBox().getCenter();
         int steps = (int) (from.distanceTo(to) * 4);
         for (int i = 0; i <= steps; i++) {
             Vec3 at = from.lerp(to, i / (double) Math.max(1, steps));
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 1, 0.06, 0.06, 0.06, 0);
         }
-        level.playSound(null, target.blockPosition(), ModSounds.SHOCK, SoundSource.PLAYERS, 0.6F, 1);
-        target.hurt(ModDamage.source(level, ModDamage.SHOCK, null, target.getLastHurtByMob()), ARC_DAMAGE);
-        return true;
+        level.playSound(null, a.blockPosition(), ModSounds.SHOCK, SoundSource.PLAYERS, 0.6F, 1);
     }
 
     private static boolean isConductive(LivingEntity e) {

@@ -11,7 +11,7 @@ La licencia no obliga a citar a nadie, pero gracias a sus autores.
 | Ben Burnes | Micro Pack - Organic Wooshes | Classic Swish 1, Classic Swish 2, Classic Swish 3, Twirl Smol 1, Twirl Smol 2, Twirl Smol 4 |
 | Ben Burnes | Micro Pack - Record Fuzzies | Big Crackle |
 | Ben Burnes | Micro Pack - Small Can | Small Can - Crush 1, Small Can - Crush 2, Small Can - Dent 1, Small Can - Dent 2, Small Can - Flick Tab, Small Can - Flick Tab 2 |
-| Ben Burnes | bb - Fans and Drones (Jul 2021) | Air Vent, Computer Fan, Furnace Fan, Microwave, Outdoor AC Unit, Small Fan |
+| Ben Burnes | bb - Fans and Drones (Jul 2021) | Air Vent, Furnace Fan, Microwave, Outdoor AC Unit, Small Fan |
 | Ben Burnes | bb - Japanese Pull Saw (Oct 2021) | Flick 01, Flick 02, Flick 03, Flick 04, Flick 05, Wobble 02, Wobble 04, Wobble 05, Wobble 07, Wop 01, Wop 03 |
 | Ben Burnes | bb - Keyboard Sounds (Mar 2021) | Model D - Switch 5, Model D - Switch 6 |
 | Ben Burnes | bb - Smol Mechanisms (May 2021) | Click Button 1, Click Button 2, Click Button 3, Click Button 4, Pipe Wrench 1, Ratchet Harsh 1, Ratchet Muted 1, Ratchet Muted 2, Ratchet Muted 3, Ratchet Muted 4, Ratchet Muted 5, Spring Loaded Blade 1, Spring Loaded Blade 2, Spring Loaded Blade 3, Spring Loaded Blade 4, Spring Loaded Plastic 1, Spring Loaded Plastic 2, Spring Loaded Plastic 3, Spring Loaded Plastic 4 |

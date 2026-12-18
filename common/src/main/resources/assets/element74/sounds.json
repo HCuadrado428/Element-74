@@ -2,26 +2,31 @@
   "saw_shoot": {
     "subtitle": "subtitles.element74.saw_shoot",
     "sounds": [
-      "element74:saw_shoot1",
-      "element74:saw_shoot2",
-      "element74:saw_shoot3",
-      "element74:saw_shoot4"
+      {
+        "name": "minecraft:item.crossbow.shoot",
+        "type": "event",
+        "pitch": 0.8
+      }
     ]
   },
   "saw_shoot_big": {
     "subtitle": "subtitles.element74.saw_shoot_big",
     "sounds": [
-      "element74:saw_shoot_big1",
-      "element74:saw_shoot_big2"
+      {
+        "name": "minecraft:item.crossbow.shoot",
+        "type": "event",
+        "pitch": 0.55
+      }
     ]
   },
   "saw_grind": {
     "subtitle": "subtitles.element74.saw_grind",
     "sounds": [
-      "element74:saw_grind1",
-      "element74:saw_grind2",
-      "element74:saw_grind3",
-      "element74:saw_grind4"
+      {
+        "name": "minecraft:block.grindstone.use",
+        "type": "event",
+        "pitch": 1.25
+      }
     ]
   },
   "saw_cut": {
@@ -312,15 +317,6 @@
       {
         "name": "element74:jet_glide",
         "attenuation_distance": 20
-      }
-    ]
-  },
-  "drone_hum": {
-    "subtitle": "subtitles.element74.drone_hum",
-    "sounds": [
-      {
-        "name": "element74:drone_hum",
-        "attenuation_distance": 12
       }
     ]
   },

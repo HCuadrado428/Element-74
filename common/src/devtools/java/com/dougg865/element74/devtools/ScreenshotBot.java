@@ -379,7 +379,8 @@ public class ScreenshotBot {
         shot(20, "39_peto_propulsor");
         step(2, () -> {
             camera(CameraType.THIRD_PERSON_FRONT);
-            command("tp @p 0.5 -58.5 0.5 20 0");
+            mc.options.fov().set(80);
+            command("tp @p 0.5 -57 0.5 20 -10");
             server((level, player) -> {
                 player.getAbilities().flying = true;
                 player.onUpdateAbilities();
@@ -389,6 +390,27 @@ public class ScreenshotBot {
             });
         });
         shot(3, "40_llamarada");
+        // Caída en picado de verdad a un estanque, con la armadura al rojo.
+        step(20, () -> {
+            command("fill -4 -63 -4 4 -61 4 minecraft:water");
+            command("summon minecraft:husk 5.5 -60 0.5 {NoAI:1b}");
+            command("tp @p 0.5 -44 0.5 20 10");
+            server((level, player) -> {
+                player.getAbilities().flying = false;
+                player.onUpdateAbilities();
+            });
+        });
+        step(6, () -> {
+            server((level, player) -> HotArmor.setHeat(player, HotArmor.max()));
+            mc.options.keyShift.setDown(true);
+        });
+        for (int i = 0; i < 30; i++) {
+            int tick = i;
+            step(1, () -> Element74.LOG.info("GEISER {} y={} vy={} agua={} vida={}", tick, mc.player.getY(), mc.player.getDeltaMovement().y, mc.player.isInWater(), mc.player.getHealth()));
+            if (i == 14) step(0, () -> mc.options.keyShift.setDown(false));
+            if (i == 13 || i == 17 || i == 21) shot(0, "4" + (i - 9) / 4 + "_geiser");
+        }
+        step(2, () -> command("fill -4 -63 -4 4 -61 4 minecraft:stone"));
         step(10, () -> {
             for (String slot : new String[] {"head", "chest", "legs", "feet"}) command("item replace entity @p armor." + slot + " with minecraft:air");
             firstPerson();

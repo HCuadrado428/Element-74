@@ -7,16 +7,16 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 /** Dos planos en cruz a lo largo y la cabeza por detrás, como una flecha. */
 public class NailRenderer extends EntityRenderer<NailEntity> {
-    private static final ResourceLocation TEXTURE = Element74.id("textures/entity/nail.png");
+    private static final Identifier TEXTURE = Element74.id("textures/entity/nail.png");
     private static final float LENGTH = 0.36F;
     private static final float WIDTH = 0.09F;
 
@@ -56,7 +56,7 @@ public class NailRenderer extends EntityRenderer<NailEntity> {
     }
 
     @Override
-    public ResourceLocation getTextureLocation(NailEntity nail) {
+    public Identifier getTextureLocation(NailEntity nail) {
         return TEXTURE;
     }
 }

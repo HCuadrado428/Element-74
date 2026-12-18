@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
@@ -38,7 +38,7 @@ public class TokenRenderer extends EntityRenderer<TokenEntity> {
     }
 
     @Override
-    public ResourceLocation getTextureLocation(TokenEntity token) {
+    public Identifier getTextureLocation(TokenEntity token) {
         return TextureAtlas.LOCATION_BLOCKS;
     }
 }

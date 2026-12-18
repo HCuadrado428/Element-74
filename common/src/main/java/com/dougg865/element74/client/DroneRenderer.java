@@ -8,18 +8,18 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
 public class DroneRenderer extends EntityRenderer<DroneEntity> {
-    private static final ResourceLocation PROPELLER = Element74.id("textures/entity/propeller.png");
+    private static final Identifier PROPELLER = Element74.id("textures/entity/propeller.png");
     private static final float PROPELLER_SPEED = 41;
     private final ItemRenderer items;
     private ItemStack body;
@@ -75,7 +75,7 @@ public class DroneRenderer extends EntityRenderer<DroneEntity> {
     }
 
     @Override
-    public ResourceLocation getTextureLocation(DroneEntity drone) {
+    public Identifier getTextureLocation(DroneEntity drone) {
         return PROPELLER;
     }
 }

@@ -10,7 +10,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
@@ -43,7 +43,7 @@ public class StickyMineRenderer extends EntityRenderer<StickyMineEntity> {
     }
 
     @Override
-    public ResourceLocation getTextureLocation(StickyMineEntity mine) {
+    public Identifier getTextureLocation(StickyMineEntity mine) {
         return TextureAtlas.LOCATION_BLOCKS;
     }
 }

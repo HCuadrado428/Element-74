@@ -1,5 +1,6 @@
 package com.dougg865.element74.neoforge;
 
+import com.dougg865.element74.network.GlidePayload;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.network.DronePayload;
 import com.dougg865.element74.network.JetpackPayload;
@@ -44,6 +45,7 @@ public class Element74NeoForge {
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToClient(ImpactPayload.TYPE, ImpactPayload.CODEC, (payload, context) -> ScreenShake.start(payload.strength()));
+        registrar.playToClient(GlidePayload.TYPE, GlidePayload.CODEC, (payload, context) -> payload.handle());
         registrar.playToServer(DetonatePayload.TYPE, DetonatePayload.CODEC, (payload, context) -> payload.handle((ServerPlayer) context.player()));
         registrar.playToServer(PunchPayload.TYPE, PunchPayload.CODEC, (payload, context) -> GauntletItem.quickPunch((ServerPlayer) context.player(), payload.pressed()));
         registrar.playToServer(JetpackPayload.TYPE, JetpackPayload.CODEC, (payload, context) -> payload.handle((ServerPlayer) context.player()));

@@ -22,11 +22,17 @@ public final class Hums {
     /** Si el motor de sonido no lo acepta (volumen a cero, sin canales), se vuelve a intentar pasado este tiempo. */
     private static final int RETRY = 20;
     private static final Map<Entity, Hum> ACTIVE = new HashMap<>();
+    /** Otros jugadores que planean, y hasta cuándo vale el último aviso. */
+    private static final Map<Integer, Long> GLIDERS = new HashMap<>();
+    private static final int GLIDE_LASTS = 30;
     private static int discs;
+    private static long now;
 
     private Hums() {}
 
     static void tick(Minecraft mc) {
+        now++;
+        GLIDERS.values().removeIf(until -> until < now);
         ACTIVE.values().removeIf(hum -> hum.entity.isRemoved() || hum.entity.level() != mc.level || hum.age > RETRY && !mc.getSoundManager().isActive(hum));
         ACTIVE.values().forEach(hum -> hum.age++);
         if (!ClientConfig.get().hums) return;
@@ -46,7 +52,16 @@ public final class Hums {
         if (entity instanceof SawDiscEntity disc) return disc.isStuck() ? null : new Disc(disc);
         if (entity instanceof ShieldEntity shield) return new Shield(shield);
         if (entity instanceof DroneEntity drone) return new Drone(drone);
-        return entity == mc.player && JetpackControls.isGliding() ? new Glide(entity) : null;
+        return isGliding(entity) ? new Glide(entity) : null;
+    }
+
+    private static boolean isGliding(Entity entity) {
+        return entity == Minecraft.getInstance().player ? JetpackControls.isGliding() : GLIDERS.containsKey(entity.getId());
+    }
+
+    public static void setGliding(int player, boolean gliding) {
+        if (gliding) GLIDERS.put(player, now + GLIDE_LASTS);
+        else GLIDERS.remove(player);
     }
 
     /** Los que se oyen ahora mismo. */
@@ -207,7 +222,7 @@ public final class Hums {
 
         @Override
         boolean running() {
-            return JetpackControls.isGliding();
+            return isGliding(entity);
         }
 
         @Override

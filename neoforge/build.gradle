@@ -3,6 +3,15 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
+// Solo para desarrollo: hace capturas del juego real. No entra en el jar.
+sourceSets {
+    devtools {
+        java.srcDir project(':common').file('src/devtools/java')
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
+}
+
 neoForge {
     version = neoforge_version
     // Automatically enable neoforge AccessTransformers if the file exists
@@ -14,8 +23,17 @@ neoForge {
         minecraftVersion = parchment_minecraft
         mappingsVersion = parchment_version
     }
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+        "${mod_id}_devtools" {
+            sourceSet sourceSets.devtools
+        }
+    }
     runs {
         configureEach {
+            loadedMods = [mods."${mod_id}"]
             systemProperty('neoforge.enabledGameTestNamespaces', mod_id)
             ideName = "NeoForge ${it.name.capitalize()} (${project.path})" // Unify the run config names with fabric
         }
@@ -33,13 +51,15 @@ neoForge {
         server {
             server()
         }
+        screenshots {
+            client()
+            sourceSet = sourceSets.devtools
+            loadedMods = [mods."${mod_id}", mods."${mod_id}_devtools"]
+            gameDirectory = file('runs/screenshots')
+            programArguments.addAll '--width', '1280', '--height', '720'
+        }
         gameTestServer {
             type = 'gameTestServer'
-        }
-    }
-    mods {
-        "${mod_id}" {
-            sourceSet sourceSets.main
         }
     }
 }

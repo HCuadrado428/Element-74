@@ -1,0 +1,8 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "All rights reserved"
+
+[[mods]]
+modId = "element74_devtools"
+version = "1"
+displayName = "Element 74 Devtools"

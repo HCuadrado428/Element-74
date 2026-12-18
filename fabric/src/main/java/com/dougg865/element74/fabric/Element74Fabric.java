@@ -1,5 +1,6 @@
 package com.dougg865.element74.fabric;
 
+import com.dougg865.element74.network.GlidePayload;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.network.DronePayload;
 import com.dougg865.element74.network.JetpackPayload;
@@ -41,6 +42,7 @@ public class Element74Fabric implements ModInitializer {
                 ResourceKey.create(Registries.PLACED_FEATURE, Element74.id("wolfram_ore")));
 
         PayloadTypeRegistry.playS2C().register(ImpactPayload.TYPE, ImpactPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(GlidePayload.TYPE, GlidePayload.CODEC);
         PayloadTypeRegistry.playC2S().register(DetonatePayload.TYPE, DetonatePayload.CODEC);
         PayloadTypeRegistry.playC2S().register(PunchPayload.TYPE, PunchPayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(PunchPayload.TYPE, (payload, context) -> GauntletItem.quickPunch(context.player(), payload.pressed()));

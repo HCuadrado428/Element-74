@@ -1,5 +1,6 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.network.GlidePayload;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.combat.GroundSlam;
@@ -29,6 +30,7 @@ import java.util.WeakHashMap;
 public class JetpackItem extends Item implements Equipable {
     public static final int BOOSTS = 3;
     private static final int PUNCH_WINDOW = 10;
+    private static final int GLIDE_NOTICE = 10;
 
     private static final class Flight {
         int used;
@@ -104,7 +106,9 @@ public class JetpackItem extends Item implements Equipable {
     }
 
     public static void setGliding(ServerPlayer player, boolean gliding) {
-        if (!gliding || isWearing(player)) FLIGHTS.computeIfAbsent(player, p -> new Flight()).gliding = gliding;
+        if (gliding && !isWearing(player)) return;
+        FLIGHTS.computeIfAbsent(player, p -> new Flight()).gliding = gliding;
+        GlidePayload.send(player, gliding);
     }
 
     @Override
@@ -128,6 +132,8 @@ public class JetpackItem extends Item implements Equipable {
         if (flight.gliding) {
             player.resetFallDistance();
             if (player.tickCount % 2 == 0) exhaust(player, 1, 0.01);
+            // Se repite por si alguien se acerca a mitad del planeo.
+            if (player.tickCount % GLIDE_NOTICE == 0) GlidePayload.send(player, true);
         }
     }
 

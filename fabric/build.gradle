@@ -5,6 +5,7 @@ plugins {
 // Solo para desarrollo: hace capturas del juego real. No entra en el jar.
 sourceSets {
     devtools {
+        java.srcDir project(':common').file('src/devtools/java')
         compileClasspath += main.compileClasspath + main.output
         runtimeClasspath += main.runtimeClasspath + main.output
     }

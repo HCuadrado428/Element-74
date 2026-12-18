@@ -23,4 +23,9 @@ public class NeoForgePlatform implements Platform {
     public void sendToClient(ServerPlayer player, CustomPacketPayload payload) {
         if (player.connection.hasChannel(payload)) PacketDistributor.sendToPlayer(player, payload);
     }
+
+    @Override
+    public void sendToTracking(ServerPlayer player, CustomPacketPayload payload) {
+        PacketDistributor.sendToPlayersTrackingEntity(player, payload);
+    }
 }

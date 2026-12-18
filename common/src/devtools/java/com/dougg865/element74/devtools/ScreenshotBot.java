@@ -1,9 +1,18 @@
 package com.dougg865.element74.devtools;
 
+import java.util.UUID;
+import com.dougg865.element74.item.JetpackItem;
+import com.dougg865.element74.registry.ModItems;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.EquipmentSlot;
+import io.netty.channel.embedded.EmbeddedChannel;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.Connection;
+import com.mojang.authlib.GameProfile;
 import com.dougg865.element74.entity.DroneEntity;
 import com.dougg865.element74.entity.ShieldEntity;
 import com.dougg865.element74.Element74;
-import net.fabricmc.fabric.api.client.itemgroup.v1.FabricCreativeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.CreativeModeTab;
@@ -15,8 +24,6 @@ import com.dougg865.element74.entity.SawDiscEntity;
 import com.dougg865.element74.entity.StickyMineEntity;
 import com.dougg865.element74.entity.TokenEntity;
 import com.dougg865.element74.registry.ModEntities;
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -42,7 +49,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Crea un mundo plano, prepara escenas y guarda una captura de cada una. */
-public class ScreenshotBot implements ClientModInitializer {
+public class ScreenshotBot {
+    /** Cada cargador reparte las pestañas a su manera. */
+    public interface TabOpener {
+        void open(CreativeModeInventoryScreen screen, CreativeModeTab tab);
+    }
+
     private record Step(int delay, Runnable action) {}
 
     private final Minecraft mc = Minecraft.getInstance();
@@ -50,13 +62,15 @@ public class ScreenshotBot implements ClientModInitializer {
     private boolean creating;
     private int index, waited;
 
-    @Override
-    public void onInitializeClient() {
+    private final TabOpener tabs;
+    private ServerPlayer friend;
+
+    public ScreenshotBot(TabOpener tabs) {
+        this.tabs = tabs;
         script();
-        ClientTickEvents.END_CLIENT_TICK.register(client -> tick());
     }
 
-    private void tick() {
+    public void tick() {
         if (mc.level == null || mc.player == null) {
             if (!creating && mc.getOverlay() == null && mc.screen != null && ++waited > 40) {
                 creating = true;
@@ -333,9 +347,7 @@ public class ScreenshotBot implements ClientModInitializer {
         step(10, () -> mc.setScreen(new CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), false)));
         step(5, () -> {
             CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(Element74.id("main"));
-            FabricCreativeInventoryScreen screen = (FabricCreativeInventoryScreen) mc.screen;
-            screen.switchToPage(screen.getPage(tab));
-            screen.setSelectedItemGroup(tab);
+            tabs.open((CreativeModeInventoryScreen) mc.screen, tab);
         });
         shot(5, "16_pestana_creativo");
         step(2, () -> {
@@ -361,6 +373,25 @@ public class ScreenshotBot implements ClientModInitializer {
         shot(5, "28_planeo");
         step(2, () -> mc.options.keyJump.setDown(false));
         shot(20, "29_fin_planeo");
+        // Otro jugador que planea cerca: se le tiene que oír.
+        step(2, () -> {
+            command("gamemode creative @p");
+            command("item replace entity @p armor.chest with minecraft:air");
+            command("tp @p 0.5 -60 0.5 0 -10");
+        });
+        step(60, () -> server((level, player) -> {
+            CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "Amigo"), false);
+            friend = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+            Connection connection = new Connection(PacketFlow.SERVERBOUND);
+            new EmbeddedChannel(connection);
+            level.getServer().getPlayerList().placeNewPlayer(connection, friend, cookie);
+            friend.connection.teleport(1.5, -58, 5.5, 150, 0);
+            friend.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModItems.JETPACK));
+        }));
+        step(20, () -> server((level, player) -> JetpackItem.setGliding(friend, true)));
+        shot(15, "30_planeo_ajeno");
+        step(1, () -> server((level, player) -> JetpackItem.setGliding(friend, false)));
+        shot(15, "31_fin_planeo_ajeno");
         step(10, () -> {});
     }
 

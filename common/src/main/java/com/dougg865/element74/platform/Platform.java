@@ -18,4 +18,7 @@ public interface Platform {
 
     /** No hace nada si ese cliente no conoce el mensaje. */
     void sendToClient(ServerPlayer player, CustomPacketPayload payload);
+
+    /** A los jugadores que tienen cerca a este, sin contarlo a él. */
+    void sendToTracking(ServerPlayer player, CustomPacketPayload payload);
 }

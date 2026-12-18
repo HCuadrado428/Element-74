@@ -1,5 +1,6 @@
 package com.dougg865.element74.fabric;
 
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.server.level.ServerPlayer;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import com.dougg865.element74.platform.Platform;
@@ -23,5 +24,10 @@ public class FabricPlatform implements Platform {
     @Override
     public void sendToClient(ServerPlayer player, CustomPacketPayload payload) {
         if (ServerPlayNetworking.canSend(player, payload.type())) ServerPlayNetworking.send(player, payload);
+    }
+
+    @Override
+    public void sendToTracking(ServerPlayer player, CustomPacketPayload payload) {
+        for (ServerPlayer other : PlayerLookup.tracking(player)) if (other != player) sendToClient(other, payload);
     }
 }

@@ -107,6 +107,7 @@
   "tooltip.element74.drone": "Recoge objetos y reparte minas",
   "message.element74.no_discs": "Sin discos",
   "message.element74.no_nails": "Sin clavos",
+  "tooltip.element74.sticky_mine.step": "En el suelo estalla al pisarla (agachado, no con las tuyas)",
   "key.element74.punch": "Puñetazo",
   "tooltip.element74.hydraulic_gauntlet.key": "%s: golpea sin tenerlo en la mano",
   "tooltip.element74.sticky_mine.chain": "Mantener %s: detonar de una en una",

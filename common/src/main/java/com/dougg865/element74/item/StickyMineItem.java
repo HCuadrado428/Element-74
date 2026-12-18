@@ -47,6 +47,7 @@ public class StickyMineItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         ItemTooltip.append(lines, "sticky_mine",
                 ItemTooltip.line("sticky_mine", "throw"),
+                ItemTooltip.line("sticky_mine", "step"),
                 ItemTooltip.line("sticky_mine", "detonate", Component.keybind("key.element74.detonate")),
                 ItemTooltip.line("sticky_mine", "chain", Component.keybind("key.element74.detonate")));
     }

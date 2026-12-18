@@ -14,6 +14,8 @@ public final class Config {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static Config instance = new Config();
 
+    /** No tocar: sirve para actualizar los valores por defecto que cambian entre versiones. */
+    public int version = 0;
     public float discDamage = 6;
     public float discOrbitDamage = 2;
     public float discGrindDamage = 2;
@@ -30,7 +32,7 @@ public final class Config {
     public float mineRadius = 4;
     public int maxMinesPerPlayer = 3;
     /** Parte del daño que te hace tu propia mina al saltar con ella. */
-    public float mineSelfDamageFactor = 0.35F;
+    public float mineSelfDamageFactor = 0.2F;
     /** Un árbol con más troncos que estos gasta un disco. */
     public int logsPerDisc = 32;
     public int maxTreeLogs = 256;
@@ -49,6 +51,11 @@ public final class Config {
         return instance;
     }
 
+    private void update() {
+        if (version < 1 && mineSelfDamageFactor == 0.35F) mineSelfDamageFactor = 0.2F;
+        version = 1;
+    }
+
     public static void load() {
         Path file = Platform.INSTANCE.configDir().resolve("element74.json");
         try {
@@ -56,6 +63,7 @@ public final class Config {
                 Config read = GSON.fromJson(Files.readString(file), Config.class);
                 if (read != null) instance = read;
             }
+            instance.update();
             Files.createDirectories(file.getParent());
             Files.writeString(file, GSON.toJson(instance));
         } catch (IOException | JsonParseException e) {

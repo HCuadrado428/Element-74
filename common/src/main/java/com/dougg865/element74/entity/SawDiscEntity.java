@@ -36,7 +36,7 @@ public class SawDiscEntity extends OwnedProjectile {
     public static final double SPEED = 1.4;
     public static final double ATTRACT_RANGE = 6;
     public static final double ORBIT_RADIUS = 2.5;
-    public static final int ORBIT_TICKS = 100;
+    public static final int ORBIT_TICKS = 160;
     private static final int FLY_TICKS = 200;
     /** Sin chocar con nada en este tiempo, vuelve a la mano. */
     private static final int MISS_TICKS = 60;
@@ -58,6 +58,8 @@ public class SawDiscEntity extends OwnedProjectile {
     private static final EntityDataAccessor<Byte> MODE = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> HOT = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> CAGE = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.INT);
+    /** Hueco que le toca en la órbita, en radianes. */
+    private static final EntityDataAccessor<Float> SLOT = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> MINE = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.INT);
 
     private int bouncesLeft = Config.get().discBounces;
@@ -65,6 +67,7 @@ public class SawDiscEntity extends OwnedProjectile {
     private int ticksSinceBounce;
     private int safeForOwnerUntil = OWNER_GRACE;
     private int nextClash = OWNER_GRACE;
+    private double phase = Double.NaN;
     private BlockPos stuckIn;
     private final Map<UUID, Integer> lastHit = new HashMap<>();
 
@@ -78,6 +81,7 @@ public class SawDiscEntity extends OwnedProjectile {
         builder.define(MINE, -1);
         builder.define(HOT, false);
         builder.define(CAGE, -1);
+        builder.define(SLOT, 0F);
     }
 
     @Override
@@ -238,6 +242,7 @@ public class SawDiscEntity extends OwnedProjectile {
 
     private void setMode(byte mode) {
         entityData.set(MODE, mode);
+        phase = Double.NaN;
         if (mode != FLYING) entityData.set(CAGE, -1);
         modeTicks = 0;
         ticksSinceBounce = 0;
@@ -368,14 +373,20 @@ public class SawDiscEntity extends OwnedProjectile {
     private void tickOrbit() {
         StickyMineEntity mine = orbitedMine();
         if (mine == null || modeTicks > ORBIT_TICKS) {
-            dropAsItem();
+            if (level().isClientSide) return;
+            if (getOwner() instanceof Player) comeBack();
+            else dropAsItem();
             return;
         }
+        if (!level().isClientSide) takeSlot(mine);
         // Gira en el plano de la cara donde está pegada la mina, para no meterse en la pared.
         Vec3 normal = Vec3.atLowerCornerOf(mine.face().getNormal());
         Vec3 u = mine.face().getAxis() == Direction.Axis.Y ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
         Vec3 w = normal.cross(u);
-        double angle = level().getGameTime() * ORBIT_SPEED + getId() * 2.4;
+        // Se acerca poco a poco a su hueco, para que al llegar otro disco se recoloquen sin saltos.
+        double slot = entityData.get(SLOT);
+        phase = Double.isNaN(phase) ? slot : phase + Math.IEEEremainder(slot - phase, 2 * Math.PI) * 0.12;
+        double angle = level().getGameTime() * ORBIT_SPEED + phase;
         Vec3 spoke = u.scale(Math.cos(angle)).add(w.scale(Math.sin(angle)));
         Vec3 center = orbitCenter(mine);
         Vec3 target = center.add(spoke.scale(ORBIT_RADIUS));
@@ -399,6 +410,18 @@ public class SawDiscEntity extends OwnedProjectile {
                 Feats.award(getOwner(), Feats.BLENDER);
             }
         }
+    }
+
+    /** Reparto a partes iguales: tres discos, uno cada 120 grados. */
+    private void takeSlot(StickyMineEntity mine) {
+        int before = 0;
+        int total = 0;
+        for (SawDiscEntity disc : level().getEntitiesOfClass(SawDiscEntity.class, mine.getBoundingBox().inflate(ATTRACT_RANGE + 1), d -> d.orbitedMine() == mine)) {
+            total++;
+            if (disc.getId() < getId()) before++;
+        }
+        float slot = (float) (2 * Math.PI * before / Math.max(1, total));
+        if (Math.abs(slot - entityData.get(SLOT)) > 1.0E-3) entityData.set(SLOT, slot);
     }
 
     private void scrape(BlockHitResult wall) {

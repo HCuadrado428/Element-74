@@ -128,6 +128,11 @@ public class ModGameTests {
         add(tests, "drone_waits_when_sneaking", ModGameTests::droneWaits);
         add(tests, "pets_are_safe", ModGameTests::petsSafe);
         add(tests, "drone_key_releases_it", ModGameTests::droneKey);
+        add(tests, "stepped_mine_explodes", ModGameTests::mineStepped);
+        add(tests, "stepping_launches_owner", ModGameTests::mineStepJump);
+        add(tests, "sneaking_owner_is_safe", ModGameTests::mineSneak);
+        add(tests, "mine_with_discs_waits", ModGameTests::mineWithDiscs);
+        add(tests, "orbiting_discs_spread_out", ModGameTests::discsSpread);
         add(tests, "detonation_flings_discs", ModGameTests::detonationFlings);
         return tests;
     }
@@ -353,8 +358,9 @@ public class ModGameTests {
             double distance = disc.position().distanceTo(mine.center());
             helper.assertTrue(distance > 1.5 && distance < 3.5, "Distancia " + distance);
         });
-        helper.runAfterDelay(130, () -> {
-            helper.assertTrue(disc.isRemoved(), "Sigue orbitando");
+        helper.runAfterDelay(SawDiscEntity.ORBIT_TICKS + 20, () -> {
+            helper.assertFalse(disc.isAlive() && disc.isOrbiting(), "Sigue orbitando");
+            disc.discard();
             finish(helper, player);
         });
     }
@@ -1035,6 +1041,65 @@ public class ModGameTests {
     }
 
     // --- Reacciones
+
+    private static void mineStepped(GameTestHelper helper) {
+        ServerPlayer player = distantPlayer(helper);
+        StickyMineEntity mine = mineOnFloor(helper, player, 5, 5);
+        Mob husk = mob(helper, EntityType.HUSK, 5.5, 5.5);
+        helper.runAfterDelay(5, () -> helper.assertTrue(mine.isAlive(), "Estalla sin dar tiempo a colocarla"));
+        helper.runAfterDelay(StickyMineEntity.ARM_TICKS + 4, () -> {
+            helper.assertTrue(mine.isRemoved(), "No estalla al pisarla");
+            helper.assertTrue(husk.isDeadOrDying() || husk.getHealth() < 10, "Poco daño");
+            finish(helper, player);
+        });
+    }
+
+    private static void mineStepJump(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 5.5);
+        player.setOnGround(true);
+        StickyMineEntity mine = mineOnFloor(helper, player, 5, 5);
+        helper.runAfterDelay(StickyMineEntity.ARM_TICKS + 4, () -> {
+            helper.assertTrue(mine.isRemoved(), "No estalla");
+            helper.assertTrue(has(helper, player, Feats.ELEVATOR), "No te lanza");
+            finish(helper, player);
+        });
+    }
+
+    private static void mineSneak(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 5.5);
+        player.setOnGround(true);
+        player.setShiftKeyDown(true);
+        StickyMineEntity mine = mineOnFloor(helper, player, 5, 5);
+        helper.runAfterDelay(StickyMineEntity.ARM_TICKS + 15, () -> {
+            helper.assertTrue(mine.isAlive() && mine.isAttached(), "Estalla aunque vayas agachado");
+            finish(helper, player);
+        });
+    }
+
+    private static void mineWithDiscs(GameTestHelper helper) {
+        ServerPlayer player = distantPlayer(helper);
+        StickyMineEntity mine = mineOnFloor(helper, player, 5, 5);
+        disc(helper, player.getUUID(), 2.5, 2.5, 5.5, new Vec3(1, 0, 0));
+        helper.runAfterDelay(6, () -> dummy(helper, 5.5, 5.5));
+        helper.runAfterDelay(StickyMineEntity.ARM_TICKS + 20, () -> {
+            helper.assertTrue(mine.isAlive() && mine.isAttached(), "Estalla con discos girando");
+            helper.assertTrue(MineManager.detonateAll(player) == 1 && mine.isPrimed(), "No se puede detonar a mano");
+            finish(helper, player);
+        });
+    }
+
+    private static void discsSpread(GameTestHelper helper) {
+        ServerPlayer player = distantPlayer(helper);
+        StickyMineEntity mine = mineOnFloor(helper, player, 5, 5);
+        SawDiscEntity first = disc(helper, player.getUUID(), 2.5, 2.5, 5.5, new Vec3(1, 0, 0));
+        SawDiscEntity second = disc(helper, player.getUUID(), 2.5, 2.7, 5.2, new Vec3(1, 0, 0));
+        helper.runAfterDelay(80, () -> {
+            helper.assertTrue(first.orbitedMine() == mine && second.orbitedMine() == mine, "No orbitan los dos");
+            double apart = first.position().distanceTo(second.position());
+            helper.assertTrue(apart > SawDiscEntity.ORBIT_RADIUS * 1.8, "Van pegados: " + apart);
+            finish(helper, player);
+        });
+    }
 
     private static void mineHops(GameTestHelper helper) {
         ServerPlayer player = distantPlayer(helper);

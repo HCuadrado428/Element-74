@@ -107,6 +107,7 @@
   "tooltip.element74.drone": "Picks up items and delivers mines",
   "message.element74.no_discs": "No blades",
   "message.element74.no_nails": "No nails",
+  "tooltip.element74.sticky_mine.step": "On the floor, explodes when stepped on (not yours while sneaking)",
   "key.element74.punch": "Punch",
   "tooltip.element74.hydraulic_gauntlet.key": "%s: punch without holding it",
   "tooltip.element74.sticky_mine.chain": "Hold %s: detonate one by one",

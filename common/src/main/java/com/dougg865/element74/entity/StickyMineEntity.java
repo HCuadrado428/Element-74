@@ -43,6 +43,8 @@ public class StickyMineEntity extends OwnedProjectile {
     /** Lo que tarda en explotar desde que salta: el margen para darle un puñetazo. */
     public static final int FUSE_TICKS = 14;
     private static final float PARRY_BOOST = 1.5F;
+    /** Recién puesta no salta al pisarla: da tiempo a colocarla y prepararse. */
+    public static final int ARM_TICKS = 12;
 
     private static final byte FLYING = 0, ON_BLOCK = 1, ON_ENTITY = 2, PRIMED = 3;
     private static final EntityDataAccessor<Byte> STATE = SynchedEntityData.defineId(StickyMineEntity.class, EntityDataSerializers.BYTE);
@@ -56,6 +58,7 @@ public class StickyMineEntity extends OwnedProjectile {
     boolean fromDrone;
     private int age;
     private int primedTicks;
+    private int settledTicks;
 
     public StickyMineEntity(EntityType<? extends StickyMineEntity> type, Level level) {
         super(type, level);
@@ -196,6 +199,7 @@ public class StickyMineEntity extends OwnedProjectile {
 
     private void settle(byte state) {
         entityData.set(STATE, state);
+        settledTicks = 0;
         setDeltaMovement(Vec3.ZERO);
         hasImpulse = true;
         playSound(SoundEvents.SLIME_BLOCK_PLACE, 0.8F, 1.2F);
@@ -211,7 +215,33 @@ public class StickyMineEntity extends OwnedProjectile {
 
     private void tickOnBlock() {
         if (level().isClientSide) return;
-        if (attachedTo == null || level().getBlockState(attachedTo).getCollisionShape(level(), attachedTo).isEmpty()) fall();
+        if (attachedTo == null || level().getBlockState(attachedTo).getCollisionShape(level(), attachedTo).isEmpty()) {
+            fall();
+            return;
+        }
+        if (++settledTicks == ARM_TICKS && face() == Direction.UP) playSound(SoundEvents.LEVER_CLICK, 0.5F, 1.8F);
+        if (settledTicks >= ARM_TICKS && face() == Direction.UP && isSteppedOn() && !hasDiscs()) detonate();
+    }
+
+    /** Pisarla la hace estallar al momento, sin salto: el salto y el puñetazo son solo para la detonación a mano. */
+    private boolean isSteppedOn() {
+        Vec3 base = position();
+        AABB plate = new AABB(base.x - 0.35, base.y, base.z - 0.35, base.x + 0.35, base.y + 0.35, base.z + 0.35);
+        return !level().getEntitiesOfClass(LivingEntity.class, plate, this::setsOff).isEmpty();
+    }
+
+    private boolean setsOff(LivingEntity e) {
+        if (!e.isAlive() || e.isSpectator() || Friendly.isPetOf(ownerId(), e)) return false;
+        // Volando por encima no cuenta.
+        if (!e.onGround() && e.getDeltaMovement().y >= 0) return false;
+        // Agachado pasas por encima de las tuyas sin peligro.
+        if (isOwnedBy(e.getUUID())) return !e.isShiftKeyDown();
+        return !(e instanceof Player player) || !(getOwner() instanceof Player owner) || owner.canHarmPlayer(player);
+    }
+
+    /** Con discos girando es una trampa: solo estalla si la detonas tú. */
+    public boolean hasDiscs() {
+        return !level().getEntitiesOfClass(SawDiscEntity.class, getBoundingBox().inflate(4), d -> d.orbitedMine() == this).isEmpty();
     }
 
     private void tickOnEntity() {

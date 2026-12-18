@@ -68,7 +68,12 @@ public final class MineManager {
         List<StickyMineEntity> mines = hiddenMinesOf(player);
         mines.sort(Comparator.comparingDouble(m -> m.distanceToSqr(player)));
         int perTick = Math.max(MIN_PER_TICK, (mines.size() + WAVE_TICKS - 1) / WAVE_TICKS);
-        for (int i = 0; i < mines.size(); i++) mines.get(i).detonateIn(1 + i / perTick);
+        for (int i = 0; i < mines.size(); i++) {
+            StickyMineEntity mine = mines.get(i);
+            // Donde no corre el tiempo, la cuenta atrás se quedaría esperando a que pase alguien.
+            if (((ServerLevel) mine.level()).isPositionEntityTicking(mine.blockPosition())) mine.detonateIn(1 + i / perTick);
+            else mine.detonate();
+        }
         return mines.size();
     }
 

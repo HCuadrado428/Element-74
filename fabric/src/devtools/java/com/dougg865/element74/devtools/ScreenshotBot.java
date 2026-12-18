@@ -341,6 +341,8 @@ public class ScreenshotBot implements ClientModInitializer {
         step(2, () -> {
             mc.setScreen(null);
             command("gamemode survival @p");
+        });
+        step(10, () -> {
             command("item replace entity @p armor.chest with element74:jetpack");
             command("tp @p 0.5 60 0.5 0 20");
         });

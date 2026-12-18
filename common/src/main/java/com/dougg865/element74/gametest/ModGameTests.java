@@ -522,7 +522,7 @@ public class ModGameTests {
 
     private static void keepTicking(GameTestHelper helper, ServerPlayer player) {
         ItemStack stack = player.getMainHandItem();
-        helper.onEachTick(() -> stack.getItem().inventoryTick(stack, helper.getLevel(), player, 0, true));
+        helper.onEachTick(() -> stack.getItem().inventoryTick(stack, helper.getLevel(), player, EquipmentSlot.MAINHAND));
     }
 
     private static void gauntletWall(GameTestHelper helper) {
@@ -739,9 +739,9 @@ public class ModGameTests {
         var outside = new net.minecraft.world.damagesource.DamageSource(tnt.typeHolder(), helper.absoluteVec(new Vec3(10.4, 3, 5.5)));
         var within = new net.minecraft.world.damagesource.DamageSource(tnt.typeHolder(), helper.absoluteVec(new Vec3(6.5, 3, 5.5)));
         helper.runAfterDelay(2, () -> {
-            helper.assertFalse(inside.hurt(outside, 10), "Deja pasar la explosión de fuera");
+            helper.assertFalse(inside.hurtServer(helper.getLevel(), outside, 10), "Deja pasar la explosión de fuera");
             helper.assertTrue(shield.health() < 1, "El escudo no nota la explosión");
-            helper.assertTrue(inside.hurt(within, 10), "Para también la de dentro");
+            helper.assertTrue(inside.hurtServer(helper.getLevel(), within, 10), "Para también la de dentro");
             shield.discard();
             finish(helper, player);
         });
@@ -790,7 +790,7 @@ public class ModGameTests {
         helper.assertFalse(JetpackItem.boost(player), "Da impulsos de más");
         player.setOnGround(true);
         ItemStack pack = player.getItemBySlot(EquipmentSlot.CHEST);
-        pack.getItem().inventoryTick(pack, helper.getLevel(), player, 38, false);
+        pack.getItem().inventoryTick(pack, helper.getLevel(), player, EquipmentSlot.CHEST);
         player.setOnGround(false);
         helper.assertTrue(JetpackItem.boost(player), "No recupera los impulsos en el suelo");
         finish(helper, player);
@@ -801,7 +801,7 @@ public class ModGameTests {
         ItemStack pack = player.getItemBySlot(EquipmentSlot.CHEST);
         player.fallDistance = 20;
         JetpackItem.setGliding(player, true);
-        pack.getItem().inventoryTick(pack, helper.getLevel(), player, 38, false);
+        pack.getItem().inventoryTick(pack, helper.getLevel(), player, EquipmentSlot.CHEST);
         helper.assertTrue(player.fallDistance == 0, "Planear no quita el daño de caída");
         finish(helper, player);
     }
@@ -869,7 +869,7 @@ public class ModGameTests {
     private static void petsSafe(GameTestHelper helper) {
         ServerPlayer player = boxer(helper, 1.5);
         Mob wolf = mob(helper, EntityType.WOLF, 4.5, 5.5);
-        ((net.minecraft.world.entity.TamableAnimal) wolf).setOwnerUUID(player.getUUID());
+        ((net.minecraft.world.entity.TamableAnimal) wolf).setOwner(player);
         Mob stray = mob(helper, EntityType.WOLF, 6.5, 5.5);
         disc(helper, player.getUUID(), 2.5, 2.4, 5.5, new Vec3(1, 0, 0));
         nail(helper, player, 2.5, 2.5, 5.5, new Vec3(1, 0, 0));
@@ -907,7 +907,7 @@ public class ModGameTests {
             player.causeFallDamage(15, 1, helper.getLevel().damageSources().fall());
             helper.assertTrue(player.getHealth() == health, "Se hace daño al caer");
             player.setOnGround(true);
-            pack.getItem().inventoryTick(pack, helper.getLevel(), player, 38, false);
+            pack.getItem().inventoryTick(pack, helper.getLevel(), player, EquipmentSlot.CHEST);
             helper.assertTrue(husk.getHealth() < husk.getMaxHealth() - 5, "La onda hace poco: " + (husk.getMaxHealth() - husk.getHealth()));
             helper.assertTrue(husk.getDeltaMovement().y > 0.4, "No lo levanta");
             finish(helper, player);
@@ -1111,8 +1111,8 @@ public class ModGameTests {
 
     private static void enchantmentsFit(GameTestHelper helper) {
         var registry = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
-        var rebound = registry.getHolderOrThrow(ModEnchantments.REBOUND);
-        var bfs = registry.getHolderOrThrow(ModEnchantments.BFS);
+        var rebound = registry.getOrThrow(ModEnchantments.REBOUND);
+        var bfs = registry.getOrThrow(ModEnchantments.BFS);
         helper.assertTrue(bfs.value().canEnchant(new ItemStack(ModItems.SAW_LAUNCHER)), "BFS no va en el lanzasierras");
         helper.assertFalse(bfs.value().canEnchant(new ItemStack(ModItems.NAIL_GUN)), "BFS va en la pistola");
         helper.assertFalse(Enchantment.areCompatible(rebound, bfs), "Rebote y BFS se pueden juntar");
@@ -1235,7 +1235,7 @@ public class ModGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.SAW_LAUNCHER));
         player.getInventory().setItem(9, new ItemStack(ModItems.SAW_BLADE, 3));
         ItemStack stack = player.getMainHandItem();
-        helper.onEachTick(() -> stack.getItem().inventoryTick(stack, helper.getLevel(), player, 0, true));
+        helper.onEachTick(() -> stack.getItem().inventoryTick(stack, helper.getLevel(), player, EquipmentSlot.MAINHAND));
         return player;
     }
 

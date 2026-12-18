@@ -67,7 +67,7 @@ public final class Hums {
     /** Los que se oyen ahora mismo. */
     public static List<String> playing() {
         var sounds = Minecraft.getInstance().getSoundManager();
-        return ACTIVE.values().stream().filter(sounds::isActive).map(hum -> hum.getLocation().getPath()).sorted().toList();
+        return ACTIVE.values().stream().filter(sounds::isActive).map(hum -> hum.getIdentifier().getPath()).sorted().toList();
     }
 
     private abstract static class Hum extends AbstractTickableSoundInstance {

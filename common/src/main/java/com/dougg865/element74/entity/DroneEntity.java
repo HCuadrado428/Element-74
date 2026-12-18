@@ -8,8 +8,6 @@ import com.dougg865.element74.registry.ModItems;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -335,7 +333,7 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
         BlockHitResult block = player.level().clip(new ClipContext(eye, eye.add(player.getLookAngle().scale(SEND_RANGE)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         Vec3 end = block.getLocation();
         EntityHitResult entity = ProjectileUtil.getEntityHitResult(player.level(), player, eye, end, new AABB(eye, end).inflate(1),
-                e -> e != player && e instanceof LivingEntity && e.isAlive() && e.isPickable() && !(e instanceof Player other && !player.canHarmPlayer(other)));
+                e -> e != player && e instanceof LivingEntity && e.isAlive() && e.isPickable() && !(e instanceof Player other && !player.canHarmPlayer(other)), 0.3F);
         if (entity == null && block.getType() != HitResult.Type.BLOCK) return tell(player, "message.element74.drone_too_far");
 
         boolean free = player.getAbilities().instabuild;
@@ -412,12 +410,12 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
 
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-        if (level().isClientSide() || isRemoved() || isInvulnerableTo(source)) return false;
+        if (isRemoved() || isInvulnerableToBase(source)) return false;
         if (source.getEntity() != null && isOwnedBy(source.getEntity().getUUID())) return false;
         health -= amount;
         playSound(ModSounds.DRONE_HURT, 0.8F, 1);
         if (health <= 0) {
-            ((ServerLevel) level()).sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY(), getZ(), 10, 0.2, 0.2, 0.2, 0.02);
+            level.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY(), getZ(), 10, 0.2, 0.2, 0.2, 0.02);
             playSound(ModSounds.DRONE_BREAK, 1, 1);
             if (recoverable) spawnAtLocation(level, DroneItem.withHealth(0));
             dropCargo();
@@ -427,28 +425,30 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
     }
 
     private void dropCargo() {
-        loot.forEach(this::spawnAtLocation);
+        if (level() instanceof ServerLevel server) cargo().forEach(stack -> spawnAtLocation(server, stack));
         loot.clear();
-        if (carriesMine() && mineRecoverable) spawnAtLocation(new ItemStack(ModItems.STICKY_MINE));
-        if (holdsToken() && tokenRecoverable) spawnAtLocation(new ItemStack(ModItems.WOLFRAM_TOKEN));
+    }
+
+    /** Lo que ha recogido y lo que lleva colgando. */
+    private List<ItemStack> cargo() {
+        List<ItemStack> all = new ArrayList<>(loot);
+        if (carriesMine() && mineRecoverable) all.add(new ItemStack(ModItems.STICKY_MINE));
+        if (holdsToken() && tokenRecoverable) all.add(new ItemStack(ModItems.WOLFRAM_TOKEN));
+        return all;
     }
 
     @Override
     protected void addAdditionalSaveData(ValueOutput tag) {
         super.addAdditionalSaveData(tag);
         tag.putFloat("Health", health);
-        ListTag items = new ListTag();
-        for (ItemStack stack : loot) items.add(stack.save(registryAccess()));
-        if (carriesMine() && mineRecoverable) items.add(new ItemStack(ModItems.STICKY_MINE).save(registryAccess()));
-        if (holdsToken() && tokenRecoverable) items.add(new ItemStack(ModItems.WOLFRAM_TOKEN).save(registryAccess()));
-        tag.put("Loot", items);
+        tag.store("Loot", ItemStack.CODEC.listOf(), cargo());
     }
 
     @Override
     protected void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
-        health = tag.getFloatOr("Health", 1);
+        health = tag.getFloatOr("Health", Config.get().droneHealth);
         loot.clear();
-        for (Tag item : tag.getList("Loot", Tag.TAG_COMPOUND)) ItemStack.parse(registryAccess(), item).ifPresent(loot::add);
+        tag.read("Loot", ItemStack.CODEC.listOf()).ifPresent(loot::addAll);
     }
 }

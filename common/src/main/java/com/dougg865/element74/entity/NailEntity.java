@@ -171,9 +171,7 @@ public class NailEntity extends OwnedProjectile {
     protected void readAdditionalSaveData(ValueInput tag) {
         super.readAdditionalSaveData(tag);
         stuckTicks = tag.getIntOr("StuckTicks", 0);
-        if (tag.contains("StuckIn")) {
-            stuckIn = BlockPos.of(tag.getLong("StuckIn"));
-            entityData.set(STUCK, true);
-        }
+        stuckIn = tag.getLong("StuckIn").map(BlockPos::of).orElse(null);
+        if (stuckIn != null) entityData.set(STUCK, true);
     }
 }

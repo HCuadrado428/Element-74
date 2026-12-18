@@ -1,5 +1,6 @@
 package com.dougg865.element74.item;
 
+import net.minecraft.world.entity.EntityReference;
 import net.minecraft.core.particles.ColorParticleOption;
 import java.util.function.Consumer;
 import net.minecraft.world.item.component.TooltipDisplay;
@@ -168,7 +169,7 @@ public class GauntletItem extends Item {
         for (Projectile shot : player.level().getEntitiesOfClass(Projectile.class, area, p -> !(p instanceof FishingHook) && p.getOwner() != player)) {
             double speed = shot.getDeltaMovement().length();
             if (speed < 0.1 || !inFront(player, shot, parryReach(player))) continue;
-            if (!shot.deflect(ProjectileDeflection.AIM_DEFLECT, player, player, true)) continue;
+            if (!shot.deflect(ProjectileDeflection.AIM_DEFLECT, player, EntityReference.of(player), true)) continue;
             shot.setDeltaMovement(look.scale(Math.max(1, speed * 1.5)));
             shot.hurtMarked = true;
             parried(player, shot);

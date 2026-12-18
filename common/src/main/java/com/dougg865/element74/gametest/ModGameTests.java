@@ -169,6 +169,7 @@ public class ModGameTests {
         add(tests, "bfs_disc_is_bigger", ModGameTests::bfs);
         add(tests, "rebound_adds_bounces", ModGameTests::rebound);
         add(tests, "conductor_shocks_pair", ModGameTests::conductor);
+        add(tests, "conductor_gun_shocks_pair", ModGameTests::conductorGun);
         add(tests, "aftershock_hits_behind", ModGameTests::aftershock);
         add(tests, "reservoir_adds_boosts", ModGameTests::reservoir);
         add(tests, "detonation_flings_discs", ModGameTests::detonationFlings);
@@ -1179,6 +1180,33 @@ public class ModGameTests {
             helper.assertTrue(first.getHealth() < 18 && second.getHealth() < 18, "No se pasan descargas: " + first.getHealth() + ", " + second.getHealth());
             helper.assertTrue(first.getHealth() > 8, "Demasiado daño: " + first.getHealth());
             helper.succeed();
+        });
+    }
+
+    /** Con la pistola encantada en la mano, no llamando al efecto a mano. */
+    private static void conductorGun(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 2.5);
+        ItemStack gun = enchanted(helper, ModItems.NAIL_GUN, ModEnchantments.CONDUCTOR, 1);
+        player.setItemInHand(InteractionHand.MAIN_HAND, gun);
+        Mob left = mob(helper, EntityType.HUSK, 7.5, 3.5);
+        Mob right = mob(helper, EntityType.HUSK, 7.5, 7.5);
+        StringBuilder log = new StringBuilder();
+        for (int i = 0; i < 6; i++) {
+            Mob target = i < 3 ? left : right;
+            helper.runAfterDelay(3 + i * 4, () -> {
+                player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target.getBoundingBox().getCenter());
+                player.getCooldowns().removeCooldown(ModItems.NAIL_GUN);
+                gun.getItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+            });
+        }
+        for (int t = 25; t <= 90; t += 5) {
+            int tick = t;
+            helper.runAfterDelay(t, () -> log.append(tick).append(": ").append(left.getHealth()).append("/").append(right.getHealth()).append("  "));
+        }
+        helper.runAfterDelay(92, () -> {
+            Element74.LOG.info("CONDUCTOR {}", log);
+            helper.assertTrue(left.getHealth() < 13 && right.getHealth() < 13, "No hay descargas: " + log);
+            finish(helper, player);
         });
     }
 

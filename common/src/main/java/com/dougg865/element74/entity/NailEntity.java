@@ -109,6 +109,8 @@ public class NailEntity extends OwnedProjectile {
         if (blocked) {
             if (!level().isClientSide) {
                 stuckIn = hit.getBlockPos();
+                // Asoma del bloque: se ve mejor y toma la luz de fuera.
+                setPos(to.subtract(getDeltaMovement().normalize().scale(0.2)));
                 entityData.set(STUCK, true);
                 playSound(SoundEvents.CHAIN_HIT, 0.6F, 1.8F);
             }

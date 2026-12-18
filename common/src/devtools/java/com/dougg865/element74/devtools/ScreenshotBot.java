@@ -346,7 +346,7 @@ public class ScreenshotBot {
         });
         step(10, () -> mc.setScreen(new CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), false)));
         step(5, () -> {
-            CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(Element74.id("main"));
+            CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(Element74.id("main"));
             tabs.open((CreativeModeInventoryScreen) mc.screen, tab);
         });
         shot(5, "16_pestana_creativo");

@@ -469,7 +469,7 @@ public class ModGameTests {
         var nailed = ModEffects.NAILED;
         for (int i = 0; i < 2; i++) helper.runAfterDelay(1 + i * 5, () -> nail(helper, player, 2.5, 3, 5.5, new Vec3(1, 0, 0)));
         helper.runAfterDelay(10, () -> {
-            helper.assertTrue(target.getHealth() <= 17, "Dos clavos hacen " + (20 - target.getHealth()));
+            helper.assertTrue(target.getHealth() <= 17, "Dos clavos hacen " + (20 - target.getHealth()) + " " + target.getLastDamageSource() + " inv " + target.invulnerableTime + " tag " + com.dougg865.element74.combat.ModDamage.source(helper.getLevel(), com.dougg865.element74.combat.ModDamage.NAIL, player, player).is(net.minecraft.tags.DamageTypeTags.BYPASSES_COOLDOWN) + " pos " + helper.relativePos(target.blockPosition()) + " " + helper.getLevel().getEntitiesOfClass(NailEntity.class, target.getBoundingBox().inflate(8)).stream().map(n -> n.position() + "/" + n.tickCount).toList());
             helper.assertFalse(target.hasEffect(nailed), "Se clava con dos");
             nail(helper, player, 2.5, 3, 5.5, new Vec3(1, 0, 0));
         });
@@ -521,7 +521,7 @@ public class ModGameTests {
         TokenEntity token = token(helper, player, 5.5, 4, 2.5);
         nail(helper, player, 1.5, 4.2, 2.5, new Vec3(1, 0, 0));
         helper.runAfterDelay(6, () -> {
-            helper.assertTrue(token.isAlive(), "Gasta la ficha sin enemigos");
+            helper.assertTrue(token.isAlive(), "Gasta la ficha sin enemigos " + token.getRemovalReason() + " vaca " + cow.getHealth() + " " + helper.getLevel().getEntitiesOfClass(LivingEntity.class, cow.getBoundingBox().inflate(16)));
             helper.assertTrue(cow.getHealth() == cow.getMaxHealth(), "Dispara a una vaca");
             finish(helper, player);
         });
@@ -1369,7 +1369,7 @@ public class ModGameTests {
         Mob walker = mob(helper, EntityType.HUSK, 5.5, 5.5);
         helper.runAfterDelay(40, () -> {
             helper.assertTrue(mine.isAlive(), "Estalla al pisarla");
-            helper.assertTrue(walker.getHealth() == walker.getMaxHealth(), "Le ha hecho daño");
+            helper.assertTrue(walker.getHealth() == walker.getMaxHealth(), "Le ha hecho daño " + walker.getLastDamageSource() + " " + walker.getHealth() + "/" + walker.getMaxHealth());
             helper.assertFalse(mine.isPickable(), "Se puede apuntar a ella");
             helper.assertTrue(MineManager.detonateAll(player) == 0 && !MineManager.detonateNext(player), "La orden normal la detona");
             helper.assertTrue(MineManager.detonateHidden(player) == 1, "Su orden no la detona");

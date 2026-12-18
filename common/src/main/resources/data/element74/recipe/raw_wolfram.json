@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "raw_wolfram",
+  "ingredients": [
+    "minecraft:raw_iron",
+    "minecraft:netherite_scrap"
+  ],
+  "result": {
+    "id": "element74:raw_wolfram",
+    "count": 4
+  }
+}

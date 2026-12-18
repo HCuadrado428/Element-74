@@ -1,8 +1,0 @@
-{
-  "type": "minecraft:function",
-  "function": "element74:ore_drops_raw",
-  "environment": "minecraft:default",
-  "structure": "element74:empty",
-  "max_ticks": 200,
-  "required": true
-}

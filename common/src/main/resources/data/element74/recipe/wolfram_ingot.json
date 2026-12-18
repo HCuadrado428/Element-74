@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "wolfram_ingot",
+  "ingredients": [
+    "minecraft:iron_ingot",
+    "minecraft:netherite_scrap"
+  ],
+  "result": {
+    "id": "element74:wolfram_ingot",
+    "count": 4
+  }
+}

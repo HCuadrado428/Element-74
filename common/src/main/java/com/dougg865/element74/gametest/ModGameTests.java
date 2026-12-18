@@ -25,7 +25,6 @@ import com.dougg865.element74.entity.SawDiscEntity;
 import com.dougg865.element74.entity.StickyMineEntity;
 import com.dougg865.element74.entity.TokenEntity;
 import com.dougg865.element74.item.GauntletItem;
-import com.dougg865.element74.registry.ModBlocks;
 import com.dougg865.element74.registry.ModEffects;
 import com.dougg865.element74.registry.ModEntities;
 import com.dougg865.element74.registry.ModItems;
@@ -44,19 +43,17 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 
 /** Pruebas dentro de un servidor real. No se incluyen en el jar final. */
 public class ModGameTests {
-    private static final String[] RECIPES = {"wolfram_ingot_from_smelting", "wolfram_ingot_from_blasting", "wolfram_ingot_from_block",
+    private static final String[] RECIPES = {"wolfram_ingot", "raw_wolfram", "wolfram_ingot_from_smelting", "wolfram_ingot_from_blasting", "wolfram_ingot_from_block",
             "wolfram_ingot_from_nuggets", "wolfram_block", "wolfram_nugget", "wolfram_plate", "wolfram_gear", "energy_core",
             "saw_blade", "saw_launcher", "sticky_mine", "nail", "nail_gun", "hydraulic_gauntlet", "wolfram_token", "shield_emitter", "jetpack", "drone"};
 
@@ -66,8 +63,6 @@ public class ModGameTests {
     /** Cada prueba tiene además su archivo en data/element74/test_instance. */
     public static void register(Registrar<Consumer<GameTestHelper>> r) {
         r.register("recipes_load", ModGameTests::recipesLoad);
-        r.register("ore_drops_raw", ModGameTests::oreDropsRaw);
-        r.register("ore_feature_loads", ModGameTests::oreFeatureLoads);
         r.register("disc_bounces", ModGameTests::discBounces);
         r.register("disc_corner", ModGameTests::discCorner);
         r.register("disc_pierces", ModGameTests::discPierces);
@@ -149,26 +144,6 @@ public class ModGameTests {
             helper.assertTrue(helper.getLevel().getServer().getRecipeManager().byKey(ResourceKey.create(Registries.RECIPE, Element74.id(name))).isPresent(), "Falta la receta " + name);
             helper.assertTrue(helper.getLevel().getServer().getAdvancements().get(Element74.id("recipes/" + name)) != null, "No se desbloquea " + name);
         }
-        helper.succeed();
-    }
-
-    private static void oreDropsRaw(GameTestHelper helper) {
-        var ore = ModBlocks.DEEPSLATE_WOLFRAM_ORE.defaultBlockState();
-        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
-        var drops = Block.getDrops(ore, helper.getLevel(), pos, null, null, new ItemStack(Items.DIAMOND_PICKAXE));
-        helper.assertTrue(drops.size() == 1 && drops.get(0).is(ModItems.RAW_WOLFRAM), "La mena suelta " + drops);
-        helper.assertTrue(new ItemStack(Items.DIAMOND_PICKAXE).isCorrectToolForDrops(ore), "El pico de diamante no vale");
-        helper.assertFalse(new ItemStack(Items.IRON_PICKAXE).isCorrectToolForDrops(ore), "El pico de hierro vale y no debería");
-        helper.succeed();
-    }
-
-    private static void oreFeatureLoads(GameTestHelper helper) {
-        var key = ResourceKey.create(Registries.PLACED_FEATURE, Element74.id("wolfram_ore"));
-        var feature = helper.getLevel().registryAccess().lookupOrThrow(Registries.PLACED_FEATURE).get(key);
-        helper.assertTrue(feature.isPresent(), "Falta la generación de la mena");
-        var biome = helper.getLevel().getServer().overworld().registryAccess().lookupOrThrow(Registries.BIOME).getValueOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS);
-        boolean found = biome.getGenerationSettings().features().stream().anyMatch(set -> set.contains(feature.get()));
-        helper.assertTrue(found, "La mena no está en los biomas");
         helper.succeed();
     }
 

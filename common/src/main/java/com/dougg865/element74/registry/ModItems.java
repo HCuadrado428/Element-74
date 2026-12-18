@@ -59,7 +59,6 @@ public final class ModItems {
     public static final Item WOLFRAM_PLATE = add("wolfram_plate");
     public static final Item WOLFRAM_GEAR = add("wolfram_gear");
     public static final Item ENERGY_CORE = add("energy_core");
-    public static final Item DEEPSLATE_WOLFRAM_ORE = add("deepslate_wolfram_ore", p -> new BlockItem(ModBlocks.DEEPSLATE_WOLFRAM_ORE, p), Item.Properties::useBlockDescriptionPrefix);
     public static final Item WOLFRAM_BLOCK = add("wolfram_block", p -> new BlockItem(ModBlocks.WOLFRAM_BLOCK, p), Item.Properties::useBlockDescriptionPrefix);
 
     private ModItems() {}

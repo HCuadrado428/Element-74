@@ -1,7 +1,7 @@
 {
   "display": {
     "icon": {
-      "id": "element74:raw_wolfram"
+      "id": "element74:wolfram_ingot"
     },
     "title": {
       "translate": "advancement.element74.root"
@@ -17,7 +17,10 @@
       "conditions": {
         "items": [
           {
-            "items": "element74:raw_wolfram"
+            "items": [
+              "element74:raw_wolfram",
+              "element74:wolfram_ingot"
+            ]
           }
         ]
       }

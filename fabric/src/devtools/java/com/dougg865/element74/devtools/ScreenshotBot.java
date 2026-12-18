@@ -339,7 +339,7 @@ public class ScreenshotBot implements ClientModInitializer {
         });
         shot(5, "16_pestana_creativo");
         step(2, () -> {
-            mc.setScreen(null);
+            mc.screen.onClose();
             command("gamemode survival @p");
         });
         step(10, () -> {

@@ -1,5 +1,9 @@
 package com.dougg865.element74.gametest;
 
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.Connection;
+import io.netty.channel.embedded.EmbeddedChannel;
+import com.mojang.authlib.GameProfile;
 import com.dougg865.element74.registry.ModSounds;
 import com.google.gson.JsonParser;
 import java.io.IOException;
@@ -151,8 +155,11 @@ public class ModGameTests {
         return tests;
     }
 
+    /** Juntas se estorban: hay jugadores, discos y explosiones en todas. */
+    private static final int TESTS_AT_ONCE = 20;
+
     private static void add(List<TestFunction> tests, String name, Consumer<GameTestHelper> test) {
-        tests.add(new TestFunction("defaultBatch", Element74.MOD_ID + "." + name, Element74.MOD_ID + ":empty", Rotation.NONE, 200, 0L, true, test));
+        tests.add(new TestFunction("batch" + tests.size() / TESTS_AT_ONCE, Element74.MOD_ID + "." + name, Element74.MOD_ID + ":empty", Rotation.NONE, 200, 0L, true, test));
     }
 
     // --- Material
@@ -239,8 +246,27 @@ public class ModGameTests {
 
     // --- Mina
 
+    /** Como el de la propia clase de pruebas, pero con un canal de red: Forge lo necesita al entrar. */
+    private static ServerPlayer mockPlayer(GameTestHelper helper) {
+        ServerPlayer player = new ServerPlayer(helper.getLevel().getServer(), helper.getLevel(), new GameProfile(UUID.randomUUID(), "test-mock-player")) {
+            @Override
+            public boolean isSpectator() {
+                return false;
+            }
+
+            @Override
+            public boolean isCreative() {
+                return true;
+            }
+        };
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        helper.getLevel().getServer().getPlayerList().placeNewPlayer(connection, player);
+        return player;
+    }
+
     private static ServerPlayer player(GameTestHelper helper) {
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ServerPlayer player = mockPlayer(helper);
         player.moveTo(helper.absoluteVec(new Vec3(5.5, 2, 5.5)));
         player.setNoGravity(true);
         return player;

@@ -81,13 +81,13 @@ public class SawDiscEntity extends OwnedProjectile {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(MODE, FLYING);
-        builder.define(MINE, -1);
-        builder.define(HOT, false);
-        builder.define(CAGE, -1);
-        builder.define(BIG, false);
-        builder.define(SLOT, 0F);
+    protected void defineSynchedData() {
+        entityData.define(MODE, FLYING);
+        entityData.define(MINE, -1);
+        entityData.define(HOT, false);
+        entityData.define(CAGE, -1);
+        entityData.define(BIG, false);
+        entityData.define(SLOT, 0F);
     }
 
     @Override
@@ -104,10 +104,10 @@ public class SawDiscEntity extends OwnedProjectile {
 
     /** Encantamientos del lanzasierras. Antes de dispararlo. */
     public void applyEnchantments(ItemStack launcher) {
-        boolean big = ModEnchantments.has(level(), ModEnchantments.BFS, launcher);
+        boolean big = ModEnchantments.has(ModEnchantments.BFS, launcher);
         entityData.set(BIG, big);
         int base = Config.get().discBounces;
-        maxBounces = big ? Math.max(1, base - 2) : base + 2 * ModEnchantments.level(level(), ModEnchantments.REBOUND, launcher);
+        maxBounces = big ? Math.max(1, base - 2) : base + 2 * ModEnchantments.level(ModEnchantments.REBOUND, launcher);
         bouncesLeft = maxBounces;
     }
 
@@ -500,7 +500,7 @@ public class SawDiscEntity extends OwnedProjectile {
             lastHit.put(target.getUUID(), tickCount);
             if (target.hurt(ModDamage.source(level(), ModDamage.SAW, this, owner), amount)) {
                 playSound(ModSounds.SAW_CUT, 0.7F, 0.9F + random.nextFloat() * 0.2F);
-                if (isHot()) target.igniteForSeconds(4);
+                if (isHot()) target.setSecondsOnFire(4);
             }
         }
     }
@@ -519,9 +519,9 @@ public class SawDiscEntity extends OwnedProjectile {
     }
 
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
         // En órbita el cliente calcula la posición; las correcciones darían tirones.
-        if (!isOrbiting()) super.lerpTo(x, y, z, yRot, xRot, steps);
+        if (!isOrbiting()) super.lerpTo(x, y, z, yRot, xRot, steps, teleport);
     }
 
     @Override

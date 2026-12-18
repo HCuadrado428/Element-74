@@ -1,0 +1,21 @@
+{
+  "parent": "element74:feats/root",
+  "display": {
+    "icon": {
+      "item": "element74:saw_blade"
+    },
+    "title": {
+      "translate": "advancement.element74.clash"
+    },
+    "description": {
+      "translate": "advancement.element74.clash.desc"
+    },
+    "hidden": true,
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

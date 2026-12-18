@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "group": "wolfram_ingot",
+  "ingredient": {
+    "item": "element74:raw_wolfram"
+  },
+  "result": "element74:wolfram_ingot",
+  "experience": 1.0,
+  "cookingtime": 200
+}

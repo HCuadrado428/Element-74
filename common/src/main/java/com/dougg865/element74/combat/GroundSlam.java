@@ -28,7 +28,7 @@ public final class GroundSlam {
     public static void land(ServerPlayer player, double height) {
         if (height < MIN_HEIGHT) return;
         float power = (float) Math.min(1, height / FULL_HEIGHT);
-        int crater = ModEnchantments.level(player.level(), ModEnchantments.CRATER, player.getItemBySlot(EquipmentSlot.CHEST));
+        int crater = ModEnchantments.level(ModEnchantments.CRATER, player.getItemBySlot(EquipmentSlot.CHEST));
         double radius = 3 + 3 * power + crater;
         ServerLevel level = player.serverLevel();
         Config config = Config.get();

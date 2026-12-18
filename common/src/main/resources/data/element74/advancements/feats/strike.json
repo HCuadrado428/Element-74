@@ -1,0 +1,21 @@
+{
+  "parent": "element74:feats/root",
+  "display": {
+    "icon": {
+      "item": "element74:hydraulic_gauntlet"
+    },
+    "title": {
+      "translate": "advancement.element74.strike"
+    },
+    "description": {
+      "translate": "advancement.element74.strike.desc"
+    },
+    "hidden": true,
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

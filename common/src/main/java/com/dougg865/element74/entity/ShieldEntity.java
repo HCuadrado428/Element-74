@@ -56,10 +56,10 @@ public class ShieldEntity extends InterpolatedEntity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(HEALTH, 1F);
-        builder.define(ROLLING, false);
-        builder.define(ENDING, false);
+    protected void defineSynchedData() {
+        entityData.define(HEALTH, 1F);
+        entityData.define(ROLLING, false);
+        entityData.define(ENDING, false);
     }
 
     @Override

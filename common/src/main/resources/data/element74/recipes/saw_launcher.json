@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "ppc",
+    "gkg",
+    "pp "
+  ],
+  "key": {
+    "p": {
+      "item": "element74:wolfram_plate"
+    },
+    "c": {
+      "item": "minecraft:copper_ingot"
+    },
+    "g": {
+      "item": "element74:wolfram_gear"
+    },
+    "k": {
+      "item": "element74:energy_core"
+    }
+  },
+  "result": {
+    "item": "element74:saw_launcher"
+  }
+}

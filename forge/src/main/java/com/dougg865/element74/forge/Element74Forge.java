@@ -1,36 +1,29 @@
-package com.dougg865.element74.neoforge;
+package com.dougg865.element74.forge;
 
-import com.dougg865.element74.network.GlidePayload;
-import com.dougg865.element74.registry.ModSounds;
-import com.dougg865.element74.network.DronePayload;
-import com.dougg865.element74.network.JetpackPayload;
-import com.dougg865.element74.item.GauntletItem;
-import com.dougg865.element74.network.PunchPayload;
-import com.dougg865.element74.client.ScreenShake;
-import com.dougg865.element74.network.ImpactPayload;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.Element74;
-import com.dougg865.element74.item.SawLauncherItem;
-import com.dougg865.element74.network.DetonatePayload;
-import com.dougg865.element74.network.GrindPayload;
 import com.dougg865.element74.registry.ModBlocks;
 import com.dougg865.element74.registry.ModEffects;
+import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.registry.ModEntities;
 import com.dougg865.element74.registry.ModItems;
+import com.dougg865.element74.registry.ModSounds;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
-import net.neoforged.neoforge.registries.RegisterEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraftforge.registries.RegisterEvent;
 
 @Mod(Element74.MOD_ID)
-public class Element74NeoForge {
-    public Element74NeoForge(IEventBus bus) {
+public class Element74Forge {
+    public Element74Forge() {
+        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         Config.load();
-        bus.addListener(Element74NeoForge::register);
-        bus.addListener(Element74NeoForge::registerPayloads);
+        bus.addListener(Element74Forge::register);
+        ForgeNetwork.register();
+        if (FMLEnvironment.dist == Dist.CLIENT) Element74ForgeClient.init(bus);
     }
 
     private static void register(RegisterEvent event) {
@@ -38,18 +31,8 @@ public class Element74NeoForge {
         event.register(Registries.SOUND_EVENT, helper -> ModSounds.register((name, sound) -> helper.register(Element74.id(name), sound)));
         event.register(Registries.ITEM, helper -> ModItems.register((name, item) -> helper.register(Element74.id(name), item)));
         event.register(Registries.MOB_EFFECT, helper -> ModEffects.register((name, effect) -> helper.register(Element74.id(name), effect)));
+        event.register(Registries.ENCHANTMENT, helper -> ModEnchantments.register((name, enchantment) -> helper.register(Element74.id(name), enchantment)));
         event.register(Registries.ENTITY_TYPE, helper -> ModEntities.register((name, type) -> helper.register(Element74.id(name), type)));
         event.register(Registries.CREATIVE_MODE_TAB, helper -> helper.register(Element74.id("main"), ModItems.createTab()));
-    }
-
-    private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("1");
-        registrar.playToClient(ImpactPayload.TYPE, ImpactPayload.CODEC, (payload, context) -> ScreenShake.start(payload.strength()));
-        registrar.playToClient(GlidePayload.TYPE, GlidePayload.CODEC, (payload, context) -> payload.handle());
-        registrar.playToServer(DetonatePayload.TYPE, DetonatePayload.CODEC, (payload, context) -> payload.handle((ServerPlayer) context.player()));
-        registrar.playToServer(PunchPayload.TYPE, PunchPayload.CODEC, (payload, context) -> GauntletItem.quickPunch((ServerPlayer) context.player(), payload.pressed()));
-        registrar.playToServer(JetpackPayload.TYPE, JetpackPayload.CODEC, (payload, context) -> payload.handle((ServerPlayer) context.player()));
-        registrar.playToServer(DronePayload.TYPE, DronePayload.CODEC, (payload, context) -> DronePayload.handle((ServerPlayer) context.player()));
-        registrar.playToServer(GrindPayload.TYPE, GrindPayload.CODEC, (payload, context) -> SawLauncherItem.grind((ServerPlayer) context.player()));
     }
 }

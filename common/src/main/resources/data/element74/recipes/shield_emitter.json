@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "cpc",
+    "pkp",
+    "cpc"
+  ],
+  "key": {
+    "c": {
+      "item": "minecraft:copper_ingot"
+    },
+    "p": {
+      "item": "element74:wolfram_plate"
+    },
+    "k": {
+      "item": "element74:energy_core"
+    }
+  },
+  "result": {
+    "item": "element74:shield_emitter"
+  }
+}

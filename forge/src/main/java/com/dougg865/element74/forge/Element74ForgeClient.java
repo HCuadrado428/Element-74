@@ -1,26 +1,24 @@
-package com.dougg865.element74.neoforge;
+package com.dougg865.element74.forge;
 
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import com.dougg865.element74.client.ClientConfig;
+import com.dougg865.element74.client.ClientHooks;
 import com.dougg865.element74.client.Hud;
 import net.minecraft.client.KeyMapping;
-import com.dougg865.element74.Element74;
-import com.dougg865.element74.client.ClientHooks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.event.RenderGuiEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
 
-@Mod(value = Element74.MOD_ID, dist = Dist.CLIENT)
-public class Element74NeoForgeClient {
-    public Element74NeoForgeClient(IEventBus bus) {
+final class Element74ForgeClient {
+    private Element74ForgeClient() {}
+
+    static void init(IEventBus bus) {
         bus.addListener((RegisterKeyMappingsEvent event) -> {
             for (KeyMapping key : ClientHooks.KEYS) event.register(key);
         });
@@ -31,7 +29,9 @@ public class Element74NeoForgeClient {
             }
         }));
         ClientConfig.load();
-        NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post event) -> Hud.render(event.getGuiGraphics()));
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> ClientHooks.tick(Minecraft.getInstance()));
+        MinecraftForge.EVENT_BUS.addListener((RenderGuiEvent.Post event) -> Hud.render(event.getGuiGraphics()));
+        MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {
+            if (event.phase == TickEvent.Phase.END) ClientHooks.tick(Minecraft.getInstance());
+        });
     }
 }

@@ -28,7 +28,7 @@ public abstract class ItemRendererMixin {
         if (stack.getItem() instanceof DroneItem) {
             Minecraft mc = Minecraft.getInstance();
             boolean flying = context == ItemDisplayContext.NONE && mc.level != null;
-            float time = flying ? mc.level.getGameTime() % 360000 + mc.getTimer().getGameTimeDeltaPartialTick(false) : 0;
+            float time = flying ? mc.level.getGameTime() % 360000 + mc.getFrameTime() : 0;
             DroneRenderer.propellers(pose, buffers, light, overlay, time);
             return;
         }
@@ -36,11 +36,11 @@ public abstract class ItemRendererMixin {
         float size = context.firstPerson() ? BladeSpin.loaded() : 1;
         if (size <= 0) return;
         Minecraft client = Minecraft.getInstance();
-        if (client.level != null && ModEnchantments.has(client.level, ModEnchantments.BFS, stack)) size *= 1.4F;
+        if (client.level != null && ModEnchantments.has(ModEnchantments.BFS, stack)) size *= 1.4F;
         pose.pushPose();
         pose.translate(8 / 16F, 9 / 16F, -3 / 16F);
         if (context.firstPerson()) {
-            float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+            float partialTick = Minecraft.getInstance().getFrameTime();
             pose.mulPose(Axis.YP.rotationDegrees(BladeSpin.inHand(partialTick)));
         }
         pose.scale(size, 1, size);

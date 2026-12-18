@@ -1,5 +1,7 @@
 package com.dougg865.element74.entity;
 
+import com.dougg865.element74.combat.SafeFall;
+import com.dougg865.element74.Compat;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.combat.Friendly;
 import com.dougg865.element74.network.ImpactPayload;
@@ -65,10 +67,10 @@ public class StickyMineEntity extends OwnedProjectile {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(STATE, FLYING);
-        builder.define(FACE, (byte) Direction.UP.get3DDataValue());
-        builder.define(HOST, -1);
+    protected void defineSynchedData() {
+        entityData.define(STATE, FLYING);
+        entityData.define(FACE, (byte) Direction.UP.get3DDataValue());
+        entityData.define(HOST, -1);
     }
 
     @Override
@@ -86,7 +88,7 @@ public class StickyMineEntity extends OwnedProjectile {
     /** La pega al bloque o criatura que el jugador tiene delante y a su alcance. Falso si no hay nada. */
     public boolean placeWhereLooking(Player player) {
         Vec3 eye = player.getEyePosition();
-        BlockHitResult block = clip(eye, eye.add(player.getLookAngle().scale(player.blockInteractionRange())));
+        BlockHitResult block = clip(eye, eye.add(player.getLookAngle().scale(Compat.reach(player))));
         Vec3 end = block.getLocation();
         EntityHitResult entity = ProjectileUtil.getEntityHitResult(level(), player, eye, end, new AABB(eye, end).inflate(1),
                 e -> e != player && canHitEntity(e));
@@ -338,8 +340,7 @@ public class StickyMineEntity extends OwnedProjectile {
         target.setDeltaMovement(away.x, 0.35 + 0.95 * power, away.z);
         target.hurtMarked = true;
         if (target instanceof ServerPlayer player) {
-            player.currentImpulseImpactPos = player.position();
-            player.setIgnoreFallDamageFromCurrentImpulse(true);
+            SafeFall.from(player, player.getY());
             ImpactPayload.send(player, 0.8F);
             if (power > 0.6) Feats.award(player, Feats.ELEVATOR);
         }

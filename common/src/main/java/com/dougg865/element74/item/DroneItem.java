@@ -1,5 +1,6 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.Compat;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.entity.DroneEntity;
@@ -55,7 +56,7 @@ public class DroneItem extends Item {
         drone.deploy(player, Config.get().droneHealth * (1 - stack.getDamageValue() / (float) BROKEN), !player.getAbilities().instabuild);
         player.level().addFreshEntity(drone);
         drone.playSound(ModSounds.DRONE_ON, 0.8F, 1);
-        stack.consume(1, player);
+        Compat.consume(stack, player);
     }
 
     /** Suelta el primer dron en buen estado que lleve. Falso si no hay ninguno. */
@@ -75,7 +76,7 @@ public class DroneItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
         if (stack.getDamageValue() >= BROKEN) lines.add(Component.translatable("message.element74.drone_broken").withStyle(ChatFormatting.RED));
         ItemTooltip.append(lines, "drone",
                 ItemTooltip.line("drone", "deploy", Component.keybind("key.element74.drone")),

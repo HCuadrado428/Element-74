@@ -1,7 +1,6 @@
 package com.dougg865.element74.entity;
 
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.server.level.ServerEntity;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.nbt.CompoundTag;
@@ -71,9 +70,9 @@ public abstract class OwnedProjectile extends Entity implements TraceableEntity 
 
     /** El cliente recibe quién es el dueño, para marcarle lo suyo. */
     @Override
-    public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity tracker) {
+    public Packet<ClientGamePacketListener> getAddEntityPacket() {
         Entity owner = getOwner();
-        return new ClientboundAddEntityPacket(this, tracker, owner == null ? 0 : owner.getId());
+        return new ClientboundAddEntityPacket(this, owner == null ? 0 : owner.getId());
     }
 
     /** Color del contorno. */

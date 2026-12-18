@@ -156,7 +156,7 @@ public class ModGameTests {
     private static void recipesLoad(GameTestHelper helper) {
         for (String name : RECIPES) {
             helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Element74.id(name)).isPresent(), "Falta la receta " + name);
-            helper.assertTrue(helper.getLevel().getServer().getAdvancements().get(Element74.id("recipes/" + name)) != null, "No se desbloquea " + name);
+            helper.assertTrue(helper.getLevel().getServer().getAdvancements().getAdvancement(Element74.id("recipes/" + name)) != null, "No se desbloquea " + name);
         }
         helper.succeed();
     }
@@ -436,7 +436,7 @@ public class ModGameTests {
     private static void nailsPin(GameTestHelper helper) {
         ServerPlayer player = distantPlayer(helper);
         Mob target = mob(helper, EntityType.HUSK, 7.5, 5.5);
-        var nailed = BuiltInRegistries.MOB_EFFECT.wrapAsHolder(ModEffects.NAILED);
+        var nailed = ModEffects.NAILED;
         for (int i = 0; i < 2; i++) helper.runAfterDelay(1 + i * 5, () -> nail(helper, player, 2.5, 3, 5.5, new Vec3(1, 0, 0)));
         helper.runAfterDelay(10, () -> {
             helper.assertTrue(target.getHealth() <= 17, "Dos clavos hacen " + (20 - target.getHealth()));
@@ -1092,18 +1092,17 @@ public class ModGameTests {
 
     // --- Encantamientos
 
-    private static ItemStack enchanted(GameTestHelper helper, net.minecraft.world.item.Item item, ResourceKey<Enchantment> key, int level) {
+    private static ItemStack enchanted(GameTestHelper helper, net.minecraft.world.item.Item item, Enchantment key, int level) {
         ItemStack stack = new ItemStack(item);
-        stack.enchant(helper.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(key), level);
+        stack.enchant(key, level);
         return stack;
     }
 
     private static void enchantmentsFit(GameTestHelper helper) {
-        var registry = helper.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT);
-        var rebound = registry.getHolderOrThrow(ModEnchantments.REBOUND);
-        var bfs = registry.getHolderOrThrow(ModEnchantments.BFS);
-        helper.assertTrue(bfs.value().canEnchant(new ItemStack(ModItems.SAW_LAUNCHER)), "BFS no va en el lanzasierras");
-        helper.assertFalse(bfs.value().canEnchant(new ItemStack(ModItems.NAIL_GUN)), "BFS va en la pistola");
+        var rebound = ModEnchantments.REBOUND;
+        var bfs = ModEnchantments.BFS;
+        helper.assertTrue(bfs.canEnchant(new ItemStack(ModItems.SAW_LAUNCHER)), "BFS no va en el lanzasierras");
+        helper.assertFalse(bfs.canEnchant(new ItemStack(ModItems.NAIL_GUN)), "BFS va en la pistola");
         helper.assertFalse(Enchantment.areCompatible(rebound, bfs), "Rebote y BFS se pueden juntar");
         helper.assertTrue(bfs.is(net.minecraft.tags.EnchantmentTags.IN_ENCHANTING_TABLE), "No sale en la mesa");
         for (var item : List.of(ModItems.SAW_LAUNCHER, ModItems.NAIL_GUN, ModItems.HYDRAULIC_GAUNTLET, ModItems.JETPACK)) {
@@ -1209,13 +1208,13 @@ public class ModGameTests {
 
     private static void featsExist(GameTestHelper helper) {
         for (String feat : Feats.ALL) {
-            helper.assertTrue(helper.getLevel().getServer().getAdvancements().get(Element74.id("feats/" + feat)) != null, "Falta el logro " + feat);
+            helper.assertTrue(helper.getLevel().getServer().getAdvancements().getAdvancement(Element74.id("feats/" + feat)) != null, "Falta el logro " + feat);
         }
         helper.succeed();
     }
 
     private static boolean has(GameTestHelper helper, ServerPlayer player, String feat) {
-        return player.getAdvancements().getOrStartProgress(helper.getLevel().getServer().getAdvancements().get(Element74.id("feats/" + feat))).isDone();
+        return player.getAdvancements().getOrStartProgress(helper.getLevel().getServer().getAdvancements().getAdvancement(Element74.id("feats/" + feat))).isDone();
     }
 
     private static ServerPlayer lumberjack(GameTestHelper helper) {
@@ -1337,7 +1336,7 @@ public class ModGameTests {
             GauntletItem.punch(player, 1);
         });
         helper.runAfterDelay(25, () -> {
-            var hung = BuiltInRegistries.MOB_EFFECT.wrapAsHolder(ModEffects.HUNG);
+            var hung = ModEffects.HUNG;
             helper.assertTrue(target.hasEffect(hung), "No se queda colgado");
             double height = target.getY() - helper.absoluteVec(new Vec3(0, 2, 0)).y;
             helper.assertTrue(height > 0.1, "Está en el suelo, altura " + height);

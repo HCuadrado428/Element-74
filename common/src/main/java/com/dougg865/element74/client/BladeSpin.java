@@ -35,7 +35,7 @@ public final class BladeSpin {
         LocalPlayer player = mc.player;
         if (player == null) return 1;
         if (!player.getAbilities().instabuild && SawLauncherItem.findAmmo(player).isEmpty()) return 0;
-        float cooldown = player.getCooldowns().getCooldownPercent(ModItems.SAW_LAUNCHER, mc.getTimer().getGameTimeDeltaPartialTick(false));
+        float cooldown = player.getCooldowns().getCooldownPercent(ModItems.SAW_LAUNCHER, mc.getFrameTime());
         return Mth.clamp((0.5F - cooldown) / 0.3F, 0, 1);
     }
 

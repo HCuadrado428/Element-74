@@ -66,10 +66,10 @@ public class DroneRenderer extends EntityRenderer<DroneEntity> {
             pose.mulPose(Axis.YP.rotationDegrees((i % 3 == 0 ? 1 : -1) * time * PROPELLER_SPEED % 360 + 45));
             PoseStack.Pose last = pose.last();
             float r = 4.5F / 16;
-            vertices.addVertex(last, -r, 0, -r).setColor(-1).setUv(0, 0).setOverlay(overlay).setLight(light).setNormal(last, 0, 1, 0);
-            vertices.addVertex(last, -r, 0, r).setColor(-1).setUv(0, 1).setOverlay(overlay).setLight(light).setNormal(last, 0, 1, 0);
-            vertices.addVertex(last, r, 0, r).setColor(-1).setUv(1, 1).setOverlay(overlay).setLight(light).setNormal(last, 0, 1, 0);
-            vertices.addVertex(last, r, 0, -r).setColor(-1).setUv(1, 0).setOverlay(overlay).setLight(light).setNormal(last, 0, 1, 0);
+            vertices.vertex(last.pose(), -r, 0, -r).color(-1).uv(0, 0).overlayCoords(overlay).uv2(light).normal(last.normal(), 0, 1, 0).endVertex();
+            vertices.vertex(last.pose(), -r, 0, r).color(-1).uv(0, 1).overlayCoords(overlay).uv2(light).normal(last.normal(), 0, 1, 0).endVertex();
+            vertices.vertex(last.pose(), r, 0, r).color(-1).uv(1, 1).overlayCoords(overlay).uv2(light).normal(last.normal(), 0, 1, 0).endVertex();
+            vertices.vertex(last.pose(), r, 0, -r).color(-1).uv(1, 0).overlayCoords(overlay).uv2(light).normal(last.normal(), 0, 1, 0).endVertex();
             pose.popPose();
         }
     }

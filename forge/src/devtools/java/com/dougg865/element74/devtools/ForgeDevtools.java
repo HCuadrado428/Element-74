@@ -2,20 +2,20 @@ package com.dougg865.element74.devtools;
 
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.world.item.CreativeModeTab;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.gui.CreativeTabsScreenPage;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.client.gui.CreativeTabsScreenPage;
+import net.minecraftforge.common.MinecraftForge;
 
 import java.util.List;
 
-@Mod(value = "element74_devtools", dist = Dist.CLIENT)
-public class NeoForgeDevtools {
-    public NeoForgeDevtools() {
+@Mod("element74_devtools")
+public class ForgeDevtools {
+    public ForgeDevtools() {
         ScreenshotBot[] bot = new ScreenshotBot[1];
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
-            if (bot[0] == null) bot[0] = new ScreenshotBot(NeoForgeDevtools::open);
+        MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {
+            if (event.phase != TickEvent.Phase.END) return;
+            if (bot[0] == null) bot[0] = new ScreenshotBot(ForgeDevtools::open);
             bot[0].tick();
         });
     }

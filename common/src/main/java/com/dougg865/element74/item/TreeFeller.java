@@ -88,7 +88,7 @@ public final class TreeFeller {
         ServerLevel level = player.serverLevel();
         List<BlockPos> logs = findTree(level, start);
         ItemStack launcher = player.getMainHandItem();
-        launcher.hurtAndBreak(1 + logs.size() / 8, player, EquipmentSlot.MAINHAND);
+        launcher.hurtAndBreak(1 + logs.size() / 8, player, p -> p.broadcastBreakEvent(EquipmentSlot.MAINHAND));
         if (logs.size() > Config.get().logsPerDisc) {
             if (!player.getAbilities().instabuild) {
                 Ammo.find(player, ModItems.SAW_BLADE).shrink(1);

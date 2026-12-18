@@ -1,23 +1,28 @@
 package com.dougg865.element74.network;
 
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.FriendlyByteBuf;
 import com.dougg865.element74.Element74;
 import com.dougg865.element74.entity.DroneEntity;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 
 /** Tecla del dron: lleva una mina o sujeta una ficha donde mira el jugador. */
-public record DronePayload() implements CustomPacketPayload {
-    public static final Type<DronePayload> TYPE = new Type<>(Element74.id("drone"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, DronePayload> CODEC = StreamCodec.unit(new DronePayload());
+public record DronePayload() implements Payload {
+    public static final ResourceLocation ID = Element74.id("drone");
 
     public static void handle(ServerPlayer player) {
         if (player.isAlive() && !player.isSpectator()) DroneEntity.command(player);
     }
 
-    @Override
-    public Type<DronePayload> type() {
-        return TYPE;
+    public static DronePayload read(FriendlyByteBuf in) {
+        return new DronePayload();
     }
+
+    @Override
+    public ResourceLocation id() {
+        return ID;
+    }
+
+    @Override
+    public void write(FriendlyByteBuf out) {}
 }

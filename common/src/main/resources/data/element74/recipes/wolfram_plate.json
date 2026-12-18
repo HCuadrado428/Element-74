@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "#",
+    "#"
+  ],
+  "key": {
+    "#": {
+      "item": "element74:wolfram_ingot"
+    }
+  },
+  "result": {
+    "item": "element74:wolfram_plate"
+  }
+}

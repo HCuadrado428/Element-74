@@ -1,5 +1,6 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.Compat;
 import com.dougg865.element74.entity.MineManager;
 import com.dougg865.element74.entity.StickyMineEntity;
 import com.dougg865.element74.registry.ModEntities;
@@ -38,13 +39,13 @@ public class StickyMineItem extends Item {
             level.addFreshEntity(mine);
             if (!placed) level.playSound(null, player.blockPosition(), SoundEvents.SNOWBALL_THROW, SoundSource.PLAYERS, 0.6F, 0.7F);
         }
-        stack.consume(1, player);
+        Compat.consume(stack, player);
         player.getCooldowns().addCooldown(this, 8);
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
         ItemTooltip.append(lines, "sticky_mine",
                 ItemTooltip.line("sticky_mine", "throw"),
                 ItemTooltip.line("sticky_mine", "step"),

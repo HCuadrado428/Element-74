@@ -1,7 +1,7 @@
 package com.dougg865.element74.platform;
 
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.dougg865.element74.network.Payload;
 
 import java.nio.file.Path;
 import java.util.ServiceLoader;
@@ -14,11 +14,11 @@ public interface Platform {
     Path configDir();
 
     /** Solo se puede llamar en el cliente. */
-    void sendToServer(CustomPacketPayload payload);
+    void sendToServer(Payload payload);
 
     /** No hace nada si ese cliente no conoce el mensaje. */
-    void sendToClient(ServerPlayer player, CustomPacketPayload payload);
+    void sendToClient(ServerPlayer player, Payload payload);
 
     /** A los jugadores que tienen cerca a este, sin contarlo a él. */
-    void sendToTracking(ServerPlayer player, CustomPacketPayload payload);
+    void sendToTracking(ServerPlayer player, Payload payload);
 }

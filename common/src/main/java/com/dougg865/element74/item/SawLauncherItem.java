@@ -52,7 +52,7 @@ public class SawLauncherItem extends Item {
         }
         ItemStack ammo = findAmmo(player);
         boolean free = player.getAbilities().instabuild;
-        boolean big = ModEnchantments.has(level, ModEnchantments.BFS, stack);
+        boolean big = ModEnchantments.has(ModEnchantments.BFS, stack);
         if (ammo.isEmpty() && !free) {
             Ammo.empty(player, this, "message.element74.no_discs");
             return InteractionResultHolder.fail(stack);
@@ -68,7 +68,7 @@ public class SawLauncherItem extends Item {
             disc.shootFrom(player, !free);
             level.addFreshEntity(disc);
             if (!free) ammo.shrink(1);
-            stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+            stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand));
             level.playSound(null, player.blockPosition(), big ? ModSounds.SAW_SHOOT_BIG : ModSounds.SAW_SHOOT, SoundSource.PLAYERS, 1, 0.95F + level.random.nextFloat() * 0.1F);
         }
         player.getCooldowns().addCooldown(this, big ? FIRE_COOLDOWN * 2 : FIRE_COOLDOWN);
@@ -115,7 +115,7 @@ public class SawLauncherItem extends Item {
             }
         }
         if (!hit) TreeFeller.saw(player);
-        if (hit) player.getMainHandItem().hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
+        if (hit) player.getMainHandItem().hurtAndBreak(1, player, p -> p.broadcastBreakEvent(EquipmentSlot.MAINHAND));
         player.level().playSound(null, player.blockPosition(), ModSounds.SAW_GRIND, SoundSource.PLAYERS, 0.6F, hit ? 0.8F : 1.1F);
     }
 
@@ -141,7 +141,7 @@ public class SawLauncherItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
         ItemTooltip.append(lines, "saw_launcher",
                 ItemTooltip.line("saw_launcher", "fire"),
                 ItemTooltip.line("saw_launcher", "recall"),

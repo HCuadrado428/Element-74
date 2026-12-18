@@ -1,5 +1,6 @@
 package com.dougg865.element74.entity;
 
+import com.dougg865.element74.Compat;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.item.DroneItem;
@@ -81,9 +82,9 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(CARRIES_MINE, false);
-        builder.define(HOLDS_TOKEN, false);
+    protected void defineSynchedData() {
+        entityData.define(CARRIES_MINE, false);
+        entityData.define(HOLDS_TOKEN, false);
     }
 
     @Override
@@ -316,7 +317,7 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
         drone.tokenPoint = eye.add(look.scale(distance));
         if (!drone.holdsToken()) {
             drone.tokenRecoverable = !player.getAbilities().instabuild;
-            held.consume(1, player);
+            Compat.consume(held, player);
             drone.entityData.set(HOLDS_TOKEN, true);
         }
         drone.playSound(ModSounds.DRONE_ORDER, 0.8F, 1.15F);
@@ -437,9 +438,9 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
         super.addAdditionalSaveData(tag);
         tag.putFloat("Health", health);
         ListTag items = new ListTag();
-        for (ItemStack stack : loot) items.add(stack.save(registryAccess()));
-        if (carriesMine() && mineRecoverable) items.add(new ItemStack(ModItems.STICKY_MINE).save(registryAccess()));
-        if (holdsToken() && tokenRecoverable) items.add(new ItemStack(ModItems.WOLFRAM_TOKEN).save(registryAccess()));
+        for (ItemStack stack : loot) items.add(stack.save(new CompoundTag()));
+        if (carriesMine() && mineRecoverable) items.add(new ItemStack(ModItems.STICKY_MINE).save(new CompoundTag()));
+        if (holdsToken() && tokenRecoverable) items.add(new ItemStack(ModItems.WOLFRAM_TOKEN).save(new CompoundTag()));
         tag.put("Loot", items);
     }
 
@@ -448,6 +449,6 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
         super.readAdditionalSaveData(tag);
         health = tag.getFloat("Health");
         loot.clear();
-        for (Tag item : tag.getList("Loot", Tag.TAG_COMPOUND)) ItemStack.parse(registryAccess(), item).ifPresent(loot::add);
+        for (Tag item : tag.getList("Loot", Tag.TAG_COMPOUND)) loot.add(ItemStack.of((CompoundTag) item));
     }
 }

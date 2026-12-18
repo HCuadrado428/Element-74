@@ -1,0 +1,21 @@
+{
+  "parent": "element74:feats/root",
+  "display": {
+    "icon": {
+      "item": "element74:sticky_mine"
+    },
+    "title": {
+      "translate": "advancement.element74.express_delivery"
+    },
+    "description": {
+      "translate": "advancement.element74.express_delivery.desc"
+    },
+    "hidden": true,
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

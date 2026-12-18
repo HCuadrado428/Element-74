@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "nan",
+    "aba",
+    "nan"
+  ],
+  "key": {
+    "n": {
+      "item": "element74:wolfram_nugget"
+    },
+    "a": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "b": {
+      "item": "minecraft:blaze_powder"
+    }
+  },
+  "result": {
+    "item": "element74:energy_core"
+  }
+}

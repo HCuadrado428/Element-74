@@ -1,31 +1,31 @@
-package com.dougg865.element74.neoforge;
+package com.dougg865.element74.forge;
 
-import net.minecraft.server.level.ServerPlayer;
+import com.dougg865.element74.network.Payload;
 import com.dougg865.element74.platform.Platform;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.fml.loading.FMLPaths;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.fml.loading.FMLPaths;
+import net.minecraftforge.network.PacketDistributor;
 
 import java.nio.file.Path;
 
-public class NeoForgePlatform implements Platform {
+public class ForgePlatform implements Platform {
     @Override
     public Path configDir() {
         return FMLPaths.CONFIGDIR.get();
     }
 
     @Override
-    public void sendToServer(CustomPacketPayload payload) {
-        PacketDistributor.sendToServer(payload);
+    public void sendToServer(Payload payload) {
+        ForgeNetwork.CHANNEL.sendToServer(payload);
     }
 
     @Override
-    public void sendToClient(ServerPlayer player, CustomPacketPayload payload) {
-        if (player.connection.hasChannel(payload)) PacketDistributor.sendToPlayer(player, payload);
+    public void sendToClient(ServerPlayer player, Payload payload) {
+        if (ForgeNetwork.CHANNEL.isRemotePresent(player.connection.connection)) ForgeNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), payload);
     }
 
     @Override
-    public void sendToTracking(ServerPlayer player, CustomPacketPayload payload) {
-        PacketDistributor.sendToPlayersTrackingEntity(player, payload);
+    public void sendToTracking(ServerPlayer player, Payload payload) {
+        ForgeNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> player), payload);
     }
 }

@@ -92,8 +92,8 @@ public class ShieldRenderer extends EntityRenderer<ShieldEntity> {
         float x = ring * Mth.cos(u * Mth.TWO_PI);
         float y = Mth.cos(v * Mth.PI);
         float z = ring * Mth.sin(u * Mth.TWO_PI);
-        out.addVertex(pose, x * radius, y * radius, z * radius).setColor(color).setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0, 1, 0);
+        out.vertex(pose.pose(), x * radius, y * radius, z * radius).color(color).uv(u, v)
+                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0, 1, 0).endVertex();
     }
 
     @Override

@@ -43,8 +43,8 @@ public class NailEntity extends OwnedProjectile {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(STUCK, false);
+    protected void defineSynchedData() {
+        entityData.define(STUCK, false);
     }
 
     @Override
@@ -60,8 +60,8 @@ public class NailEntity extends OwnedProjectile {
     }
 
     public void applyEnchantments(ItemStack gun) {
-        conductive = ModEnchantments.has(level(), ModEnchantments.CONDUCTOR, gun);
-        fiery = ModEnchantments.has(level(), ModEnchantments.RED_HOT, gun);
+        conductive = ModEnchantments.has(ModEnchantments.CONDUCTOR, gun);
+        fiery = ModEnchantments.has(ModEnchantments.RED_HOT, gun);
     }
 
     public void launch(Vec3 direction) {
@@ -142,7 +142,7 @@ public class NailEntity extends OwnedProjectile {
         }
         if (first == null) return false;
         if (first.hurt(ModDamage.source(level(), ModDamage.NAIL, this, getOwner()), Config.get().nailDamage * power)) {
-            if (fiery) first.igniteForSeconds(3);
+            if (fiery) first.setSecondsOnFire(3);
             NailPins.hit(first, conductive);
         }
         return true;

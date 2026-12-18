@@ -1,18 +1,14 @@
 package com.dougg865.element74.network;
 
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.FriendlyByteBuf;
 import com.dougg865.element74.Element74;
 import com.dougg865.element74.item.JetpackItem;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 
-public record JetpackPayload(byte action) implements CustomPacketPayload {
+public record JetpackPayload(byte action) implements Payload {
     public static final byte BOOST = 0, GLIDE = 1, STOP = 2, SLAM = 3;
-    public static final Type<JetpackPayload> TYPE = new Type<>(Element74.id("jetpack"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, JetpackPayload> CODEC =
-            StreamCodec.composite(ByteBufCodecs.BYTE, JetpackPayload::action, JetpackPayload::new);
+    public static final ResourceLocation ID = Element74.id("jetpack");
 
     public void handle(ServerPlayer player) {
         if (!player.isAlive() || player.isSpectator()) return;
@@ -21,8 +17,17 @@ public record JetpackPayload(byte action) implements CustomPacketPayload {
         else JetpackItem.setGliding(player, action == GLIDE);
     }
 
+    public static JetpackPayload read(FriendlyByteBuf in) {
+        return new JetpackPayload(in.readByte());
+    }
+
     @Override
-    public Type<JetpackPayload> type() {
-        return TYPE;
+    public ResourceLocation id() {
+        return ID;
+    }
+
+    @Override
+    public void write(FriendlyByteBuf out) {
+        out.writeByte(action);
     }
 }

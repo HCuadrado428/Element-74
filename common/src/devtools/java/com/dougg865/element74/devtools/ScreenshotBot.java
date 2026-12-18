@@ -6,7 +6,6 @@ import com.dougg865.element74.registry.ModItems;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.EquipmentSlot;
 import io.netty.channel.embedded.EmbeddedChannel;
-import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.Connection;
 import com.mojang.authlib.GameProfile;
@@ -78,8 +77,7 @@ public class ScreenshotBot {
                 mc.createWorldOpenFlows().createFreshLevel("capturas",
                         new LevelSettings("capturas", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
                         new WorldOptions(74, false, false),
-                        access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
-                        new TitleScreen());
+                        access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
             }
             return;
         }
@@ -297,7 +295,7 @@ public class ScreenshotBot {
         shot(14, "26_aviso_devolver");
         step(2, () -> {
             command("kill @e[type=!player]");
-            command("item replace entity @p weapon.mainhand with element74:saw_launcher[minecraft:enchantments={levels:{'element74:bfs':1}}]");
+            command("item replace entity @p weapon.mainhand with element74:saw_launcher{Enchantments:[{id:\"element74:bfs\",lvl:1s}]}");
             server((level, player) -> {
                 StickyMineEntity mine = new StickyMineEntity(ModEntities.STICKY_MINE, level);
                 mine.setOwner(player);
@@ -378,11 +376,10 @@ public class ScreenshotBot {
             command("tp @p 0.5 -60 0.5 0 -10");
         });
         step(60, () -> server((level, player) -> {
-            CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "Amigo"), false);
-            friend = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+            friend = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "Amigo"));
             Connection connection = new Connection(PacketFlow.SERVERBOUND);
             new EmbeddedChannel(connection);
-            level.getServer().getPlayerList().placeNewPlayer(connection, friend, cookie);
+            level.getServer().getPlayerList().placeNewPlayer(connection, friend);
             friend.connection.teleport(1.5, -58, 5.5, 150, 0);
             friend.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModItems.JETPACK));
         }));

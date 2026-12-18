@@ -1,5 +1,11 @@
 package com.dougg865.element74.item;
 
+import com.google.common.collect.ImmutableMultimap;
+import com.google.common.collect.Multimap;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.combat.Friendly;
@@ -25,7 +31,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.ProjectileDeflection;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -50,12 +55,16 @@ public class GauntletItem extends Item {
     private static final Map<ServerPlayer, Long> PUNCHED_AT = new WeakHashMap<>();
     private static final Map<ServerPlayer, Long> CHARGING_SINCE = new WeakHashMap<>();
 
+    private final Multimap<Attribute, AttributeModifier> attributes = ImmutableMultimap.of(
+            Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Weapon modifier", 4, AttributeModifier.Operation.ADDITION),
+            Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_UUID, "Weapon modifier", -2.4, AttributeModifier.Operation.ADDITION));
+
     public GauntletItem(Properties properties) {
         super(properties);
     }
 
     @Override
-    public int getUseDuration(ItemStack stack, LivingEntity entity) {
+    public int getUseDuration(ItemStack stack) {
         return USE_TICKS;
     }
 
@@ -80,7 +89,7 @@ public class GauntletItem extends Item {
     private static void strike(ServerPlayer player, ItemStack stack, long heldTicks) {
         Item gauntlet = stack.getItem();
         boolean hit = punch(player, Math.min(1, heldTicks / (float) CHARGE_TICKS));
-        if (hit) stack.hurtAndBreak(1, player.serverLevel(), player, item -> {});
+        if (hit) stack.hurtAndBreak(1, player, p -> {});
         player.getCooldowns().addCooldown(gauntlet, hit ? HIT_COOLDOWN : MISS_COOLDOWN);
     }
 
@@ -138,7 +147,7 @@ public class GauntletItem extends Item {
         target.hurtMarked = true;
         target.hasImpulse = true;
         if (resistance < 1) LaunchedTargets.launch(player, target, velocity);
-        if (charge >= 1 && ModEnchantments.has(player.level(), ModEnchantments.AFTERSHOCK, active(player))) aftershock(player, target, flat, damage);
+        if (charge >= 1 && ModEnchantments.has(ModEnchantments.AFTERSHOCK, active(player))) aftershock(player, target, flat, damage);
         player.serverLevel().sendParticles(ParticleTypes.CRIT, target.getX(), target.getY(0.6), target.getZ(), 10, 0.2, 0.2, 0.2, 0.4);
         return true;
     }
@@ -163,8 +172,14 @@ public class GauntletItem extends Item {
         for (Projectile shot : player.level().getEntitiesOfClass(Projectile.class, area, p -> !(p instanceof FishingHook) && p.getOwner() != player)) {
             double speed = shot.getDeltaMovement().length();
             if (speed < 0.1 || !inFront(player, shot, parryReach(player))) continue;
-            if (!shot.deflect(ProjectileDeflection.AIM_DEFLECT, player, player, true)) continue;
+            shot.setOwner(player);
             shot.setDeltaMovement(look.scale(Math.max(1, speed * 1.5)));
+            if (shot instanceof AbstractHurtingProjectile ball) {
+                // Las bolas de fuego tienen empuje propio: también hay que girarlo.
+                ball.xPower = look.x * 0.1;
+                ball.yPower = look.y * 0.1;
+                ball.zPower = look.z * 0.1;
+            }
             shot.hurtMarked = true;
             parried(player, shot);
             Feats.award(player, Feats.RETURN_TO_SENDER);
@@ -191,7 +206,7 @@ public class GauntletItem extends Item {
     }
 
     private static int reflexes(Player player) {
-        return ModEnchantments.level(player.level(), ModEnchantments.REFLEXES, active(player));
+        return ModEnchantments.level(ModEnchantments.REFLEXES, active(player));
     }
 
     private static double parryReach(Player player) {
@@ -246,6 +261,11 @@ public class GauntletItem extends Item {
     }
 
     @Override
+    public Multimap<Attribute, AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot slot) {
+        return slot == EquipmentSlot.MAINHAND ? attributes : super.getDefaultAttributeModifiers(slot);
+    }
+
+    @Override
     public int getEnchantmentValue() {
         return 14;
     }
@@ -256,7 +276,7 @@ public class GauntletItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
         ItemTooltip.append(lines, "hydraulic_gauntlet",
                 ItemTooltip.line("hydraulic_gauntlet", "punch"),
                 ItemTooltip.line("hydraulic_gauntlet", "key", Component.keybind("key.element74.punch")),

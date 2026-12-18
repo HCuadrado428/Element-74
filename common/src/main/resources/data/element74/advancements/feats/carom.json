@@ -1,0 +1,21 @@
+{
+  "parent": "element74:feats/root",
+  "display": {
+    "icon": {
+      "item": "element74:wolfram_token"
+    },
+    "title": {
+      "translate": "advancement.element74.carom"
+    },
+    "description": {
+      "translate": "advancement.element74.carom.desc"
+    },
+    "hidden": true,
+    "frame": "challenge"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

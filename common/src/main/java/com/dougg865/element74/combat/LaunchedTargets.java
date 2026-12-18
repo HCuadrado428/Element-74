@@ -2,9 +2,6 @@ package com.dougg865.element74.combat;
 
 import com.dougg865.element74.registry.ModSounds;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffect;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.Holder;
 import com.dougg865.element74.registry.ModEffects;
 import com.dougg865.element74.network.ImpactPayload;
 import com.dougg865.element74.Feats;
@@ -67,10 +64,10 @@ public final class LaunchedTargets {
             target.hurt(ModDamage.source(level, ModDamage.GAUNTLET, puncher, puncher), Config.get().gauntletWallDamage);
             impact(level, target);
             ImpactPayload.send(puncher, 0.5F);
-            if (target.isAlive() && target.hasEffect(holder(ModEffects.NAILED))) {
+            if (target.isAlive() && target.hasEffect(ModEffects.NAILED)) {
                 target.setDeltaMovement(Vec3.ZERO);
                 target.hurtMarked = true;
-                target.addEffect(new MobEffectInstance(holder(ModEffects.HUNG), HANG_TICKS, target.getEffect(holder(ModEffects.NAILED)).getAmplifier()));
+                target.addEffect(new MobEffectInstance(ModEffects.HUNG, HANG_TICKS, target.getEffect(ModEffects.NAILED).getAmplifier()));
                 Feats.award(puncher, Feats.WALL_ART);
             }
             return true;
@@ -87,10 +84,6 @@ public final class LaunchedTargets {
         ImpactPayload.send(puncher, 0.5F);
         Feats.award(puncher, Feats.STRIKE);
         return true;
-    }
-
-    private static Holder<MobEffect> holder(MobEffect effect) {
-        return BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect);
     }
 
     private static void impact(ServerLevel level, LivingEntity at) {

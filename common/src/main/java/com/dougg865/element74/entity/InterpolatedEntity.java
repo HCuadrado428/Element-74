@@ -15,7 +15,7 @@ public abstract class InterpolatedEntity extends OwnedProjectile {
     }
 
     @Override
-    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps, boolean teleport) {
         toX = x;
         toY = y;
         toZ = z;

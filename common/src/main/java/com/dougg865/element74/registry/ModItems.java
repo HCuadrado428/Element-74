@@ -2,8 +2,6 @@ package com.dougg865.element74.registry;
 
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.EnchantedBookItem;
-import net.minecraft.core.registries.Registries;
-import com.dougg865.element74.Element74;
 import com.dougg865.element74.item.DroneItem;
 import com.dougg865.element74.item.JetpackItem;
 import com.dougg865.element74.item.ShieldEmitterItem;
@@ -17,8 +15,6 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.Tiers;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -30,8 +26,7 @@ public final class ModItems {
     public static final Item SAW_BLADE = add("saw_blade", new Item(new Item.Properties()));
     public static final Item NAIL_GUN = add("nail_gun", new NailGunItem(new Item.Properties().durability(800)));
     public static final Item NAIL = add("nail", new Item(new Item.Properties()));
-    public static final Item HYDRAULIC_GAUNTLET = add("hydraulic_gauntlet", new GauntletItem(new Item.Properties().durability(500)
-            .attributes(SwordItem.createAttributes(Tiers.STONE, 3, -2.4F))));
+    public static final Item HYDRAULIC_GAUNTLET = add("hydraulic_gauntlet", new GauntletItem(new Item.Properties().durability(500)));
     public static final Item WOLFRAM_TOKEN = add("wolfram_token", new WolframTokenItem(new Item.Properties()));
     public static final Item STICKY_MINE = add("sticky_mine", new StickyMineItem(new Item.Properties().stacksTo(16)));
     public static final Item SHIELD_EMITTER = add("shield_emitter", new ShieldEmitterItem(new Item.Properties().stacksTo(1)));
@@ -62,9 +57,7 @@ public final class ModItems {
                 .icon(() -> new ItemStack(SAW_LAUNCHER))
                 .displayItems((params, out) -> {
                     ALL.values().forEach(out::accept);
-                    params.holders().lookupOrThrow(Registries.ENCHANTMENT).listElements()
-                            .filter(e -> e.key().location().getNamespace().equals(Element74.MOD_ID))
-                            .forEach(e -> out.accept(EnchantedBookItem.createForEnchantment(new EnchantmentInstance(e, e.value().getMaxLevel()))));
+                    ModEnchantments.ALL.values().forEach(e -> out.accept(EnchantedBookItem.createForEnchantment(new EnchantmentInstance(e, e.getMaxLevel()))));
                 })
                 .build();
     }

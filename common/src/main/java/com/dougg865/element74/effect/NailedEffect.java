@@ -8,7 +8,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.particles.ParticleTypes;
 import com.dougg865.element74.registry.ModDamage;
-import com.dougg865.element74.Element74;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -24,23 +23,22 @@ public class NailedEffect extends MobEffect {
 
     public NailedEffect() {
         super(MobEffectCategory.HARMFUL, 0x7A8597);
-        addAttributeModifier(Attributes.MOVEMENT_SPEED, Element74.id("nailed"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        addAttributeModifier(Attributes.FLYING_SPEED, Element74.id("nailed"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        addAttributeModifier(Attributes.JUMP_STRENGTH, Element74.id("nailed"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        addAttributeModifier(Attributes.MOVEMENT_SPEED, "5c1f2f0e-74a1-4b5a-9d0e-0a7474747401", -1, AttributeModifier.Operation.MULTIPLY_TOTAL);
+        addAttributeModifier(Attributes.FLYING_SPEED, "5c1f2f0e-74a1-4b5a-9d0e-0a7474747402", -1, AttributeModifier.Operation.MULTIPLY_TOTAL);
     }
 
     @Override
-    public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
+    public boolean isDurationEffectTick(int duration, int amplifier) {
         return amplifier >= CONDUCTIVE && duration % ARC_INTERVAL == 0;
     }
 
     @Override
-    public boolean applyEffectTick(LivingEntity target, int amplifier) {
-        if (!(target.level() instanceof ServerLevel level)) return true;
+    public void applyEffectTick(LivingEntity target, int amplifier) {
+        if (!(target.level() instanceof ServerLevel level)) return;
         // Una descarga por intervalo con el más cercano: juntar a muchos alarga la cadena, no multiplica el daño.
         LivingEntity other = level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(ARC_RANGE), e -> e != target && e.isAlive() && isConductive(e)).stream()
                 .filter(target::hasLineOfSight).min(Comparator.comparingDouble(target::distanceToSqr)).orElse(null);
-        if (other == null) return true;
+        if (other == null) return;
         Vec3 from = target.getBoundingBox().getCenter();
         Vec3 to = other.getBoundingBox().getCenter();
         int steps = (int) (from.distanceTo(to) * 4);
@@ -50,10 +48,9 @@ public class NailedEffect extends MobEffect {
         }
         level.playSound(null, target.blockPosition(), ModSounds.SHOCK, SoundSource.PLAYERS, 0.6F, 1);
         target.hurt(ModDamage.source(level, ModDamage.SHOCK, null, target.getLastHurtByMob()), ARC_DAMAGE);
-        return true;
     }
 
     private static boolean isConductive(LivingEntity e) {
-        return e.getActiveEffects().stream().anyMatch(effect -> effect.getEffect().value() instanceof NailedEffect && effect.getAmplifier() >= CONDUCTIVE);
+        return e.getActiveEffects().stream().anyMatch(effect -> effect.getEffect() instanceof NailedEffect && effect.getAmplifier() >= CONDUCTIVE);
     }
 }

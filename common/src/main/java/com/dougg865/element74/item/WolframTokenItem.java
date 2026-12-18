@@ -1,5 +1,6 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.Compat;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.entity.TokenEntity;
 import com.dougg865.element74.registry.ModEntities;
@@ -30,13 +31,13 @@ public class WolframTokenItem extends Item {
             level.addFreshEntity(token);
             level.playSound(null, player.blockPosition(), ModSounds.TOKEN_TOSS, SoundSource.PLAYERS, 0.7F, 1);
         }
-        stack.consume(1, player);
+        Compat.consume(stack, player);
         player.getCooldowns().addCooldown(this, 4);
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("tooltip.element74.wolfram_token").withStyle(ChatFormatting.GRAY));
     }
 }

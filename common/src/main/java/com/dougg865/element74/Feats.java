@@ -1,6 +1,6 @@
 package com.dougg865.element74;
 
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 
@@ -15,7 +15,7 @@ public final class Feats {
 
     public static void award(Entity entity, String feat) {
         if (!(entity instanceof ServerPlayer player)) return;
-        AdvancementHolder holder = player.server.getAdvancements().get(Element74.id("feats/" + feat));
-        if (holder != null) player.getAdvancements().award(holder, "done");
+        Advancement advancement = player.server.getAdvancements().getAdvancement(Element74.id("feats/" + feat));
+        if (advancement != null) player.getAdvancements().award(advancement, "done");
     }
 }

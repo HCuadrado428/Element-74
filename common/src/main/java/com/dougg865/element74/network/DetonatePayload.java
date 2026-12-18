@@ -1,18 +1,14 @@
 package com.dougg865.element74.network;
 
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.FriendlyByteBuf;
 import com.dougg865.element74.Element74;
 import com.dougg865.element74.entity.MineManager;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 
 /** Detona todas las minas, o solo la más antigua. */
-public record DetonatePayload(boolean all) implements CustomPacketPayload {
-    public static final Type<DetonatePayload> TYPE = new Type<>(Element74.id("detonate"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, DetonatePayload> CODEC =
-            StreamCodec.composite(ByteBufCodecs.BOOL, DetonatePayload::all, DetonatePayload::new);
+public record DetonatePayload(boolean all) implements Payload {
+    public static final ResourceLocation ID = Element74.id("detonate");
 
     public void handle(ServerPlayer player) {
         if (!player.isAlive() || player.isSpectator()) return;
@@ -20,8 +16,17 @@ public record DetonatePayload(boolean all) implements CustomPacketPayload {
         else MineManager.detonateNext(player);
     }
 
+    public static DetonatePayload read(FriendlyByteBuf in) {
+        return new DetonatePayload(in.readBoolean());
+    }
+
     @Override
-    public Type<DetonatePayload> type() {
-        return TYPE;
+    public ResourceLocation id() {
+        return ID;
+    }
+
+    @Override
+    public void write(FriendlyByteBuf out) {
+        out.writeBoolean(all);
     }
 }

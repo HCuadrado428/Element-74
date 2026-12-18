@@ -1,5 +1,6 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.Compat;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.entity.ShieldEntity;
 import com.dougg865.element74.registry.ModEntities;
@@ -31,7 +32,7 @@ public class ShieldEmitterItem extends Item {
         if (player instanceof ServerPlayer server) {
             ShieldEntity.closeOthers(server);
             Vec3 eye = player.getEyePosition();
-            BlockHitResult hit = level.clip(new ClipContext(eye, eye.add(player.getLookAngle().scale(player.blockInteractionRange())),
+            BlockHitResult hit = level.clip(new ClipContext(eye, eye.add(player.getLookAngle().scale(Compat.reach(player))),
                     ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
             // En el suelo al que apuntas o, si no hay, a tus pies.
             boolean floor = hit.getType() == HitResult.Type.BLOCK && hit.getDirection() == Direction.UP;
@@ -40,12 +41,12 @@ public class ShieldEmitterItem extends Item {
             level.addFreshEntity(shield);
             shield.playSound(ModSounds.SHIELD_ON, 1, 1);
         }
-        stack.consume(1, player);
+        Compat.consume(stack, player);
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
         ItemTooltip.append(lines, "shield_emitter",
                 ItemTooltip.line("shield_emitter", "deploy"),
                 ItemTooltip.line("shield_emitter", "roll"));

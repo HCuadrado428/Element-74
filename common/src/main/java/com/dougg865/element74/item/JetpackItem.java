@@ -1,5 +1,6 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.combat.SafeFall;
 import com.dougg865.element74.network.GlidePayload;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.registry.ModEnchantments;
@@ -61,7 +62,7 @@ public class JetpackItem extends Item implements Equipable {
     }
 
     public static int maxBoosts(LivingEntity wearer) {
-        return BOOSTS + ModEnchantments.level(wearer.level(), ModEnchantments.RESERVOIR, wearer.getItemBySlot(EquipmentSlot.CHEST));
+        return BOOSTS + ModEnchantments.level(ModEnchantments.RESERVOIR, wearer.getItemBySlot(EquipmentSlot.CHEST));
     }
 
     /** El cliente ya se ha movido; aquí se comprueba, se gasta y se ve y se oye para todos. */
@@ -73,7 +74,7 @@ public class JetpackItem extends Item implements Equipable {
         flight.boostedAt = player.level().getGameTime();
         if (!Double.isNaN(flight.slamFrom)) endSlam(player, flight);
         player.resetFallDistance();
-        player.getItemBySlot(EquipmentSlot.CHEST).hurtAndBreak(1, player, EquipmentSlot.CHEST);
+        player.getItemBySlot(EquipmentSlot.CHEST).hurtAndBreak(1, player, p -> p.broadcastBreakEvent(EquipmentSlot.CHEST));
         exhaust(player, 12, 0.08);
         // Cada impulso suena más agudo: así sabes cuántos te quedan sin mirar nada.
         player.level().playSound(null, player.blockPosition(), ModSounds.JET_BOOST, SoundSource.PLAYERS, 0.8F, Math.min(1.6F, 0.75F + flight.used * 0.2F));
@@ -92,16 +93,13 @@ public class JetpackItem extends Item implements Equipable {
         if (!Double.isNaN(flight.slamFrom)) return;
         flight.slamFrom = player.getY();
         flight.gliding = false;
-        // El juego solo cuenta la caída por debajo de este punto: así no hay daño al aterrizar.
-        player.currentImpulseImpactPos = new Vec3(player.getX(), -10000, player.getZ());
-        player.setIgnoreFallDamageFromCurrentImpulse(true);
+        SafeFall.from(player, Double.NEGATIVE_INFINITY);
         player.level().playSound(null, player.blockPosition(), ModSounds.JET_DIVE, SoundSource.PLAYERS, 0.9F, 1);
     }
 
     private static void endSlam(ServerPlayer player, Flight flight) {
         flight.slamFrom = Double.NaN;
-        player.currentImpulseImpactPos = null;
-        player.setIgnoreFallDamageFromCurrentImpulse(false);
+        SafeFall.clear(player);
         player.resetFallDistance();
     }
 
@@ -159,7 +157,7 @@ public class JetpackItem extends Item implements Equipable {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
         ItemTooltip.append(lines, "jetpack",
                 ItemTooltip.line("jetpack", "boost", BOOSTS),
                 ItemTooltip.line("jetpack", "glide"),

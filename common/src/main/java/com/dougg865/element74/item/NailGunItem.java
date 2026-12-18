@@ -40,7 +40,7 @@ public class NailGunItem extends Item {
             nail.shootFrom(player, !free);
             level.addFreshEntity(nail);
             if (!free) ammo.shrink(1);
-            stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+            stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand));
             level.playSound(null, player.blockPosition(), ModSounds.NAIL_SHOOT, SoundSource.PLAYERS, 0.6F, 0.95F + level.random.nextFloat() * 0.1F);
         }
         player.getCooldowns().addCooldown(this, COOLDOWN);
@@ -58,7 +58,7 @@ public class NailGunItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
         ItemTooltip.append(lines, "nail_gun",
                 ItemTooltip.line("nail_gun", "fire"),
                 ItemTooltip.line("nail_gun", "pin"));

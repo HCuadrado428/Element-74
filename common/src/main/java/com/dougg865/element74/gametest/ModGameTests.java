@@ -162,6 +162,10 @@ public class ModGameTests {
             List<Entity> left = new ArrayList<>();
             helper.getLevel().getAllEntities().forEach(left::add);
             for (Entity e : left) if (!(e instanceof ServerPlayer)) e.discard();
+            // En Forge el mundo de pruebas tiene relieve y cuevas: se vacía el sitio.
+            for (BlockPos pos : BlockPos.betweenClosed(helper.absolutePos(new BlockPos(-3, 1, -3)), helper.absolutePos(new BlockPos(13, 70, 13)))) {
+                if (!helper.getLevel().getBlockState(pos).isAir()) helper.getLevel().setBlock(pos, Blocks.AIR.defaultBlockState(), 2 | 16);
+            }
             test.accept(helper);
         }));
     }
@@ -205,7 +209,6 @@ public class ModGameTests {
         wall(helper, 9);
         for (int x = 1; x <= 9; x++) for (int y = 1; y <= 4; y++) helper.setBlock(x, y, 9, Blocks.STONE);
         SawDiscEntity disc = disc(helper, null, 6.5, 2.5, 6.5, new Vec3(1, 0, 1));
-        helper.onEachTick(() -> Element74.LOG.info("TRAZA esquina {} {} {} {}", helper.getTick(), disc.tickCount, disc.position(), disc.getDeltaMovement()));
         helper.runAfterDelay(4, () -> {
             Vec3 v = disc.getDeltaMovement();
             helper.assertTrue(v.x < 0 && v.z < 0, "No ha rebotado en las dos caras: " + v);
@@ -699,7 +702,6 @@ public class ModGameTests {
         disc.launch(new Vec3(0, 0.05, 0));
         disc.setDeltaMovement(0, 0.05, 0);
         helper.getLevel().addFreshEntity(disc);
-        helper.onEachTick(() -> Element74.LOG.info("TRAZA perdido {} {} {} {}", helper.getTick(), disc.tickCount, disc.position(), disc.getDeltaMovement()));
         helper.runAfterDelay(40, () -> helper.assertTrue(disc.isAlive(), "Vuelve demasiado pronto"));
         helper.runAfterDelay(90, () -> {
             helper.assertTrue(disc.isRemoved(), "No ha vuelto " + disc.tickCount + " " + disc.position() + " jugador " + player.position());
@@ -945,7 +947,6 @@ public class ModGameTests {
         Mob husk = mob(helper, EntityType.HUSK, 3.5, 5.5);
         double start = husk.getX();
         keepTicking(helper, player);
-        helper.onEachTick(() -> Element74.LOG.info("TRAZA cohete {} {} {} {}", helper.getTick(), husk.tickCount, husk.position(), husk.getDeltaMovement()));
         helper.runAfterDelay(3, () -> {
             player.setOnGround(false);
             helper.assertTrue(JetpackItem.boost(player), "No hay impulso");

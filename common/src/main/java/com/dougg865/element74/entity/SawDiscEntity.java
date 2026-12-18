@@ -377,7 +377,6 @@ public class SawDiscEntity extends OwnedProjectile {
 
     private void stick(BlockHitResult hit) {
         stuckIn = hit.getBlockPos();
-        com.dougg865.element74.Element74.LOG.info("TRAZA clavado {} {} {} {}", tickCount, hit.getBlockPos(), level().getBlockState(hit.getBlockPos()), position());
         setDeltaMovement(Vec3.ZERO);
         setMode(STUCK);
         playSound(ModSounds.SAW_STICK, 0.8F, 1);

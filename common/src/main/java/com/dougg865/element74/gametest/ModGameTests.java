@@ -124,6 +124,7 @@ public class ModGameTests {
         add(tests, "shield_cages_discs", ModGameTests::cagedDisc);
         add(tests, "drone_token_relays_twice", ModGameTests::droneToken);
         add(tests, "drone_ignores_head_turns", ModGameTests::droneStaysPut);
+        add(tests, "drone_clears_the_view", ModGameTests::droneClearsView);
         add(tests, "drone_waits_when_sneaking", ModGameTests::droneWaits);
         add(tests, "detonation_flings_discs", ModGameTests::detonationFlings);
         return tests;
@@ -818,6 +819,26 @@ public class ModGameTests {
             drone.discard();
             finish(helper, player);
         });
+    }
+
+    private static void droneClearsView(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 5.5);
+        DroneEntity drone = drone(helper, player);
+        helper.assertTrue(inView(player, drone) < 0.95, "Sale en mitad de la vista");
+        helper.runAfterDelay(20, () -> {
+            Vec3 to = drone.position().subtract(player.getEyePosition());
+            player.setYRot((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
+            player.setXRot((float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance())));
+        });
+        helper.runAfterDelay(90, () -> {
+            helper.assertTrue(inView(player, drone) < 0.95, "Sigue tapando la vista");
+            drone.discard();
+            finish(helper, player);
+        });
+    }
+
+    private static double inView(ServerPlayer player, DroneEntity drone) {
+        return drone.position().subtract(player.getEyePosition()).normalize().dot(player.getLookAngle());
     }
 
     private static void droneWaits(GameTestHelper helper) {

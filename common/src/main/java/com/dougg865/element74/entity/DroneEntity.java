@@ -46,6 +46,7 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
     public static final double SEND_RANGE = 32;
     private static final int MAX_STACKS = 9;
     private static final double CATCH_DISTANCE = 1.7;
+    private static final int STARE_TICKS = 30;
     /** Lo que acabas de tirar tú no te lo devuelve enseguida. */
     private static final int THROWN_GRACE = 100;
     private static final int DELIVERY_TIMEOUT = 200;
@@ -63,6 +64,7 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
     /** Sitio respecto a tu cabeza, en coordenadas del mundo: no depende de hacia dónde mires. */
     private Vec3 idleOffset;
     private int idleUntil;
+    private int staredTicks;
     private BlockHitResult dropBlock;
     private LivingEntity dropTarget;
     private Vec3 dropPoint;
@@ -92,7 +94,8 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
         setOwner(player);
         this.recoverable = recoverable;
         this.health = health;
-        setPos(inFrontOf(player));
+        // Sale por un lado, no en mitad de la vista.
+        setPos(player.getEyePosition().add(pickIdleOffset(player)));
         setYRot(player.getYRot());
     }
 
@@ -131,7 +134,7 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
             else flyTo(tokenPoint, 1);
             return;
         }
-        if (distanceToSqr(owner) > LEASH * LEASH) setPos(inFrontOf(owner));
+        if (distanceToSqr(owner) > LEASH * LEASH) setPos(owner.getEyePosition().add(pickIdleOffset(owner)));
 
         if (tickCount % 5 == 0 || wanted != null && !wanted.isAlive()) wanted = loot.size() < MAX_STACKS ? findItem(owner) : null;
         if (wanted != null) {
@@ -168,12 +171,17 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
         }
         catchPoint = null;
         if (distance < 6 && position().subtract(eye).normalize().dot(owner.getLookAngle()) > 0.97) {
-            // Lo estás mirando: no se mueve.
-            flyTo(position(), 0.7);
-            faceTowards(eye);
-            idleUntil = Math.max(idleUntil, tickCount + 20);
-            idleOffset = position().subtract(eye);
-            return;
+            // Lo estás mirando: espera un momento por si vas a cogerlo. Si no, se aparta para no taparte la vista.
+            if (++staredTicks <= STARE_TICKS) {
+                flyTo(position(), 0.7);
+                faceTowards(eye);
+                idleOffset = position().subtract(eye);
+                idleUntil = tickCount + 20;
+                return;
+            }
+            if (staredTicks == STARE_TICKS + 1) idleOffset = null;
+        } else {
+            staredTicks = 0;
         }
         if (idleOffset == null || tickCount >= idleUntil) {
             idleOffset = pickIdleOffset(owner);
@@ -183,7 +191,7 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
         flyTo(eye.add(idleOffset), distance > 8 ? 1 : 0.35);
     }
 
-    private Vec3 pickIdleOffset(ServerPlayer owner) {
+    private Vec3 pickIdleOffset(Player owner) {
         Vec3 eye = owner.getEyePosition();
         for (int i = 0; i < 8; i++) {
             // Por delante y a los lados, dejando libre el centro de la vista.

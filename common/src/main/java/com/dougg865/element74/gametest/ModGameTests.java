@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import net.minecraft.world.item.enchantment.Enchantment;
 import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.combat.RocketPunch;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import com.dougg865.element74.item.DroneItem;
 import com.dougg865.element74.item.JetpackItem;
@@ -158,7 +159,9 @@ public class ModGameTests {
     /** De una en una: si no, las fichas y las explosiones alcanzan a la prueba de al lado. */
     private static void add(List<TestFunction> tests, String name, Consumer<GameTestHelper> test) {
         tests.add(new TestFunction("batch" + tests.size(), Element74.MOD_ID + "." + name, Element74.MOD_ID + ":empty", Rotation.NONE, 200, 0L, true, helper -> {
-            for (Entity left : helper.getLevel().getAllEntities()) if (!(left instanceof ServerPlayer)) left.discard();
+            List<Entity> left = new ArrayList<>();
+            helper.getLevel().getAllEntities().forEach(left::add);
+            for (Entity e : left) if (!(e instanceof ServerPlayer)) e.discard();
             test.accept(helper);
         }));
     }

@@ -1,6 +1,7 @@
 package com.dougg865.element74.item;
 
 import com.dougg865.element74.registry.ModSounds;
+import com.dougg865.element74.network.GlidePayload;
 import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.combat.Friendly;
 import net.minecraft.world.entity.Entity;
@@ -116,7 +117,9 @@ public class SawLauncherItem extends Item {
         }
         if (!hit) TreeFeller.saw(player);
         if (hit) player.getMainHandItem().hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
-        player.level().playSound(null, player.blockPosition(), ModSounds.SAW_GRIND, SoundSource.PLAYERS, 0.6F, hit ? 0.8F : 1.1F);
+        // El motor lo pone cada cliente; aquí solo se avisa, y suena la carne.
+        GlidePayload.sendSaw(player);
+        if (hit) player.level().playSound(null, player.blockPosition(), ModSounds.SAW_CUT, SoundSource.PLAYERS, 0.7F, 0.95F + player.getRandom().nextFloat() * 0.1F);
     }
 
     @Override

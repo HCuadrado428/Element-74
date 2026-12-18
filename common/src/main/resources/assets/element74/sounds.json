@@ -323,5 +323,14 @@
         "attenuation_distance": 12
       }
     ]
+  },
+  "saw_spin": {
+    "subtitle": "subtitles.element74.saw_spin",
+    "sounds": [
+      {
+        "name": "element74:saw_spin",
+        "attenuation_distance": 20
+      }
+    ]
   }
 }

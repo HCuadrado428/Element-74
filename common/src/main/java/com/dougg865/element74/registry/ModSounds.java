@@ -50,6 +50,7 @@ public final class ModSounds {
     public static final SoundEvent DRONE_ORDER = add("drone_order");
     public static final SoundEvent DRONE_HURT = add("drone_hurt");
     public static final SoundEvent DRONE_BREAK = add("drone_break");
+    public static final SoundEvent SAW_SPIN = add("saw_spin");
     public static final SoundEvent SAW_FLY = add("saw_fly");
     public static final SoundEvent SHIELD_HUM = add("shield_hum");
     public static final SoundEvent JET_GLIDE = add("jet_glide");

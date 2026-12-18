@@ -16,8 +16,9 @@ import net.minecraft.world.phys.Vec3;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
-/** Sonidos continuos: discos en el aire, escudo encendido, dron y planeo. */
+/** Sonidos continuos: sierra en marcha, discos en el aire, escudo encendido, dron y planeo. */
 public final class Hums {
     /** Si el motor de sonido no lo acepta (volumen a cero, sin canales), se vuelve a intentar pasado este tiempo. */
     private static final int RETRY = 20;
@@ -25,6 +26,10 @@ public final class Hums {
     /** Otros jugadores que planean, y hasta cuándo vale el último aviso. */
     private static final Map<Integer, Long> GLIDERS = new HashMap<>();
     private static final int GLIDE_LASTS = 30;
+    /** Lo mismo con la sierra. El aviso llega cada diez ticks. */
+    private static final Map<Integer, Long> SAWS = new HashMap<>();
+    private static final int SAW_LASTS = 14;
+    private static final Map<Entity, Hum> MOTORS = new HashMap<>();
     private static int discs;
     private static long now;
 
@@ -33,19 +38,38 @@ public final class Hums {
     static void tick(Minecraft mc) {
         now++;
         GLIDERS.values().removeIf(until -> until < now);
-        ACTIVE.values().removeIf(hum -> hum.entity.isRemoved() || hum.entity.level() != mc.level || hum.age > RETRY && !mc.getSoundManager().isActive(hum));
-        ACTIVE.values().forEach(hum -> hum.age++);
+        SAWS.values().removeIf(until -> until < now);
+        forget(mc, ACTIVE);
+        forget(mc, MOTORS);
         if (!ClientConfig.get().hums) return;
         int flying = 0;
         for (Entity entity : mc.level.entitiesForRendering()) {
             if (entity instanceof SawDiscEntity disc && !disc.isStuck()) flying++;
-            if (ACTIVE.containsKey(entity)) continue;
-            Hum hum = create(mc, entity);
-            if (hum == null) continue;
-            ACTIVE.put(entity, hum);
-            mc.getSoundManager().play(hum);
+            if (!ACTIVE.containsKey(entity)) start(mc, ACTIVE, create(mc, entity));
+            if (!MOTORS.containsKey(entity) && motor(entity) > 0) start(mc, MOTORS, new Saw(entity));
         }
         discs = flying;
+    }
+
+    private static void forget(Minecraft mc, Map<Entity, Hum> hums) {
+        hums.values().removeIf(hum -> hum.entity.isRemoved() || hum.entity.level() != mc.level || hum.age > RETRY && !mc.getSoundManager().isActive(hum));
+        hums.values().forEach(hum -> hum.age++);
+    }
+
+    private static void start(Minecraft mc, Map<Entity, Hum> hums, Hum hum) {
+        if (hum == null) return;
+        hums.put(hum.entity, hum);
+        mc.getSoundManager().play(hum);
+    }
+
+    /** De 0 a 1, lo rápido que gira la sierra de un jugador. */
+    private static float motor(Entity entity) {
+        if (entity == Minecraft.getInstance().player) return BladeSpin.power();
+        return SAWS.containsKey(entity.getId()) ? 1 : 0;
+    }
+
+    public static void setSawing(int player) {
+        SAWS.put(player, now + SAW_LASTS);
     }
 
     private static Hum create(Minecraft mc, Entity entity) {
@@ -67,11 +91,13 @@ public final class Hums {
     /** Los que se oyen ahora mismo. */
     public static List<String> playing() {
         var sounds = Minecraft.getInstance().getSoundManager();
-        return ACTIVE.values().stream().filter(sounds::isActive).map(hum -> hum.getLocation().getPath()).sorted().toList();
+        return Stream.concat(ACTIVE.values().stream(), MOTORS.values().stream()).filter(sounds::isActive).map(hum -> hum.getLocation().getPath()).sorted().toList();
     }
 
     private abstract static class Hum extends AbstractTickableSoundInstance {
         private static final float EASE = 0.35F;
+        /** El tono cambia más despacio que el volumen: si no, cada rebote de un disco suena a sirena. */
+        private static final float TONE_EASE = 0.15F;
         /** Volumen general de todos los zumbidos. */
         private static final float LEVEL = 0.7F;
         final Entity entity;
@@ -132,8 +158,31 @@ public final class Hums {
             Vec3 toEar = mc.player.getEyePosition().subtract(now);
             double distance = toEar.length();
             double closing = distance < 0.5 ? 0 : velocity.subtract(mc.player.position().subtract(mc.player.xo, mc.player.yo, mc.player.zo)).dot(toEar) / distance;
-            float doppler = entity == mc.player ? 1 : (float) Mth.clamp(1 + closing * 0.22, 0.75, 1.35);
-            pitch = Mth.lerp(EASE, pitch, Mth.clamp(tone(speed) * doppler, 0.5F, 2));
+            float doppler = entity == mc.player ? 1 : (float) Mth.clamp(1 + closing * 0.1, 0.88, 1.14);
+            pitch = Mth.lerp(TONE_EASE, pitch, Mth.clamp(tone(speed) * doppler, 0.5F, 2));
+        }
+    }
+
+    /** Arranca, sube de vueltas y se para con la hoja. */
+    private static final class Saw extends Hum {
+        private Saw(Entity player) {
+            super(ModSounds.SAW_SPIN, SoundSource.PLAYERS, player);
+            pitch = 0.6F;
+        }
+
+        @Override
+        boolean running() {
+            return motor(entity) > 0.05F;
+        }
+
+        @Override
+        float loudness(double speed) {
+            return 0.35F + 0.5F * motor(entity);
+        }
+
+        @Override
+        float tone(double speed) {
+            return 0.6F + 0.45F * motor(entity);
         }
     }
 

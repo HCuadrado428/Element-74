@@ -29,6 +29,10 @@ public final class BladeSpin {
         angle += speed;
     }
 
+    static float power() {
+        return speed / SPEED;
+    }
+
     /** Tamaño del disco en tu arma: no está si no te quedan, y entra uno nuevo al final de la recarga. */
     public static float loaded() {
         Minecraft mc = Minecraft.getInstance();

@@ -42,8 +42,8 @@ public class HotArmorLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
         int heat = HotArmor.heat(player);
         if (heat <= 0) return;
         float glow = Math.min(1, (float) heat / HotArmor.max());
-        int shade = (int) (255 * Math.sqrt(glow) * (0.94 + 0.06 * Math.sin(age * 0.25)));
-        int color = FastColor.ARGB32.color(255, shade, shade, shade);
+        int alpha = (int) (255 * Math.sqrt(glow) * (0.9 + 0.06 * Math.sin(age * 0.25)));
+        int color = FastColor.ARGB32.color(alpha, 255, 255, 255);
         for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.HEAD}) {
             if (!(player.getItemBySlot(slot).getItem() instanceof WolframArmorItem)) continue;
             boolean legs = slot == EquipmentSlot.LEGS;
@@ -54,7 +54,7 @@ public class HotArmorLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
             model.body.visible = slot == EquipmentSlot.CHEST || legs;
             model.rightArm.visible = model.leftArm.visible = slot == EquipmentSlot.CHEST;
             model.rightLeg.visible = model.leftLeg.visible = legs || slot == EquipmentSlot.FEET;
-            model.renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(legs ? INNER : OUTER)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, color);
+            model.renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucentEmissive(legs ? INNER : OUTER)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, color);
         }
     }
 }

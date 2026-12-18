@@ -57,6 +57,8 @@ public final class Hums {
 
     private abstract static class Hum extends AbstractTickableSoundInstance {
         private static final float EASE = 0.35F;
+        /** Volumen general de todos los zumbidos. */
+        private static final float LEVEL = 0.7F;
         final Entity entity;
         private Vec3 last;
         private double speed;
@@ -110,7 +112,7 @@ public final class Hums {
             last = now;
             move(now);
             speed = Mth.lerp(EASE, speed, velocity.length());
-            volume = Mth.lerp(EASE, volume, on ? loudness(speed) : 0);
+            volume = Mth.lerp(EASE, volume, on ? loudness(speed) * LEVEL : 0);
             // Efecto Doppler: más agudo si viene hacia ti, más grave si se aleja.
             Vec3 toEar = mc.player.getEyePosition().subtract(now);
             double distance = toEar.length();

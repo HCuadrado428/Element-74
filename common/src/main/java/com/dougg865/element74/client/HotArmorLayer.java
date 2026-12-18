@@ -4,10 +4,10 @@ import com.dougg865.element74.Element74;
 import com.dougg865.element74.combat.HotArmor;
 import com.dougg865.element74.item.WolframArmorItem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidArmorModel;
 import net.minecraft.client.model.PlayerModel;
-import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -24,12 +24,16 @@ public class HotArmorLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
     private static final ResourceLocation OUTER = Element74.id("textures/models/armor/wolfram_hot_layer_1.png");
     private static final ResourceLocation INNER = Element74.id("textures/models/armor/wolfram_hot_layer_2.png");
     /** Un pelo más grande que la armadura, para que no parpadeen al coincidir. */
-    private static final float INFLATE = 1.004F;
-    private final HumanoidArmorModel<AbstractClientPlayer> outer = new HumanoidArmorModel<>(Minecraft.getInstance().getEntityModels().bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR));
-    private final HumanoidArmorModel<AbstractClientPlayer> inner = new HumanoidArmorModel<>(Minecraft.getInstance().getEntityModels().bakeLayer(ModelLayers.PLAYER_INNER_ARMOR));
+    private static final float GAP = 0.1F;
+    private final HumanoidArmorModel<AbstractClientPlayer> outer = bake(1);
+    private final HumanoidArmorModel<AbstractClientPlayer> inner = bake(0.5F);
 
     public HotArmorLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
         super(parent);
+    }
+
+    private static HumanoidArmorModel<AbstractClientPlayer> bake(float thickness) {
+        return new HumanoidArmorModel<>(LayerDefinition.create(HumanoidArmorModel.createBodyLayer(new CubeDeformation(thickness + GAP)), 64, 32).bakeRoot());
     }
 
     @Override
@@ -50,10 +54,7 @@ public class HotArmorLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
             model.body.visible = slot == EquipmentSlot.CHEST || legs;
             model.rightArm.visible = model.leftArm.visible = slot == EquipmentSlot.CHEST;
             model.rightLeg.visible = model.leftLeg.visible = legs || slot == EquipmentSlot.FEET;
-            pose.pushPose();
-            pose.scale(INFLATE, INFLATE, INFLATE);
             model.renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(legs ? INNER : OUTER)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, color);
-            pose.popPose();
         }
     }
 }

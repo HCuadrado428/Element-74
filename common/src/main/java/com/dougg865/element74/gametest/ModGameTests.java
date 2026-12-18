@@ -134,6 +134,7 @@ public class ModGameTests {
         add(tests, "shield_stops_explosion", ModGameTests::shieldExplosion);
         add(tests, "shield_closes_and_returns", ModGameTests::shieldCloses);
         add(tests, "shield_rolls", ModGameTests::shieldRolls);
+        add(tests, "shield_opens_in_mid_air", ModGameTests::shieldMidAir);
         add(tests, "jetpack_boosts_three_times", ModGameTests::jetpackBoosts);
         add(tests, "jetpack_glide_cancels_fall", ModGameTests::jetpackGlide);
         add(tests, "drone_brings_items", ModGameTests::droneItems);
@@ -774,6 +775,30 @@ public class ModGameTests {
             helper.assertTrue(player.getInventory().countItem(ModItems.SHIELD_EMITTER) == 1, "No devuelve el emisor");
             helper.assertTrue(player.getCooldowns().isOnCooldown(ModItems.SHIELD_EMITTER), "No tiene recarga");
             finish(helper, player);
+        });
+    }
+
+    private static void shieldMidAir(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 5.5);
+        player.setXRot(-60);
+        helper.runAfterDelay(2, () -> {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.SHIELD_EMITTER));
+            player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+            Vec3 aimed = player.getEyePosition().add(player.getLookAngle().scale(6));
+            ShieldEntity shield = helper.getLevel().getEntitiesOfClass(ShieldEntity.class, player.getBoundingBox().inflate(12), s -> s.isOwnedBy(player.getUUID())).get(0);
+            helper.assertTrue(shield.center().distanceTo(aimed) < 0.1, "No se abre donde miras: " + shield.center() + " " + aimed);
+            helper.assertTrue(shield.isFloating(), "No flota");
+            helper.runAfterDelay(20, () -> {
+                helper.assertTrue(shield.center().distanceTo(aimed) < 0.1, "Se cae");
+                player.setShiftKeyDown(true);
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.SHIELD_EMITTER));
+                player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+                helper.assertTrue(shield.isRemoved(), "No cierra el anterior");
+                ShieldEntity around = helper.getLevel().getEntitiesOfClass(ShieldEntity.class, player.getBoundingBox().inflate(12), s -> s.isAlive() && s.isOwnedBy(player.getUUID())).get(0);
+                helper.assertTrue(around.contains(player.getEyePosition()), "Agachado no te rodea");
+                around.discard();
+                finish(helper, player);
+            });
         });
     }
 

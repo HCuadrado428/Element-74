@@ -90,6 +90,11 @@ public class ShieldEntity extends InterpolatedEntity {
         return entityData.get(ROLLING);
     }
 
+    /** Abierta en el aire: sin suelo justo debajo. */
+    public boolean isFloating() {
+        return level().noCollision(this, getBoundingBox().move(0, -0.1, 0));
+    }
+
     /** Últimos 3 segundos. */
     public boolean isEnding() {
         return entityData.get(ENDING);

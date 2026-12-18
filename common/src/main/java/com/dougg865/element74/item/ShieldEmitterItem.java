@@ -21,6 +21,9 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 public class ShieldEmitterItem extends Item {
+    /** Más que el radio de la bola: así te quedas justo fuera. */
+    private static final double AIR_REACH = 6;
+
     public ShieldEmitterItem(Properties properties) {
         super(properties);
     }
@@ -30,13 +33,8 @@ public class ShieldEmitterItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (player instanceof ServerPlayer server) {
             ShieldEntity.closeOthers(server);
-            Vec3 eye = player.getEyePosition();
-            BlockHitResult hit = level.clip(new ClipContext(eye, eye.add(player.getLookAngle().scale(player.blockInteractionRange())),
-                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-            // En el suelo al que apuntas o, si no hay, a tus pies.
-            boolean floor = hit.getType() == HitResult.Type.BLOCK && hit.getDirection() == Direction.UP;
             ShieldEntity shield = new ShieldEntity(ModEntities.SHIELD, level);
-            shield.deploy(player, floor ? hit.getLocation() : player.position(), !player.getAbilities().instabuild);
+            shield.deploy(player, player.isShiftKeyDown() ? player.position() : aim(level, player), !player.getAbilities().instabuild);
             level.addFreshEntity(shield);
             shield.playSound(ModSounds.SHIELD_ON, 1, 1);
         }
@@ -44,10 +42,22 @@ public class ShieldEmitterItem extends Item {
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
+    /** Donde apuntas. Si no hay nada, la bola se abre en el aire, justo delante de ti. */
+    private static Vec3 aim(Level level, Player player) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        BlockHitResult hit = level.clip(new ClipContext(eye, eye.add(look.scale(AIR_REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        boolean block = hit.getType() == HitResult.Type.BLOCK;
+        if (block && hit.getDirection() == Direction.UP) return hit.getLocation();
+        // El emisor flota en el centro de la bola, un bloque por encima de su posición.
+        return (block ? hit.getLocation().subtract(look.scale(0.6)) : hit.getLocation()).subtract(0, 1, 0);
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         ItemTooltip.append(lines, "shield_emitter",
                 ItemTooltip.line("shield_emitter", "deploy"),
+                ItemTooltip.line("shield_emitter", "around"),
                 ItemTooltip.line("shield_emitter", "roll"));
     }
 }

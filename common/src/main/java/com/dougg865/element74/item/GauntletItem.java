@@ -1,5 +1,7 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.client.Fists;
+import com.dougg865.element74.network.FistPayload;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.combat.Friendly;
@@ -74,7 +76,12 @@ public class GauntletItem extends Item {
     public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
         if (!(entity instanceof Player player)) return;
         player.swing(player.getUsedItemHand());
-        if (player instanceof ServerPlayer server) strike(server, stack, USE_TICKS - timeLeft);
+        if (player instanceof ServerPlayer server) {
+            FistPayload.swing(server, player.getUsedItemHand() == InteractionHand.OFF_HAND);
+            strike(server, stack, USE_TICKS - timeLeft);
+        } else {
+            Fists.swing(player.getId(), player.getUsedItemHand() == InteractionHand.OFF_HAND, 0);
+        }
     }
 
     private static void strike(ServerPlayer player, ItemStack stack, long heldTicks) {
@@ -97,12 +104,19 @@ public class GauntletItem extends Item {
         ItemStack stack = find(player);
         boolean ready = !stack.isEmpty() && player.isAlive() && !player.isSpectator() && !player.getCooldowns().isOnCooldown(stack.getItem());
         if (pressed) {
-            if (ready) CHARGING_SINCE.put(player, player.level().getGameTime());
+            if (ready) {
+                CHARGING_SINCE.put(player, player.level().getGameTime());
+                FistPayload.charge(player);
+            }
             return;
         }
         Long since = CHARGING_SINCE.remove(player);
-        if (since == null || !ready) return;
-        player.swing(InteractionHand.OFF_HAND, false);
+        if (since == null) return;
+        if (!ready) {
+            FistPayload.cancel(player);
+            return;
+        }
+        FistPayload.swing(player, true);
         strike(player, stack, player.level().getGameTime() - since);
     }
 

@@ -28,12 +28,14 @@ public final class QuickPunch {
             charging = true;
             chargeTicks = 0;
             shown = gauntlet.copy();
+            Fists.charge(player.getId());
             Platform.INSTANCE.sendToServer(new PunchPayload(true));
         } else if (down) {
             chargeTicks++;
         } else if (charging) {
             charging = false;
             swingTicks = SWING_TICKS;
+            Fists.swing(player.getId(), true, 0);
             Platform.INSTANCE.sendToServer(new PunchPayload(false));
         }
     }

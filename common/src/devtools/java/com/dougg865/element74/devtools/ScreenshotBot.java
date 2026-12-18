@@ -153,8 +153,28 @@ public class ScreenshotBot {
         shot(30, "10_guantelete_cargando");
         step(2, () -> thirdPerson());
         shot(10, "11_guantelete_tercera");
+        step(2, () -> mc.options.keyUse.setDown(false));
+        shot(3, "50_golpe_mano");
+        step(20, () -> {
+            command("item replace entity @p hotbar.5 with element74:hydraulic_gauntlet");
+            command("item replace entity @p weapon.mainhand with element74:nail_gun");
+        });
+        step(25, () -> ClientHooks.PUNCH.setDown(true));
+        shot(25, "51_tecla_cargando");
+        step(1, () -> ClientHooks.PUNCH.setDown(false));
+        shot(3, "52_tecla_golpe");
+        step(20, () -> {
+            command("item replace entity @p hotbar.5 with minecraft:air");
+            firstPerson();
+            command("item replace entity @p weapon.mainhand with element74:shield_emitter");
+            command("tp @p 0.5 -60 -5.5 0 -30");
+        });
+        step(10, () -> mc.options.keyUse.setDown(true));
+        step(2, () -> mc.options.keyUse.setDown(false));
+        shot(25, "53_escudo_aire");
         step(2, () -> {
-            mc.options.keyUse.setDown(false);
+            command("kill @e[type=element74:shield]");
+            command("tp @p 0.5 -60 0.5 0 10");
             firstPerson();
             command("item replace entity @p weapon.mainhand with minecraft:air");
             server((level, player) -> {

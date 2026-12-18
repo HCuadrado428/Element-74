@@ -38,9 +38,10 @@ public class ShieldRenderer extends EntityRenderer<ShieldEntity> {
         float time = shield.tickCount + partialTick;
 
         pose.pushPose();
-        if (shield.isRolling()) pose.translate(0, 1, 0);
+        boolean centered = shield.isRolling() || shield.isFloating();
+        if (centered) pose.translate(0, 1 + (shield.isRolling() ? 0 : Mth.sin(time * 0.1F) * 0.06F), 0);
         pose.mulPose(rollAxis(shield, partialTick));
-        if (!shield.isRolling()) pose.translate(0, 0.45, 0);
+        if (!centered) pose.translate(0, 0.45, 0);
         pose.scale(0.9F, 0.9F, 0.9F);
         items.renderStatic(emitter, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, shield.level(), shield.getId());
         pose.popPose();

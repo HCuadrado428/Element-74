@@ -1,5 +1,6 @@
 package com.dougg865.element74.fabric;
 
+import com.dougg865.element74.network.FistPayload;
 import com.dougg865.element74.network.GlidePayload;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import com.dougg865.element74.client.ClientConfig;
@@ -28,6 +29,7 @@ public class Element74FabricClient implements ClientModInitializer {
         });
         ClientPlayNetworking.registerGlobalReceiver(ImpactPayload.TYPE, (payload, context) -> ScreenShake.start(payload.strength()));
         ClientPlayNetworking.registerGlobalReceiver(GlidePayload.TYPE, (payload, context) -> payload.handle());
+        ClientPlayNetworking.registerGlobalReceiver(FistPayload.TYPE, (payload, context) -> payload.handle());
         for (KeyMapping key : ClientHooks.KEYS) KeyBindingHelper.registerKeyBinding(key);
         ClientConfig.load();
         HudRenderCallback.EVENT.register((gui, delta) -> Hud.render(gui));

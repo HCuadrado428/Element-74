@@ -1,5 +1,7 @@
 package com.dougg865.element74.combat;
 
+import com.dougg865.element74.item.GauntletItem;
+import com.dougg865.element74.network.FistPayload;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.Feats;
@@ -43,6 +45,7 @@ public final class RocketPunch {
         push(player, dash.direction);
         player.level().playSound(null, player.blockPosition(), ModSounds.JET_DASH, SoundSource.PLAYERS, 1, 1);
         ImpactPayload.send(player, 0.4F);
+        FistPayload.dash(player, !(player.getMainHandItem().getItem() instanceof GauntletItem), DASH_TICKS);
         sweep(player, dash);
     }
 

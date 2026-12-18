@@ -15,15 +15,16 @@ import net.minecraft.world.item.Item;
 public final class ArmPoses {
     private ArmPoses() {}
 
-    public static void apply(HumanoidModel<?> model, LivingEntity entity) {
+    public static void apply(HumanoidModel<?> model, LivingEntity entity, float age) {
         boolean rightHanded = entity.getMainArm() == HumanoidArm.RIGHT;
         if (entity.getMainHandItem().getItem() instanceof SawLauncherItem) sawLauncher(model, rightHanded);
         for (InteractionHand hand : InteractionHand.values()) {
             Item item = entity.getItemInHand(hand).getItem();
             boolean right = rightHanded == (hand == InteractionHand.MAIN_HAND);
             if (item instanceof NailGunItem) nailGun(model, right);
-            else if (item instanceof GauntletItem && entity.isUsingItem() && entity.getUsedItemHand() == hand) chargeGauntlet(model, right, GauntletItem.charge(entity, 0));
+            else if (item instanceof GauntletItem && entity.isUsingItem() && entity.getUsedItemHand() == hand) Fists.windUp(model, right, GauntletItem.charge(entity, age - (float) Math.floor(age)), age);
         }
+        Fists.pose(model, entity, age);
     }
 
     private static void sawLauncher(HumanoidModel<?> model, boolean right) {
@@ -47,14 +48,5 @@ public final class ArmPoses {
         arm.xRot = -Mth.HALF_PI + model.head.xRot;
         arm.yRot = model.head.yRot;
         arm.zRot = 0;
-    }
-
-    /** Codo atrás y puño junto al costado, listo para soltarlo. */
-    private static void chargeGauntlet(HumanoidModel<?> model, boolean right, float charge) {
-        ModelPart arm = right ? model.rightArm : model.leftArm;
-        float side = right ? 1 : -1;
-        arm.xRot = Mth.lerp(charge, -0.3F, 0.9F);
-        arm.yRot = 0.3F * side * charge;
-        arm.zRot = 0.15F * side;
     }
 }

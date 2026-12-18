@@ -137,6 +137,7 @@ public class ModGameTests {
         add(tests, "sneaking_owner_is_safe", ModGameTests::mineSneak);
         add(tests, "mine_with_discs_waits", ModGameTests::mineWithDiscs);
         add(tests, "hidden_mine_is_safe_to_step_on", ModGameTests::hiddenMineSteps);
+        add(tests, "hidden_mine_ignored_by_disc", ModGameTests::hiddenMineIgnoredByDisc);
         add(tests, "hidden_mines_have_no_limit", ModGameTests::hiddenMinesUnlimited);
         add(tests, "hidden_mine_stays_when_owner_leaves", ModGameTests::hiddenMineStays);
         add(tests, "orbiting_discs_spread_out", ModGameTests::discsSpread);
@@ -1340,20 +1341,30 @@ public class ModGameTests {
         ServerPlayer player = player(helper);
         player.moveTo(helper.absoluteVec(new Vec3(1.5, 40, 1.5)));
         StickyMineEntity mine = hiddenMine(helper, player, 5, 5);
-        SawDiscEntity disc = disc(helper, player.getUUID(), 1.5, 3.5, 5.5, new Vec3(1, 0, 0));
         Mob walker = mob(helper, EntityType.HUSK, 5.5, 5.5);
         helper.runAfterDelay(40, () -> {
             helper.assertTrue(mine.isAlive(), "Estalla al pisarla");
             helper.assertTrue(walker.getHealth() == walker.getMaxHealth(), "Le ha hecho daño");
-            helper.assertFalse(disc.isOrbiting(), "Un disco la descubre");
             helper.assertFalse(mine.isPickable(), "Se puede apuntar a ella");
             helper.assertTrue(MineManager.detonateAll(player) == 0 && !MineManager.detonateNext(player), "La orden normal la detona");
             helper.assertTrue(MineManager.detonateHidden(player) == 1, "Su orden no la detona");
-            disc.discard();
         });
         helper.runAfterDelay(43, () -> {
             helper.assertTrue(mine.isRemoved(), "No estalla");
             helper.assertTrue(walker.getHealth() < walker.getMaxHealth(), "No hace daño");
+            finish(helper, player);
+        });
+    }
+
+    private static void hiddenMineIgnoredByDisc(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        player.moveTo(helper.absoluteVec(new Vec3(1.5, 40, 1.5)));
+        StickyMineEntity mine = hiddenMine(helper, player, 5, 5);
+        SawDiscEntity disc = disc(helper, player.getUUID(), 1.5, 2.5, 5.5, new Vec3(1, 0, 0));
+        helper.runAfterDelay(30, () -> {
+            helper.assertFalse(disc.isOrbiting(), "Un disco la descubre");
+            helper.assertTrue(mine.isAlive(), "El disco la detona");
+            disc.discard();
             finish(helper, player);
         });
     }

@@ -48,7 +48,7 @@ public class SawDiscEntity extends OwnedProjectile {
     /** Congelado un instante tras el puñetazo. Sale hacia donde mires al acabar. */
     private static final int HELD_TICKS = 3;
     private static final int CLASH_COOLDOWN = 20;
-    public static final double RECALL_RANGE = 32;
+    public static final double RECALL_RANGE = 96;
     private static final double RETURN_SPEED = 1.3;
     private static final int RETURN_TICKS = 80;
     private static final int FLING_BOUNCES = 2;

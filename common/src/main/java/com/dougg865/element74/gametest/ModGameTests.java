@@ -49,6 +49,7 @@ import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
@@ -1411,8 +1412,10 @@ public class ModGameTests {
             for (String name : json.keySet()) {
                 helper.assertTrue(BuiltInRegistries.SOUND_EVENT.containsKey(Element74.id(name)), "Sin registrar: " + name);
                 for (var file : json.getAsJsonObject(name).getAsJsonArray("sounds")) {
-                    String path = assets + "sounds/" + (file.isJsonObject() ? file.getAsJsonObject().get("name") : file).getAsString().substring("element74:".length()) + ".ogg";
-                    helper.assertTrue(ModSounds.class.getResource(path) != null, "Falta " + path);
+                    ResourceLocation sound = ResourceLocation.parse((file.isJsonObject() ? file.getAsJsonObject().get("name") : file).getAsString());
+                    boolean vanilla = sound.getNamespace().equals("minecraft");
+                    String path = assets + "sounds/" + sound.getPath() + ".ogg";
+                    helper.assertTrue(vanilla ? BuiltInRegistries.SOUND_EVENT.containsKey(sound) : ModSounds.class.getResource(path) != null, "Falta " + sound);
                 }
             }
         } catch (IOException e) {

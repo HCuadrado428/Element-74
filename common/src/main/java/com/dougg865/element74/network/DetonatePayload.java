@@ -16,6 +16,8 @@ public record DetonatePayload(boolean all) implements CustomPacketPayload {
 
     public void handle(ServerPlayer player) {
         if (!player.isAlive() || player.isSpectator()) return;
+        // Agachado, solo las ocultas. La tecla normal no las toca, para no estallarlas sin querer en una pelea.
+        if (all && player.isShiftKeyDown() && MineManager.detonateHidden(player) > 0) return;
         if (all) MineManager.detonateAll(player);
         else MineManager.detonateNext(player);
     }

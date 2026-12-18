@@ -1,5 +1,8 @@
 package com.dougg865.element74.entity;
 
+import java.util.UUID;
+import com.dougg865.element74.combat.BlastEffects;
+import com.dougg865.element74.item.StickyMineItem;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.combat.Friendly;
 import com.dougg865.element74.network.ImpactPayload;
@@ -17,7 +20,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -51,7 +53,16 @@ public class StickyMineEntity extends OwnedProjectile {
     private static final EntityDataAccessor<Byte> FACE = SynchedEntityData.defineId(StickyMineEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Integer> HOST = SynchedEntityData.defineId(StickyMineEntity.class, EntityDataSerializers.INT);
 
+    /** Oculta: no se ve, no suena, no salta al pisarla y solo estalla con su propia orden. */
+    private static final EntityDataAccessor<Boolean> HIDDEN = SynchedEntityData.defineId(StickyMineEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Puede haber miles: cada una comprueba su bloque una vez por segundo, no en cada tick. */
+    private static final int HIDDEN_CHECK = 20;
+    /** Solo en el cliente: quién ve sus minas ocultas, si lleva una en la mano. */
+    public static UUID clientViewer;
+
     private BlockPos attachedTo;
+    /** Ticks que faltan para que estalle una oculta ya detonada, o 0. */
+    private int countdown;
     /** Lanzada de un puñetazo: explota al primer contacto. */
     private boolean punched;
     /** La ha puesto el dron: cuenta para un logro. */
@@ -69,6 +80,7 @@ public class StickyMineEntity extends OwnedProjectile {
         builder.define(STATE, FLYING);
         builder.define(FACE, (byte) Direction.UP.get3DDataValue());
         builder.define(HOST, -1);
+        builder.define(HIDDEN, false);
     }
 
     @Override
@@ -97,6 +109,21 @@ public class StickyMineEntity extends OwnedProjectile {
         if (block.getType() != HitResult.Type.BLOCK) return false;
         attachTo(block);
         return true;
+    }
+
+    public boolean isHidden() {
+        return entityData.get(HIDDEN);
+    }
+
+    public void setHidden(boolean hidden) {
+        entityData.set(HIDDEN, hidden);
+        // Para que tampoco se vea su caja con F3+B.
+        setInvisible(hidden);
+    }
+
+    /** Estalla dentro de estos ticks, sin salto ni aviso. */
+    public void detonateIn(int ticks) {
+        countdown = Math.max(1, ticks);
     }
 
     public int age() {
@@ -132,7 +159,11 @@ public class StickyMineEntity extends OwnedProjectile {
     public void tick() {
         super.tick();
         age++;
-        if (level() instanceof ServerLevel server && tickCount % 20 == 0 && ownerLeft(server)) {
+        if (countdown > 0 && --countdown == 0) {
+            detonate();
+            return;
+        }
+        if (level() instanceof ServerLevel server && tickCount % 20 == 0 && !isHidden() && ownerLeft(server)) {
             dropAsItem();
             return;
         }
@@ -202,7 +233,7 @@ public class StickyMineEntity extends OwnedProjectile {
         settledTicks = 0;
         setDeltaMovement(Vec3.ZERO);
         hasImpulse = true;
-        playSound(ModSounds.MINE_STICK, 0.8F, 1);
+        if (!isHidden()) playSound(ModSounds.MINE_STICK, 0.8F, 1);
     }
 
     private void fall() {
@@ -214,11 +245,12 @@ public class StickyMineEntity extends OwnedProjectile {
     }
 
     private void tickOnBlock() {
-        if (level().isClientSide) return;
+        if (level().isClientSide || isHidden() && (tickCount + getId()) % HIDDEN_CHECK != 0) return;
         if (attachedTo == null || level().getBlockState(attachedTo).getCollisionShape(level(), attachedTo).isEmpty()) {
             fall();
             return;
         }
+        if (isHidden()) return;
         if (++settledTicks == ARM_TICKS && face() == Direction.UP) playSound(ModSounds.MINE_ARM, 0.6F, 1);
         if (settledTicks >= ARM_TICKS && face() == Direction.UP && isSteppedOn() && !hasDiscs()) detonate();
     }
@@ -286,7 +318,7 @@ public class StickyMineEntity extends OwnedProjectile {
     }
 
     public boolean canBePunchedBy(Player player) {
-        return isOwnedBy(player.getUUID()) && !punched && entityData.get(STATE) != ON_ENTITY && (isAttached() || tickCount >= 4);
+        return isOwnedBy(player.getUUID()) && !punched && !isHidden() && entityData.get(STATE) != ON_ENTITY && (isAttached() || tickCount >= 4);
     }
 
     /** Golpeada en pleno salto hace más daño y explota más fuerte. */
@@ -303,13 +335,14 @@ public class StickyMineEntity extends OwnedProjectile {
     public void detonate() {
         if (!(level() instanceof ServerLevel server) || isRemoved()) return;
         Vec3 center = center();
-        for (SawDiscEntity disc : server.getEntities(ModEntities.SAW_DISC, d -> d.orbitedMine() == this)) disc.fling(center);
+        if (!isHidden()) {
+            for (SawDiscEntity disc : server.getEntities(ModEntities.SAW_DISC, d -> d.orbitedMine() == this)) disc.fling(center);
+        }
 
         Entity owner = getOwner();
         float radius = Config.get().mineRadius * (power > 1 ? 1.25F : 1);
         discard();
-        server.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y, center.z, 1, 0, 0, 0, 0);
-        server.playSound(null, center.x, center.y, center.z, ModSounds.MINE_EXPLODE, SoundSource.PLAYERS, 3, 0.95F + random.nextFloat() * 0.1F);
+        BlastEffects.show(server, center);
         // Daño propio en vez de Level.explode: no rompe bloques ni destruye objetos del suelo.
         for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(radius), LivingEntity::isAlive)) {
             if (Friendly.isPetOf(ownerId(), target)) continue;
@@ -347,11 +380,14 @@ public class StickyMineEntity extends OwnedProjectile {
 
     @Override
     public boolean isPickable() {
-        return isAttached() && !isRemoved();
+        if (!isAttached() || isRemoved()) return false;
+        // Ni el punto de mira ni una flecha descubren una oculta.
+        return !isHidden() || level().isClientSide && clientViewer != null && isOwnedBy(clientViewer);
     }
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
+        if (isAttached() && player.isShiftKeyDown() && player.getItemInHand(hand).getItem() instanceof StickyMineItem) return hideOrPickUp(player);
         if (!player.getItemInHand(hand).isEmpty() || !isAttached()) return InteractionResult.PASS;
         if (player instanceof ServerPlayer) {
             if (!isOwnedBy(player.getUUID())) return InteractionResult.PASS;
@@ -361,10 +397,26 @@ public class StickyMineEntity extends OwnedProjectile {
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
 
+    /** Agachado y con una mina en la mano: oculta la que ya está puesta, o recoge la que estaba oculta. */
+    private InteractionResult hideOrPickUp(Player player) {
+        if (player instanceof ServerPlayer server) {
+            if (!isOwnedBy(player.getUUID())) return InteractionResult.PASS;
+            if (isHidden()) {
+                if (recoverable) player.getInventory().placeItemBackInInventory(new ItemStack(asItem()));
+                discard();
+            } else {
+                setHidden(true);
+            }
+            MineManager.tellHidden(server);
+        }
+        return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("MineAge", age);
+        tag.putBoolean("Hidden", isHidden());
         if (attachedTo != null) {
             tag.putLong("AttachedTo", attachedTo.asLong());
             tag.putByte("Face", entityData.get(FACE));
@@ -375,6 +427,7 @@ public class StickyMineEntity extends OwnedProjectile {
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         age = tag.getInt("MineAge");
+        setHidden(tag.getBoolean("Hidden"));
         if (tag.contains("AttachedTo")) {
             attachedTo = BlockPos.of(tag.getLong("AttachedTo"));
             entityData.set(FACE, tag.getByte("Face"));

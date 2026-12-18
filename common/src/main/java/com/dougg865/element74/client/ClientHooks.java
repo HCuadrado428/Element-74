@@ -71,6 +71,7 @@ public final class ClientHooks {
         QuickPunch.tick(mc, PUNCH);
         tickDetonator(mc);
         tickChargeClick(mc.player);
+        Outlines.tick(mc.player);
         JetpackControls.tick(mc.player);
         if (!mc.isPaused()) Hums.tick(mc);
         DroneEntity.clientCanPick = mc.player.isShiftKeyDown();

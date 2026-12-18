@@ -395,7 +395,7 @@ public class SawDiscEntity extends OwnedProjectile {
     private StickyMineEntity findMine() {
         StickyMineEntity best = null;
         for (StickyMineEntity mine : level().getEntitiesOfClass(StickyMineEntity.class, getBoundingBox().inflate(ATTRACT_RANGE),
-                m -> m.isAttached() && ownerId() != null && m.isOwnedBy(ownerId()) && m.distanceToSqr(this) <= ATTRACT_RANGE * ATTRACT_RANGE
+                m -> m.isAttached() && !m.isHidden() && ownerId() != null && m.isOwnedBy(ownerId()) && m.distanceToSqr(this) <= ATTRACT_RANGE * ATTRACT_RANGE
                         && isClear(position(), orbitCenter(m)))) {
             if (best == null || mine.distanceToSqr(this) < best.distanceToSqr(this)) best = mine;
         }

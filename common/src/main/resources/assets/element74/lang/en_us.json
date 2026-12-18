@@ -18,7 +18,7 @@
   "tooltip.element74.saw_launcher.fire": "Right click: fire a blade",
   "tooltip.element74.saw_launcher.grind": "Hold left click: saw",
   "tooltip.element74.sticky_mine.throw": "Right click: place up close, throw from afar",
-  "tooltip.element74.sticky_mine.detonate": "%s, or sneak + right click: detonate all",
+  "tooltip.element74.sticky_mine.detonate": "%s: detonate all",
   "death.attack.element74.saw": "%1$s was sliced",
   "death.attack.element74.saw.player": "%1$s was sliced by %2$s",
   "death.attack.element74.mine": "%1$s was blown to pieces",
@@ -172,5 +172,9 @@
   "subtitles.element74.saw_fly": "Blade whirs",
   "subtitles.element74.shield_hum": "Shield hums",
   "subtitles.element74.jet_glide": "Jetpack glides",
-  "subtitles.element74.drone_hum": "Drone hums"
+  "subtitles.element74.drone_hum": "Drone hums",
+  "tooltip.element74.sticky_mine.hide": "Sneak + right click: leave it hidden, no limit",
+  "tooltip.element74.sticky_mine.hidden": "Sneak + %s: detonate hidden mines",
+  "message.element74.hidden_mines": "Hidden mines: %s",
+  "message.element74.hide_needs_surface": "Aim at a surface to hide it"
 }

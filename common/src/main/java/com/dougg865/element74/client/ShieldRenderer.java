@@ -83,7 +83,7 @@ public class ShieldRenderer extends EntityRenderer<ShieldEntity, ShieldRenderer.
         pose.mulPose(Axis.YP.rotationDegrees(state.ageInTicks * 0.6F % 360));
         float radius = state.radius;
         int color = ARGB.color(state.alpha, 255, 255, 255);
-        out.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(TEXTURE), (last, vertices) -> sphere(last, vertices, radius, color));
+        out.submitCustomGeometry(pose, RenderTypes.eyes(TEXTURE), (last, vertices) -> sphere(last, vertices, radius, color));
         pose.popPose();
         super.submit(state, pose, out, camera);
     }
@@ -106,6 +106,15 @@ public class ShieldRenderer extends EntityRenderer<ShieldEntity, ShieldRenderer.
                 vertex(pose, out, radius, i + 1, j, color);
                 vertex(pose, out, radius, i + 1, j + 1, color);
                 vertex(pose, out, radius, i, j + 1, color);
+            }
+        }
+        // Y las mismas caras hacia fuera, después, para que el fondo quede detrás.
+        for (int i = 0; i < STACKS; i++) {
+            for (int j = 0; j < SLICES; j++) {
+                vertex(pose, out, radius, i, j + 1, color);
+                vertex(pose, out, radius, i + 1, j + 1, color);
+                vertex(pose, out, radius, i + 1, j, color);
+                vertex(pose, out, radius, i, j, color);
             }
         }
     }

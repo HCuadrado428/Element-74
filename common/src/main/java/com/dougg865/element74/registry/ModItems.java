@@ -1,5 +1,8 @@
 package com.dougg865.element74.registry;
 
+import net.minecraft.world.item.equipment.EquipmentAssets;
+import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.core.component.DataComponents;
 import java.util.function.UnaryOperator;
 import java.util.function.Function;
 import net.minecraft.resources.ResourceKey;
@@ -46,7 +49,9 @@ public final class ModItems {
     public static final Item WOLFRAM_TOKEN = add("wolfram_token", WolframTokenItem::new, p -> p);
     public static final Item STICKY_MINE = add("sticky_mine", StickyMineItem::new, p -> p.stacksTo(16));
     public static final Item SHIELD_EMITTER = add("shield_emitter", ShieldEmitterItem::new, p -> p.stacksTo(1));
-    public static final Item JETPACK = add("jetpack", JetpackItem::new, p -> tool(p, 600).equippable(EquipmentSlot.CHEST));
+    public static final Item JETPACK = add("jetpack", JetpackItem::new, p -> tool(p, 600).component(DataComponents.EQUIPPABLE, Equippable.builder(EquipmentSlot.CHEST)
+            // Sin capas de armadura: se dibuja aparte, pero sin declararlo el juego no la pasa al dibujo del jugador.
+            .setAsset(ResourceKey.create(EquipmentAssets.ROOT_ID, Element74.id("jetpack"))).build()));
     public static final Item DRONE = add("drone", DroneItem::new, p -> p.durability(DroneItem.DURABILITY).repairable(tag("repairs_drone")));
     public static final Item RAW_WOLFRAM = add("raw_wolfram");
     public static final Item WOLFRAM_INGOT = add("wolfram_ingot");

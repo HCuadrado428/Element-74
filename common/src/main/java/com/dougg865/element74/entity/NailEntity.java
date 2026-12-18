@@ -1,5 +1,7 @@
 package com.dougg865.element74.entity;
 
+import net.minecraft.core.particles.ParticleTypes;
+import com.dougg865.element74.combat.Friendly;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.combat.NailPins;
 import com.dougg865.element74.combat.Ricochet;
@@ -85,7 +87,11 @@ public class NailEntity extends OwnedProjectile {
         BlockHitResult hit = clip(from, from.add(getDeltaMovement()));
         boolean blocked = hit.getType() != HitResult.Type.MISS;
         Vec3 to = hit.getLocation();
-        if (!level().isClientSide) {
+        if (level().isClientSide) {
+            // Estela, para seguirlos con la vista.
+            Vec3 middle = from.add(to).scale(0.5);
+            level().addParticle(ParticleTypes.CRIT, middle.x, middle.y, middle.z, 0, 0, 0);
+        } else {
             if (tickCount > FLY_TICKS) {
                 dropAsItem();
                 return;
@@ -116,7 +122,7 @@ public class NailEntity extends OwnedProjectile {
     private boolean hitEntity(Vec3 from, Vec3 to) {
         LivingEntity first = null;
         double best = Double.MAX_VALUE;
-        for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(1), e -> e.isAlive() && e.isPickable() && !isOwnedBy(e.getUUID()))) {
+        for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(1), e -> e.isAlive() && e.isPickable() && !isOwnedBy(e.getUUID()) && !Friendly.isPetOf(ownerId(), e))) {
             AABB box = target.getBoundingBox().inflate(0.15);
             Vec3 contact = box.contains(from) ? from : box.clip(from, to).orElse(null);
             if (contact != null && contact.distanceToSqr(from) < best) {

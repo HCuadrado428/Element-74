@@ -2,7 +2,6 @@ package com.dougg865.element74.item;
 
 import com.dougg865.element74.combat.GroundSlam;
 import com.dougg865.element74.registry.ModItems;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -145,9 +144,10 @@ public class JetpackItem extends Item implements Equipable {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("tooltip.element74.jetpack.boost", BOOSTS).withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("tooltip.element74.jetpack.glide").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("tooltip.element74.jetpack.slam").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("tooltip.element74.jetpack.punch").withStyle(ChatFormatting.GRAY));
+        ItemTooltip.append(lines, "jetpack",
+                ItemTooltip.line("jetpack", "boost", BOOSTS),
+                ItemTooltip.line("jetpack", "glide"),
+                ItemTooltip.line("jetpack", "slam"),
+                ItemTooltip.line("jetpack", "punch"));
     }
 }

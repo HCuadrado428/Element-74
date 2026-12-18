@@ -1,5 +1,6 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.combat.Friendly;
 import com.dougg865.element74.combat.RocketPunch;
 import com.dougg865.element74.entity.ShieldEntity;
 import com.dougg865.element74.entity.StickyMineEntity;
@@ -10,7 +11,6 @@ import com.dougg865.element74.combat.LaunchedTargets;
 import com.dougg865.element74.entity.SawDiscEntity;
 import com.dougg865.element74.registry.ModDamage;
 import com.dougg865.element74.registry.ModItems;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -115,7 +115,7 @@ public class GauntletItem extends Item {
         }
 
         LivingEntity target = null;
-        for (LivingEntity e : player.level().getEntitiesOfClass(LivingEntity.class, reachBox(player, REACH), e -> e != player && e.isAlive() && e.isPickable())) {
+        for (LivingEntity e : player.level().getEntitiesOfClass(LivingEntity.class, reachBox(player, REACH), e -> e != player && !Friendly.isPetOf(player.getUUID(), e) && e.isAlive() && e.isPickable())) {
             if (inFront(player, e, REACH) && player.hasLineOfSight(e) && (target == null || e.distanceToSqr(player) < target.distanceToSqr(player))) target = e;
         }
         if (target == null) {
@@ -170,6 +170,16 @@ public class GauntletItem extends Item {
         return false;
     }
 
+    /** Para el aviso de la mira: hay algo que devolver ahora mismo. */
+    public static boolean hasParryTarget(Player player) {
+        return !player.level().getEntities(player, reachBox(player, PARRY_REACH), e -> {
+            boolean target = e instanceof SawDiscEntity disc ? disc.canBeParriedBy(player)
+                    : e instanceof StickyMineEntity mine ? mine.isPrimed() && mine.canBePunchedBy(player)
+                    : e instanceof Projectile shot && !(e instanceof FishingHook) && shot.getOwner() != player && e.getDeltaMovement().lengthSqr() > 0.01 && !e.onGround();
+            return target && inFront(player, e, PARRY_REACH);
+        }).isEmpty();
+    }
+
     private static void parried(ServerPlayer player, Entity shot) {
         PUNCHED_AT.remove(player);
         player.serverLevel().sendParticles(ParticleTypes.FLASH, shot.getX(), shot.getY(), shot.getZ(), 1, 0, 0, 0, 0);
@@ -207,8 +217,9 @@ public class GauntletItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("tooltip.element74.hydraulic_gauntlet.punch").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("tooltip.element74.hydraulic_gauntlet.key", Component.keybind("key.element74.punch")).withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("tooltip.element74.hydraulic_gauntlet.parry").withStyle(ChatFormatting.GRAY));
+        ItemTooltip.append(lines, "hydraulic_gauntlet",
+                ItemTooltip.line("hydraulic_gauntlet", "punch"),
+                ItemTooltip.line("hydraulic_gauntlet", "key", Component.keybind("key.element74.punch")),
+                ItemTooltip.line("hydraulic_gauntlet", "parry"));
     }
 }

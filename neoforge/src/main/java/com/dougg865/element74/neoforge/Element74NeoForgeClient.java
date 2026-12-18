@@ -1,5 +1,8 @@
 package com.dougg865.element74.neoforge;
 
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import com.dougg865.element74.client.ClientConfig;
+import com.dougg865.element74.client.Hud;
 import net.minecraft.client.KeyMapping;
 import com.dougg865.element74.Element74;
 import com.dougg865.element74.client.ClientHooks;
@@ -27,6 +30,8 @@ public class Element74NeoForgeClient {
                 event.registerEntityRenderer(type, provider);
             }
         }));
+        ClientConfig.load();
+        NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post event) -> Hud.render(event.getGuiGraphics()));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> ClientHooks.tick(Minecraft.getInstance()));
     }
 }

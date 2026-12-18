@@ -1,5 +1,8 @@
 package com.dougg865.element74.client;
 
+import com.dougg865.element74.item.GauntletItem;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.client.player.LocalPlayer;
 import com.dougg865.element74.entity.DroneEntity;
 import com.dougg865.element74.network.DronePayload;
 import com.dougg865.element74.item.SawLauncherItem;
@@ -24,6 +27,7 @@ public final class ClientHooks {
     private static final int CHAIN_INTERVAL = 6;
     private static int grindTicks;
     private static int detonateTicks;
+    private static boolean fullyCharged;
 
     private ClientHooks() {}
 
@@ -38,6 +42,14 @@ public final class ClientHooks {
         r.register(ModEntities.TOKEN, TokenRenderer::new);
         r.register(ModEntities.SHIELD, ShieldRenderer::new);
         r.register(ModEntities.DRONE, DroneRenderer::new);
+    }
+
+    /** Un clac cuando el golpe llega al máximo. */
+    private static void tickChargeClick(LocalPlayer player) {
+        boolean held = player.isUsingItem() && player.getUseItem().getItem() instanceof GauntletItem && GauntletItem.charge(player, 0) >= 1;
+        boolean full = held || QuickPunch.charge(0) >= 1;
+        if (full && !fullyCharged) player.playSound(SoundEvents.LEVER_CLICK, 0.8F, 1.5F);
+        fullyCharged = full;
     }
 
     private static void tickDetonator(Minecraft mc) {
@@ -58,6 +70,7 @@ public final class ClientHooks {
         if (mc.player == null) return;
         QuickPunch.tick(mc, PUNCH);
         tickDetonator(mc);
+        tickChargeClick(mc.player);
         JetpackControls.tick(mc.player);
         DroneEntity.clientCanPick = mc.player.isShiftKeyDown();
         while (DRONE.consumeClick()) Platform.INSTANCE.sendToServer(new DronePayload());

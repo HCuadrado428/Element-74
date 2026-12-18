@@ -39,6 +39,8 @@ public final class Config {
     public int shieldCooldownSeconds = 45;
     public float shieldRollDamage = 6;
     public float droneHealth = 20;
+    /** Tus armas no dañan a tus mascotas ni a tu montura. */
+    public boolean protectPets = true;
     public float slamMinDamage = 4;
     public float slamMaxDamage = 14;
     public float rocketPunchDamage = 12;

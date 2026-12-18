@@ -1,5 +1,6 @@
 package com.dougg865.element74.client;
 
+import net.minecraft.client.Minecraft;
 import com.dougg865.element74.item.JetpackItem;
 import com.dougg865.element74.network.JetpackPayload;
 import com.dougg865.element74.platform.Platform;
@@ -18,6 +19,12 @@ final class JetpackControls {
     private static int used;
 
     private JetpackControls() {}
+
+    /** Impulsos que quedan, o -1 si no toca enseñarlos. */
+    static int boostsLeft() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return airTicks > 2 && player != null && JetpackItem.isWearing(player) && !player.getAbilities().flying ? JetpackItem.BOOSTS - used : -1;
+    }
 
     static void tick(LocalPlayer player) {
         boolean jump = player.input.jumping;

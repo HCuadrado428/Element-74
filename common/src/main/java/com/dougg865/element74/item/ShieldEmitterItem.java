@@ -2,7 +2,6 @@ package com.dougg865.element74.item;
 
 import com.dougg865.element74.entity.ShieldEntity;
 import com.dougg865.element74.registry.ModEntities;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -47,7 +46,8 @@ public class ShieldEmitterItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("tooltip.element74.shield_emitter.deploy").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("tooltip.element74.shield_emitter.roll").withStyle(ChatFormatting.GRAY));
+        ItemTooltip.append(lines, "shield_emitter",
+                ItemTooltip.line("shield_emitter", "deploy"),
+                ItemTooltip.line("shield_emitter", "roll"));
     }
 }

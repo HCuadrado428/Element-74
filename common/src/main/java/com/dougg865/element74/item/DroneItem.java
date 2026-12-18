@@ -45,13 +45,28 @@ public class DroneItem extends Item {
                 player.displayClientMessage(Component.translatable("message.element74.drone_already_out"), true);
                 return InteractionResultHolder.fail(stack);
             }
-            DroneEntity drone = new DroneEntity(ModEntities.DRONE, level);
-            drone.deploy(player, Config.get().droneHealth * (1 - stack.getDamageValue() / (float) BROKEN), !player.getAbilities().instabuild);
-            level.addFreshEntity(drone);
-            drone.playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 0.8F, 1.2F);
-            stack.consume(1, player);
+            deploy(server, stack);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    private static void deploy(ServerPlayer player, ItemStack stack) {
+        DroneEntity drone = new DroneEntity(ModEntities.DRONE, player.level());
+        drone.deploy(player, Config.get().droneHealth * (1 - stack.getDamageValue() / (float) BROKEN), !player.getAbilities().instabuild);
+        player.level().addFreshEntity(drone);
+        drone.playSound(SoundEvents.NOTE_BLOCK_BIT.value(), 0.8F, 1.2F);
+        stack.consume(1, player);
+    }
+
+    /** Suelta el primer dron en buen estado que lleve. Falso si no hay ninguno. */
+    public static boolean deployFromInventory(ServerPlayer player) {
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (!(stack.getItem() instanceof DroneItem) || stack.getDamageValue() >= BROKEN) continue;
+            deploy(player, stack);
+            return true;
+        }
+        return false;
     }
 
     @Override
@@ -62,8 +77,9 @@ public class DroneItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         if (stack.getDamageValue() >= BROKEN) lines.add(Component.translatable("message.element74.drone_broken").withStyle(ChatFormatting.RED));
-        lines.add(Component.translatable("tooltip.element74.drone.deploy", Component.keybind("key.element74.drone")).withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("tooltip.element74.drone.token", Component.keybind("key.element74.drone")).withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("tooltip.element74.drone.mine", Component.keybind("key.element74.drone")).withStyle(ChatFormatting.GRAY));
+        ItemTooltip.append(lines, "drone",
+                ItemTooltip.line("drone", "deploy", Component.keybind("key.element74.drone")),
+                ItemTooltip.line("drone", "mine", Component.keybind("key.element74.drone")),
+                ItemTooltip.line("drone", "token", Component.keybind("key.element74.drone")));
     }
 }

@@ -1,5 +1,6 @@
 package com.dougg865.element74.entity;
 
+import com.dougg865.element74.combat.Friendly;
 import com.dougg865.element74.network.ImpactPayload;
 import com.dougg865.element74.Feats;
 import com.dougg865.element74.Config;
@@ -281,6 +282,7 @@ public class StickyMineEntity extends OwnedProjectile {
         server.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 2, 1.1F);
         // Daño propio en vez de Level.explode: no rompe bloques ni destruye objetos del suelo.
         for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(radius), LivingEntity::isAlive)) {
+            if (Friendly.isPetOf(ownerId(), target)) continue;
             Vec3 offset = target.getBoundingBox().getCenter().subtract(center);
             double power = 1 - Math.min(1, Math.sqrt(target.getBoundingBox().distanceToSqr(center)) / radius);
             power *= Explosion.getSeenPercent(center, target);

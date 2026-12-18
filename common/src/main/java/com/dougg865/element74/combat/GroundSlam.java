@@ -32,7 +32,7 @@ public final class GroundSlam {
         float damage = config.slamMinDamage + (config.slamMaxDamage - config.slamMinDamage) * power;
         int hits = 0;
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius, 1.5, radius),
-                e -> e != player && e.isAlive() && e.isPickable() && e.distanceToSqr(player) <= radius * radius)) {
+                e -> e != player && !Friendly.isPetOf(player.getUUID(), e) && e.isAlive() && e.isPickable() && e.distanceToSqr(player) <= radius * radius)) {
             double near = 1 - 0.5 * Math.sqrt(target.distanceToSqr(player)) / radius;
             if (!target.hurt(ModDamage.source(level, ModDamage.SLAM, player, player), (float) (damage * near))) continue;
             hits++;

@@ -126,6 +126,8 @@ public class ModGameTests {
         add(tests, "drone_ignores_head_turns", ModGameTests::droneStaysPut);
         add(tests, "drone_clears_the_view", ModGameTests::droneClearsView);
         add(tests, "drone_waits_when_sneaking", ModGameTests::droneWaits);
+        add(tests, "pets_are_safe", ModGameTests::petsSafe);
+        add(tests, "drone_key_releases_it", ModGameTests::droneKey);
         add(tests, "detonation_flings_discs", ModGameTests::detonationFlings);
         return tests;
     }
@@ -856,6 +858,32 @@ public class ModGameTests {
             helper.assertTrue(drone.isRemoved() && player.getInventory().countItem(ModItems.DRONE) == 1, "No vuelve al inventario");
             finish(helper, player);
         });
+    }
+
+    private static void petsSafe(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 1.5);
+        Mob wolf = mob(helper, EntityType.WOLF, 4.5, 5.5);
+        ((net.minecraft.world.entity.TamableAnimal) wolf).setOwnerUUID(player.getUUID());
+        Mob stray = mob(helper, EntityType.WOLF, 6.5, 5.5);
+        disc(helper, player.getUUID(), 2.5, 2.4, 5.5, new Vec3(1, 0, 0));
+        nail(helper, player, 2.5, 2.5, 5.5, new Vec3(1, 0, 0));
+        helper.runAfterDelay(8, () -> {
+            helper.assertTrue(wolf.getHealth() == wolf.getMaxHealth(), "Daña a tu mascota");
+            helper.assertTrue(stray.isDeadOrDying() || stray.getHealth() < stray.getMaxHealth(), "Tampoco daña a un lobo salvaje");
+            finish(helper, player);
+        });
+    }
+
+    private static void droneKey(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 2.5);
+        player.getAbilities().instabuild = false;
+        player.getInventory().setItem(15, DroneItem.withHealth(0));
+        helper.assertFalse(DroneEntity.command(player), "Suelta uno averiado");
+        player.getInventory().setItem(16, DroneItem.withHealth(20));
+        helper.assertTrue(DroneEntity.command(player), "No lo suelta");
+        helper.assertTrue(DroneEntity.of(player) != null && player.getInventory().getItem(16).isEmpty(), "No sale del inventario");
+        DroneEntity.of(player).discard();
+        finish(helper, player);
     }
 
     private static void slam(GameTestHelper helper) {

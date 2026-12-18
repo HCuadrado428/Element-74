@@ -1,5 +1,9 @@
 package com.dougg865.element74.client;
 
+import com.dougg865.element74.registry.ModItems;
+import com.dougg865.element74.item.SawLauncherItem;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 
 /** Giro de la sierra. */
@@ -23,6 +27,16 @@ public final class BladeSpin {
         if (angle >= 360) angle -= 360;
         lastAngle = angle;
         angle += speed;
+    }
+
+    /** Tamaño del disco en tu arma: no está si no te quedan, y entra uno nuevo al final de la recarga. */
+    public static float loaded() {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null) return 1;
+        if (!player.getAbilities().instabuild && SawLauncherItem.findAmmo(player).isEmpty()) return 0;
+        float cooldown = player.getCooldowns().getCooldownPercent(ModItems.SAW_LAUNCHER, mc.getTimer().getGameTimeDeltaPartialTick(false));
+        return Mth.clamp((0.5F - cooldown) / 0.3F, 0, 1);
     }
 
     public static float inHand(float partialTick) {

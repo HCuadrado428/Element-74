@@ -292,7 +292,9 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
     /** Tecla del dron: agachado, lo guarda. Con una ficha en la mano la sujeta donde apuntes; sin ella, devuelve la que tenga o lleva una mina. */
     public static boolean command(ServerPlayer player) {
         DroneEntity drone = of(player);
-        if (drone == null || drone.level() != player.level()) return tell(player, "message.element74.no_drone");
+        // Guardado en el inventario: la tecla lo suelta.
+        if (drone == null) return DroneItem.deployFromInventory(player) || tell(player, "message.element74.no_drone");
+        if (drone.level() != player.level()) return tell(player, "message.element74.no_drone");
         if (player.isShiftKeyDown()) {
             // Como la carga cae junto a él, primero lo trae a tu lado.
             drone.setPos(player.getEyePosition());

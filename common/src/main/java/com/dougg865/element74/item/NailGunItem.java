@@ -3,7 +3,6 @@ package com.dougg865.element74.item;
 import com.dougg865.element74.entity.NailEntity;
 import com.dougg865.element74.registry.ModEntities;
 import com.dougg865.element74.registry.ModItems;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -31,7 +30,10 @@ public class NailGunItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         ItemStack ammo = Ammo.find(player, ModItems.NAIL);
         boolean free = player.getAbilities().instabuild;
-        if (ammo.isEmpty() && !free) return InteractionResultHolder.fail(stack);
+        if (ammo.isEmpty() && !free) {
+            Ammo.empty(player, this, "message.element74.no_nails");
+            return InteractionResultHolder.fail(stack);
+        }
         if (!level.isClientSide) {
             NailEntity nail = new NailEntity(ModEntities.NAIL, level);
             nail.shootFrom(player, !free);
@@ -51,7 +53,8 @@ public class NailGunItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("tooltip.element74.nail_gun.fire").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("tooltip.element74.nail_gun.pin").withStyle(ChatFormatting.GRAY));
+        ItemTooltip.append(lines, "nail_gun",
+                ItemTooltip.line("nail_gun", "fire"),
+                ItemTooltip.line("nail_gun", "pin"));
     }
 }

@@ -1,5 +1,8 @@
 package com.dougg865.element74.fabric;
 
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import com.dougg865.element74.client.ClientConfig;
+import com.dougg865.element74.client.Hud;
 import net.minecraft.client.KeyMapping;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import com.dougg865.element74.client.ScreenShake;
@@ -24,6 +27,8 @@ public class Element74FabricClient implements ClientModInitializer {
         });
         ClientPlayNetworking.registerGlobalReceiver(ImpactPayload.TYPE, (payload, context) -> ScreenShake.start(payload.strength()));
         for (KeyMapping key : ClientHooks.KEYS) KeyBindingHelper.registerKeyBinding(key);
+        ClientConfig.load();
+        HudRenderCallback.EVENT.register((gui, delta) -> Hud.render(gui));
         ClientTickEvents.END_CLIENT_TICK.register(ClientHooks::tick);
     }
 }

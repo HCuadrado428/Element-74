@@ -1,5 +1,6 @@
 package com.dougg865.element74.entity;
 
+import com.dougg865.element74.combat.Friendly;
 import net.minecraft.server.level.ServerLevel;
 import com.dougg865.element74.Feats;
 import com.dougg865.element74.Config;
@@ -348,7 +349,10 @@ public class SawDiscEntity extends OwnedProjectile {
         if (level().isClientSide) return;
         boolean gone = stuckIn == null || level().getBlockState(stuckIn).getCollisionShape(level(), stuckIn).isEmpty();
         if (gone) dropAsItem();
-        else if (modeTicks > STUCK_TICKS) discard();
+        else if (modeTicks > STUCK_TICKS) {
+            if (getOwner() instanceof Player) comeBack();
+            else dropAsItem();
+        }
     }
 
     private StickyMineEntity findMine() {
@@ -426,7 +430,7 @@ public class SawDiscEntity extends OwnedProjectile {
     private void hitAlong(Vec3 from, Vec3 to, float damage) {
         Entity owner = getOwner();
         AABB area = new AABB(from, to).inflate(1);
-        for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, area, e -> e.isAlive() && !e.isSpectator())) {
+        for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, area, e -> e.isAlive() && !e.isSpectator() && !Friendly.isPetOf(ownerId(), e))) {
             boolean self = isOwnedBy(target.getUUID());
             if (self && tickCount < safeForOwnerUntil) continue;
             AABB box = target.getBoundingBox().inflate(0.35, 0.1, 0.35);

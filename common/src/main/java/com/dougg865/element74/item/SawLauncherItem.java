@@ -1,5 +1,6 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.combat.Friendly;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.tags.BlockTags;
 import com.dougg865.element74.Config;
@@ -7,7 +8,6 @@ import com.dougg865.element74.entity.SawDiscEntity;
 import com.dougg865.element74.registry.ModDamage;
 import com.dougg865.element74.registry.ModEntities;
 import com.dougg865.element74.registry.ModItems;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -51,7 +51,10 @@ public class SawLauncherItem extends Item {
         }
         ItemStack ammo = findAmmo(player);
         boolean free = player.getAbilities().instabuild;
-        if (ammo.isEmpty() && !free) return InteractionResultHolder.fail(stack);
+        if (ammo.isEmpty() && !free) {
+            Ammo.empty(player, this, "message.element74.no_discs");
+            return InteractionResultHolder.fail(stack);
+        }
 
         if (level instanceof ServerLevel server) {
             if (activeDiscs(server, player) >= Config.get().maxDiscsPerPlayer) {
@@ -72,9 +75,8 @@ public class SawLauncherItem extends Item {
 
     /** Falso si no hay discos clavados cerca: entonces agachado se dispara como siempre. */
     private static boolean recallDiscs(Level level, Player player) {
-        // El cliente no sabe de quién es cada disco; solo lo usa para no mostrar el retroceso.
         List<SawDiscEntity> discs = level.getEntitiesOfClass(SawDiscEntity.class, player.getBoundingBox().inflate(SawDiscEntity.RECALL_RANGE),
-                d -> d.isStuck() && (level.isClientSide || d.isOwnedBy(player.getUUID())));
+                d -> d.isStuck() && d.isOwnedBy(player.getUUID()));
         if (!level.isClientSide) discs.forEach(SawDiscEntity::recall);
         return !discs.isEmpty();
     }
@@ -103,7 +105,7 @@ public class SawLauncherItem extends Item {
         Vec3 to = from.add(player.getLookAngle().scale(GRIND_REACH));
         AABB area = new AABB(from, to).inflate(0.8);
         boolean hit = false;
-        for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class, area, e -> e != player && e.isPickable())) {
+        for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class, area, e -> e != player && !Friendly.isPetOf(player.getUUID(), e) && e.isPickable())) {
             AABB box = target.getBoundingBox().inflate(0.5);
             if ((box.contains(from) || box.clip(from, to).isPresent()) && player.hasLineOfSight(target)) {
                 hit |= target.hurt(ModDamage.source(player.level(), ModDamage.SAW, player, player), Config.get().discGrindDamage);
@@ -132,9 +134,10 @@ public class SawLauncherItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("tooltip.element74.saw_launcher.fire").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("tooltip.element74.saw_launcher.recall").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("tooltip.element74.saw_launcher.grind").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("tooltip.element74.saw_launcher.tree").withStyle(ChatFormatting.GRAY));
+        ItemTooltip.append(lines, "saw_launcher",
+                ItemTooltip.line("saw_launcher", "fire"),
+                ItemTooltip.line("saw_launcher", "recall"),
+                ItemTooltip.line("saw_launcher", "grind"),
+                ItemTooltip.line("saw_launcher", "tree"));
     }
 }

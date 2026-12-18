@@ -42,7 +42,7 @@ public class DroneRenderer extends EntityRenderer<DroneEntity> {
         pose.pushPose();
         pose.translate(0, drone.getBbHeight() / 2 + Mth.sin(time * 0.12F) * 0.04F, 0);
         pose.mulPose(Axis.YP.rotationDegrees(180 - Mth.rotLerp(partialTick, drone.yRotO, drone.getYRot())));
-        pose.scale(0.55F, 0.55F, 0.55F);
+        pose.scale(0.45F, 0.45F, 0.45F);
         items.renderStatic(body, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, drone.level(), drone.getId());
         if (drone.carriesMine()) {
             pose.translate(0, -0.45, 0);

@@ -32,12 +32,15 @@ public abstract class ItemRendererMixin {
             return;
         }
         if (!(stack.getItem() instanceof SawLauncherItem)) return;
+        float size = context.firstPerson() ? BladeSpin.loaded() : 1;
+        if (size <= 0) return;
         pose.pushPose();
         pose.translate(8 / 16F, 9 / 16F, -3 / 16F);
         if (context.firstPerson()) {
             float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
             pose.mulPose(Axis.YP.rotationDegrees(BladeSpin.inHand(partialTick)));
         }
+        pose.scale(size, 1, size);
         ((ItemRenderer) (Object) this).renderStatic(new ItemStack(ModItems.SAW_BLADE), ItemDisplayContext.NONE, light, overlay, pose, buffers, null, 0);
         pose.popPose();
     }

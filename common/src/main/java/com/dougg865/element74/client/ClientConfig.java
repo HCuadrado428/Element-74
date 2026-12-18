@@ -1,0 +1,41 @@
+package com.dougg865.element74.client;
+
+import com.dougg865.element74.Element74;
+import com.dougg865.element74.platform.Platform;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/** Lo que se ve en pantalla, en config/element74-client.json. */
+public final class ClientConfig {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static ClientConfig instance = new ClientConfig();
+
+    public boolean ammoCounter = true;
+    public boolean boostDots = true;
+    public boolean parryCue = true;
+    /** Contorno de tus minas y discos a través de las paredes. */
+    public boolean outlines = true;
+
+    static ClientConfig get() {
+        return instance;
+    }
+
+    public static void load() {
+        Path file = Platform.INSTANCE.configDir().resolve("element74-client.json");
+        try {
+            if (Files.exists(file)) {
+                ClientConfig read = GSON.fromJson(Files.readString(file), ClientConfig.class);
+                if (read != null) instance = read;
+            }
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, GSON.toJson(instance));
+        } catch (IOException | JsonParseException e) {
+            Element74.LOG.error("No se pudo leer {}; se usan los valores por defecto", file, e);
+        }
+    }
+}

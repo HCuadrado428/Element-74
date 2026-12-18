@@ -40,6 +40,7 @@ public class ShieldEntity extends InterpolatedEntity {
     private static final double ROLL_SPEED = 0.75;
     private static final float PROJECTILE_COST = 4;
     private static final EntityDataAccessor<Float> HEALTH = SynchedEntityData.defineId(ShieldEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Boolean> ENDING = SynchedEntityData.defineId(ShieldEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> ROLLING = SynchedEntityData.defineId(ShieldEntity.class, EntityDataSerializers.BOOLEAN);
 
     private int life;
@@ -58,6 +59,7 @@ public class ShieldEntity extends InterpolatedEntity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(HEALTH, 1F);
         builder.define(ROLLING, false);
+        builder.define(ENDING, false);
     }
 
     @Override
@@ -88,6 +90,11 @@ public class ShieldEntity extends InterpolatedEntity {
         return entityData.get(ROLLING);
     }
 
+    /** Últimos 3 segundos. */
+    public boolean isEnding() {
+        return entityData.get(ENDING);
+    }
+
     public float flash(float partialTick) {
         return Math.max(0, flash - partialTick) / 6;
     }
@@ -106,6 +113,9 @@ public class ShieldEntity extends InterpolatedEntity {
             finish();
             return;
         }
+        int left = Config.get().shieldSeconds * 20 - life;
+        entityData.set(ENDING, left <= 60);
+        if (left <= 60 && left % 20 == 0) playSound(SoundEvents.NOTE_BLOCK_PLING.value(), 1, 0.7F);
         stopProjectiles();
         catchDiscs();
         if (isRolling()) roll();

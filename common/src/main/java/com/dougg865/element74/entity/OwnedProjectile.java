@@ -1,5 +1,9 @@
 package com.dougg865.element74.entity;
 
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerEntity;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.server.level.ServerLevel;
@@ -65,9 +69,23 @@ public abstract class OwnedProjectile extends Entity implements TraceableEntity 
         discard();
     }
 
+    /** El cliente recibe quién es el dueño, para marcarle lo suyo. */
+    @Override
+    public Packet<ClientGamePacketListener> getAddEntityPacket(ServerEntity tracker) {
+        Entity owner = getOwner();
+        return new ClientboundAddEntityPacket(this, tracker, owner == null ? 0 : owner.getId());
+    }
+
+    /** Color del contorno. */
+    @Override
+    public int getTeamColor() {
+        return 0xF08A32;
+    }
+
     @Override
     public void recreateFromPacket(ClientboundAddEntityPacket packet) {
         super.recreateFromPacket(packet);
+        if (level().getEntity(packet.getData()) instanceof Player owner) ownerId = owner.getUUID();
         setDeltaMovement(packet.getXa(), packet.getYa(), packet.getZa());
     }
 

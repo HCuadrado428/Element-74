@@ -241,6 +241,52 @@ public class ScreenshotBot implements ClientModInitializer {
         });
         shot(30, "23_discos_atrapados");
         step(2, () -> {
+            command("kill @e[type=!player]");
+            command("clear @p");
+            command("gamemode survival @p");
+            command("tp @p 0.5 -60 0.5 0 5");
+            command("item replace entity @p weapon.mainhand with element74:saw_launcher");
+            command("item replace entity @p inventory.3 with element74:saw_blade 12");
+            command("item replace entity @p inventory.4 with element74:hydraulic_gauntlet");
+            command("fill 2 -60 4 4 -58 4 minecraft:oak_planks");
+            server((level, player) -> {
+                for (int i = 0; i < 2; i++) {
+                    SawDiscEntity disc = new SawDiscEntity(ModEntities.SAW_DISC, level);
+                    disc.setOwner(player);
+                    disc.setBouncesLeft(0);
+                    disc.setPos(3 - i * 5, -58.8, 5.5);
+                    disc.launch(new Vec3(0, 0, 1));
+                    level.addFreshEntity(disc);
+                }
+            });
+        });
+        shot(25, "24_contorno_y_municion");
+        step(2, () -> {
+            command("item replace entity @p armor.chest with element74:jetpack");
+            command("effect give @p minecraft:slow_falling 30 0 true");
+            command("tp @p 0.5 -52 0.5 0 20");
+        });
+        shot(14, "25_impulsos");
+        step(2, () -> {
+            command("tp @p 0.5 -60 0.5 0 0");
+            command("effect clear @p");
+            command("item replace entity @p weapon.mainhand with element74:nail_gun");
+            server((level, player) -> {
+                SawDiscEntity disc = new SawDiscEntity(ModEntities.SAW_DISC, level);
+                disc.setOwner(player);
+                disc.setPos(0.5, -58.4, 6);
+                disc.setDeltaMovement(0, 0, -0.2);
+                level.addFreshEntity(disc);
+            });
+        });
+        shot(14, "26_aviso_devolver");
+        step(2, () -> {
+            command("item replace entity @p armor.chest with minecraft:air");
+            command("gamemode creative @p");
+            command("fill 2 -60 4 4 -58 4 minecraft:air");
+            command("kill @e[type=!player]");
+        });
+        step(2, () -> {
             firstPerson();
             command("kill @e[type=!player]");
             command("item replace entity @p armor.chest with minecraft:air");

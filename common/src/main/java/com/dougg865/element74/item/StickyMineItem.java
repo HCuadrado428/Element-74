@@ -3,7 +3,6 @@ package com.dougg865.element74.item;
 import com.dougg865.element74.entity.MineManager;
 import com.dougg865.element74.entity.StickyMineEntity;
 import com.dougg865.element74.registry.ModEntities;
-import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -46,8 +45,9 @@ public class StickyMineItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.translatable("tooltip.element74.sticky_mine.throw").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("tooltip.element74.sticky_mine.detonate", Component.keybind("key.element74.detonate")).withStyle(ChatFormatting.GRAY));
-        lines.add(Component.translatable("tooltip.element74.sticky_mine.chain", Component.keybind("key.element74.detonate")).withStyle(ChatFormatting.GRAY));
+        ItemTooltip.append(lines, "sticky_mine",
+                ItemTooltip.line("sticky_mine", "throw"),
+                ItemTooltip.line("sticky_mine", "detonate", Component.keybind("key.element74.detonate")),
+                ItemTooltip.line("sticky_mine", "chain", Component.keybind("key.element74.detonate")));
     }
 }

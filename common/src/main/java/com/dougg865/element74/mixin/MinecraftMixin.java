@@ -1,5 +1,7 @@
 package com.dougg865.element74.mixin;
 
+import net.minecraft.world.entity.Entity;
+import com.dougg865.element74.client.Outlines;
 import com.dougg865.element74.item.SawLauncherItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -24,6 +26,11 @@ public abstract class MinecraftMixin {
     @Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
     private void element74$continueAttack(boolean leftClick, CallbackInfo ci) {
         if (element74$holdsSaw()) ci.cancel();
+    }
+
+    @Inject(method = "shouldEntityAppearGlowing", at = @At("HEAD"), cancellable = true)
+    private void element74$outline(Entity entity, CallbackInfoReturnable<Boolean> cir) {
+        if (Outlines.shows(player, entity)) cir.setReturnValue(true);
     }
 
     private boolean element74$holdsSaw() {

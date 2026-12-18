@@ -1,0 +1,21 @@
+{
+  "parent": "element74:feats/root",
+  "display": {
+    "icon": {
+      "id": "element74:wolfram_helmet"
+    },
+    "title": {
+      "translate": "advancement.element74.sauna"
+    },
+    "description": {
+      "translate": "advancement.element74.sauna.desc"
+    },
+    "hidden": true,
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

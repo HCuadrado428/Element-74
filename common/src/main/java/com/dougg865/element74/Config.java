@@ -46,6 +46,11 @@ public final class Config {
     public float slamMinDamage = 4;
     public float slamMaxDamage = 14;
     public float rocketPunchDamage = 12;
+    /** Lo que tarda la armadura de wolframio en enfriarse sola. */
+    public int armorHeatSeconds = 15;
+    public int armorBurnSeconds = 5;
+    public double steamRadius = 5;
+    public int steamBlindSeconds = 4;
 
     public static Config get() {
         return instance;

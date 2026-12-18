@@ -1,5 +1,6 @@
 package com.dougg865.element74.mixin;
 
+import com.dougg865.element74.client.HotArmorLayer;
 import com.dougg865.element74.client.JetpackLayer;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -20,5 +21,6 @@ public abstract class PlayerRendererMixin extends LivingEntityRenderer<AbstractC
     @Inject(method = "<init>", at = @At("TAIL"))
     private void element74$jetpack(EntityRendererProvider.Context context, boolean slim, CallbackInfo ci) {
         addLayer(new JetpackLayer(this));
+        addLayer(new HotArmorLayer(this));
     }
 }

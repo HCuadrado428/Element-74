@@ -1,5 +1,7 @@
 package com.dougg865.element74.registry;
 
+import net.minecraft.world.item.ArmorItem;
+import com.dougg865.element74.item.WolframArmorItem;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.core.registries.Registries;
@@ -37,6 +39,11 @@ public final class ModItems {
     public static final Item SHIELD_EMITTER = add("shield_emitter", new ShieldEmitterItem(new Item.Properties().stacksTo(1)));
     public static final Item JETPACK = add("jetpack", new JetpackItem(new Item.Properties().durability(600)));
     public static final Item DRONE = add("drone", new DroneItem(new Item.Properties().durability(DroneItem.DURABILITY)));
+    public static final Item WOLFRAM_HELMET = add("wolfram_helmet", new WolframArmorItem(ArmorItem.Type.HELMET));
+    public static final Item WOLFRAM_CHESTPLATE = add("wolfram_chestplate", new WolframArmorItem(ArmorItem.Type.CHESTPLATE));
+    public static final Item WOLFRAM_LEGGINGS = add("wolfram_leggings", new WolframArmorItem(ArmorItem.Type.LEGGINGS));
+    public static final Item WOLFRAM_BOOTS = add("wolfram_boots", new WolframArmorItem(ArmorItem.Type.BOOTS));
+    public static final Item WOLFRAM_TEMPLATE = add("wolfram_upgrade_smithing_template", ModArmor.template());
     public static final Item RAW_WOLFRAM = add("raw_wolfram", new Item(new Item.Properties()));
     public static final Item WOLFRAM_INGOT = add("wolfram_ingot", new Item(new Item.Properties()));
     public static final Item WOLFRAM_NUGGET = add("wolfram_nugget", new Item(new Item.Properties()));

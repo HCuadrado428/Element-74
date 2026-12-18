@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "element74:wolfram_upgrade_smithing_template"
+  },
+  "base": {
+    "item": "minecraft:netherite_leggings"
+  },
+  "addition": {
+    "item": "element74:wolfram_ingot"
+  },
+  "result": {
+    "id": "element74:wolfram_leggings",
+    "count": 1
+  }
+}

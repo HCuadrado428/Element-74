@@ -1,6 +1,7 @@
 package com.dougg865.element74.devtools;
 
 import java.util.UUID;
+import com.dougg865.element74.combat.HotArmor;
 import com.dougg865.element74.item.JetpackItem;
 import com.dougg865.element74.registry.ModItems;
 import net.minecraft.world.item.ItemStack;
@@ -344,6 +345,35 @@ public class ScreenshotBot {
         step(2, () -> {
             ClientHooks.DETONATE.setDown(false);
             mc.options.keyShift.setDown(false);
+        });
+        step(20, () -> {
+            thirdPerson();
+            command("kill @e[type=!player]");
+            command("tp @p 0.5 -60 0.5 0 8");
+            server((level, player) -> {
+                player.getAbilities().flying = false;
+                player.onUpdateAbilities();
+            });
+            for (String slot : new String[] {"head helmet", "chest chestplate", "legs leggings", "feet boots"}) {
+                command("item replace entity @p armor." + slot.split(" ")[0] + " with element74:wolfram_" + slot.split(" ")[1]);
+            }
+            command("item replace entity @p weapon.mainhand with minecraft:air");
+        });
+        shot(30, "35_armadura_fria");
+        step(2, () -> camera(CameraType.THIRD_PERSON_BACK));
+        shot(8, "36_armadura_detras");
+        step(2, () -> {
+            camera(CameraType.THIRD_PERSON_FRONT);
+            server((level, player) -> HotArmor.setHeat(player, HotArmor.max()));
+        });
+        shot(10, "37_armadura_al_rojo");
+        step(2, () -> command("setblock 0 -60 0 minecraft:water"));
+        shot(6, "38_armadura_vapor");
+        step(2, () -> {
+            command("setblock 0 -60 0 minecraft:air");
+            command("fill -7 -60 -7 7 -60 7 minecraft:air replace minecraft:water");
+            for (String slot : new String[] {"head", "chest", "legs", "feet"}) command("item replace entity @p armor." + slot + " with minecraft:air");
+            firstPerson();
         });
         step(2, () -> {
             command("item replace entity @p armor.chest with minecraft:air");

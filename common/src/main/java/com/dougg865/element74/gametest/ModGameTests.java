@@ -1,5 +1,15 @@
 package com.dougg865.element74.gametest;
 
+import net.minecraft.world.item.crafting.SmithingRecipeInput;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.core.component.DataComponents;
+import com.dougg865.element74.combat.Rivals;
+import com.dougg865.element74.combat.HotArmor;
 import com.dougg865.element74.registry.ModSounds;
 import com.google.gson.JsonParser;
 import java.io.IOException;
@@ -59,7 +69,8 @@ import java.util.function.Consumer;
 public class ModGameTests {
     private static final String[] RECIPES = {"wolfram_ingot", "raw_wolfram", "wolfram_ingot_from_smelting", "wolfram_ingot_from_blasting", "wolfram_ingot_from_block",
             "wolfram_ingot_from_nuggets", "wolfram_block", "wolfram_nugget", "wolfram_plate", "wolfram_gear", "energy_core",
-            "saw_blade", "saw_launcher", "sticky_mine", "nail", "nail_gun", "hydraulic_gauntlet", "wolfram_token", "shield_emitter", "jetpack", "drone"};
+            "saw_blade", "saw_launcher", "sticky_mine", "nail", "nail_gun", "hydraulic_gauntlet", "wolfram_token", "shield_emitter", "jetpack", "drone",
+            "wolfram_upgrade_smithing_template", "wolfram_helmet", "wolfram_chestplate", "wolfram_leggings", "wolfram_boots"};
 
     /** Ticks que pasan con seguridad desde la orden hasta la explosión. */
     private static final int BLAST = StickyMineEntity.FUSE_TICKS + 2;
@@ -138,6 +149,12 @@ public class ModGameTests {
         add(tests, "mine_with_discs_waits", ModGameTests::mineWithDiscs);
         add(tests, "hidden_mine_is_safe_to_step_on", ModGameTests::hiddenMineSteps);
         add(tests, "hidden_mine_ignored_by_disc", ModGameTests::hiddenMineIgnoredByDisc);
+        add(tests, "armor_is_like_netherite", ModGameTests::armorStats);
+        add(tests, "armor_heats_in_lava", ModGameTests::armorHeats);
+        add(tests, "single_armor_piece_only_helps", ModGameTests::armorPiece);
+        add(tests, "hot_armor_burns_attackers", ModGameTests::armorBurns);
+        add(tests, "water_turns_heat_into_steam", ModGameTests::armorSteam);
+        add(tests, "steam_spares_friends", ModGameTests::armorFriends);
         add(tests, "hidden_mines_have_no_limit", ModGameTests::hiddenMinesUnlimited);
         add(tests, "hidden_mine_stays_when_owner_leaves", ModGameTests::hiddenMineStays);
         add(tests, "orbiting_discs_spread_out", ModGameTests::discsSpread);
@@ -1329,6 +1346,122 @@ public class ModGameTests {
             helper.fail(e.toString());
         }
         helper.succeed();
+    }
+
+    // --- Armadura
+
+    private static ServerPlayer armored(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        helper.setBlock(5, 1, 5, Blocks.STONE);
+        player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(ModItems.WOLFRAM_HELMET));
+        player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModItems.WOLFRAM_CHESTPLATE));
+        player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(ModItems.WOLFRAM_LEGGINGS));
+        player.setItemSlot(EquipmentSlot.FEET, new ItemStack(ModItems.WOLFRAM_BOOTS));
+        return player;
+    }
+
+    private static void wearTicks(GameTestHelper helper, ServerPlayer player) {
+        helper.onEachTick(() -> {
+            for (ItemStack stack : player.getInventory().armor) if (!stack.isEmpty()) stack.getItem().inventoryTick(stack, helper.getLevel(), player, 0, false);
+        });
+    }
+
+    private static void armorStats(GameTestHelper helper) {
+        Item[][] pairs = {{ModItems.WOLFRAM_HELMET, Items.NETHERITE_HELMET}, {ModItems.WOLFRAM_CHESTPLATE, Items.NETHERITE_CHESTPLATE},
+                {ModItems.WOLFRAM_LEGGINGS, Items.NETHERITE_LEGGINGS}, {ModItems.WOLFRAM_BOOTS, Items.NETHERITE_BOOTS}};
+        for (Item[] pair : pairs) {
+            ArmorItem ours = (ArmorItem) pair[0];
+            ArmorItem netherite = (ArmorItem) pair[1];
+            helper.assertTrue(ours.getDefense() == netherite.getDefense() && ours.getToughness() == netherite.getToughness(), ours + " no protege igual");
+            helper.assertTrue(new ItemStack(ours).getMaxDamage() == new ItemStack(netherite).getMaxDamage(), ours + " no dura igual");
+            helper.assertTrue(new ItemStack(ours).has(DataComponents.FIRE_RESISTANT), ours + " arde");
+        }
+        ItemStack worn = new ItemStack(Items.NETHERITE_HELMET);
+        worn.setDamageValue(100);
+        SmithingRecipeInput input = new SmithingRecipeInput(new ItemStack(ModItems.WOLFRAM_TEMPLATE), worn, new ItemStack(ModItems.WOLFRAM_INGOT));
+        ItemStack made = helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.SMITHING, input, helper.getLevel()).orElseThrow().value().assemble(input, helper.getLevel().registryAccess());
+        helper.assertTrue(made.is(ModItems.WOLFRAM_HELMET) && made.getDamageValue() == 100, "La mesa de herrería no lo mejora");
+        helper.succeed();
+    }
+
+    private static void armorHeats(GameTestHelper helper) {
+        ServerPlayer player = armored(helper);
+        wearTicks(helper, player);
+        player.igniteForSeconds(30);
+        DamageSource lava = helper.getLevel().damageSources().lava();
+        helper.assertFalse(player.hurt(lava, 4), "La lava le hace daño");
+        helper.runAfterDelay(20, () -> helper.assertTrue(HotArmor.heat(player) > 0 && !HotArmor.isHot(player), "Se calienta demasiado rápido: " + HotArmor.heat(player)));
+        helper.runAfterDelay(110, () -> {
+            helper.assertTrue(HotArmor.heat(player) >= HotArmor.max() - 5, "No llega a tope: " + HotArmor.heat(player));
+            player.clearFire();
+        });
+        helper.runAfterDelay(160, () -> {
+            helper.assertTrue(HotArmor.heat(player) < HotArmor.max() - 30 && HotArmor.isHot(player), "No se enfría poco a poco: " + HotArmor.heat(player));
+            finish(helper, player);
+        });
+    }
+
+    private static void armorPiece(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        DamageSource fire = helper.getLevel().damageSources().inFire();
+        helper.assertTrue(HotArmor.absorb(player, fire, 10) == 10, "Sin armadura también absorbe");
+        player.setItemSlot(EquipmentSlot.FEET, new ItemStack(ModItems.WOLFRAM_BOOTS));
+        helper.assertFalse(HotArmor.isFireproof(player), "Basta con las botas");
+        helper.assertTrue(Math.abs(HotArmor.absorb(player, fire, 10) - 8) < 0.01, "Las botas no quitan una quinta parte");
+        helper.assertTrue(HotArmor.absorb(player, helper.getLevel().damageSources().generic(), 10) == 10, "Absorbe otros daños");
+        finish(helper, player);
+    }
+
+    private static void armorBurns(GameTestHelper helper) {
+        ServerPlayer player = armored(helper);
+        Mob attacker = mob(helper, EntityType.PIG, 3.5, 5.5);
+        Mob victim = mob(helper, EntityType.PIG, 7.5, 5.5);
+        HotArmor.afterHit(player, helper.getLevel().damageSources().mobAttack(attacker));
+        helper.assertFalse(attacker.isOnFire(), "Quema estando fría");
+        HotArmor.setHeat(player, HotArmor.max());
+        HotArmor.afterHit(player, helper.getLevel().damageSources().mobAttack(attacker));
+        helper.assertTrue(attacker.isOnFire(), "No quema a quien le pega");
+        victim.hurt(helper.getLevel().damageSources().playerAttack(player), 1);
+        helper.assertTrue(victim.isOnFire(), "Sus golpes no prenden");
+        finish(helper, player);
+    }
+
+    private static void armorSteam(GameTestHelper helper) {
+        ServerPlayer player = armored(helper);
+        wearTicks(helper, player);
+        Mob husk = mob(helper, EntityType.HUSK, 7.5, 5.5);
+        Mob cow = mob(helper, EntityType.COW, 5.5, 7.5);
+        double start = husk.getX();
+        HotArmor.setHeat(player, HotArmor.max());
+        for (int x = 4; x <= 6; x++) for (int z = 4; z <= 6; z++) if (x != 5 || z != 5) helper.setBlock(x, 2, z, Blocks.GLASS);
+        helper.setBlock(5, 2, 5, Blocks.WATER);
+        player.moveTo(helper.absoluteVec(new Vec3(5.5, 2, 5.5)));
+        helper.onEachTick(player::baseTick);
+        helper.runAfterDelay(12, () -> {
+            helper.assertTrue(HotArmor.heat(player) == 0, "El agua no la enfría: " + HotArmor.heat(player));
+            helper.assertTrue(husk.hasEffect(MobEffects.BLINDNESS), "No ciega");
+            helper.assertTrue(husk.getX() - start > 0.5, "No empuja: " + (husk.getX() - start));
+            helper.assertFalse(cow.hasEffect(MobEffects.BLINDNESS), "Alcanza a los animales");
+            finish(helper, player);
+        });
+    }
+
+    private static void armorFriends(GameTestHelper helper) {
+        ServerPlayer player = armored(helper);
+        ServerPlayer other = player(helper);
+        Wolf wolf = helper.spawnWithNoFreeWill(EntityType.WOLF, new Vec3(3.5, 2, 5.5));
+        helper.assertFalse(Rivals.isFighting(player, other), "Cuenta como enemigo a quien no ha peleado");
+        wolf.setTarget(player);
+        wolf.tame(player);
+        helper.assertTrue(Rivals.isFriend(player, wolf) && !Rivals.isFighting(player, wolf), "No reconoce a su lobo");
+        helper.assertTrue(Rivals.isFighting(player, helper.spawnWithNoFreeWill(EntityType.HUSK, new Vec3(7.5, 2, 5.5))), "No reconoce a un monstruo");
+        other.setLastHurtMob(player);
+        var team = helper.getLevel().getScoreboard().addPlayerTeam("e74_prueba");
+        helper.getLevel().getScoreboard().addPlayerToTeam(player.getScoreboardName(), team);
+        helper.getLevel().getScoreboard().addPlayerToTeam(other.getScoreboardName(), team);
+        helper.assertFalse(Rivals.isFighting(player, other), "Ataca a su equipo");
+        helper.getLevel().getScoreboard().removePlayerTeam(team);
+        finish(helper, player, other);
     }
 
     private static StickyMineEntity hiddenMine(GameTestHelper helper, ServerPlayer owner, int x, int z) {

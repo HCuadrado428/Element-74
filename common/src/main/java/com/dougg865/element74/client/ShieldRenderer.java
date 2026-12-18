@@ -44,6 +44,8 @@ public class ShieldRenderer extends EntityRenderer<ShieldEntity> {
         pose.scale(0.9F, 0.9F, 0.9F);
         items.renderStatic(emitter, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, shield.level(), shield.getId());
         pose.popPose();
+        // La burbuja es luz: si diera sombra, con shaders se quedaría a oscuras por dentro.
+        if (ShaderPacks.drawingShadows()) return;
 
         float open = Math.min(1, time / 7);
         float radius = (float) ShieldEntity.RADIUS * (1 - (1 - open) * (1 - open));

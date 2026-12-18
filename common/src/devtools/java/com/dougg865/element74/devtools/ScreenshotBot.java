@@ -3,6 +3,7 @@ package com.dougg865.element74.devtools;
 import java.util.UUID;
 import com.dougg865.element74.combat.HotArmor;
 import com.dougg865.element74.item.JetpackItem;
+import com.dougg865.element74.network.FistPayload;
 import com.dougg865.element74.registry.ModItems;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -511,6 +512,27 @@ public class ScreenshotBot {
         shot(15, "30_planeo_ajeno");
         step(1, () -> server((level, player) -> JetpackItem.setGliding(friend, false)));
         shot(15, "31_fin_planeo_ajeno");
+        // El puñetazo de otro jugador, de lado: llega por la red y se ve si el guantelete envuelve el brazo.
+        step(5, () -> {
+            firstPerson();
+            mc.options.fov().set(45);
+            command("item replace entity @p weapon.mainhand with minecraft:air");
+            command("tp @p[name=!Amigo] 0.5 -60 -0.5 0 8");
+            server((level, player) -> {
+                friend.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+                friend.setNoGravity(true);
+                friend.connection.teleport(0.5, -60, 3.5, 90, 0);
+                friend.setYHeadRot(90);
+            });
+        });
+        step(20, () -> server((level, player) -> FistPayload.charge(friend)));
+        shot(25, "54_lado_cargando");
+        step(1, () -> server((level, player) -> FistPayload.swing(friend, true)));
+        shot(3, "55_lado_golpe");
+        shot(4, "56_lado_recoge");
+        step(10, () -> server((level, player) -> friend.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.HYDRAULIC_GAUNTLET))));
+        step(20, () -> server((level, player) -> FistPayload.swing(friend, false)));
+        shot(3, "57_lado_mano");
         step(10, () -> {});
     }
 

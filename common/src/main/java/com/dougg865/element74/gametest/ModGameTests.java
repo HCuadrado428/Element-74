@@ -24,7 +24,6 @@ import com.dougg865.element74.entity.SawDiscEntity;
 import com.dougg865.element74.entity.StickyMineEntity;
 import com.dougg865.element74.entity.TokenEntity;
 import com.dougg865.element74.item.GauntletItem;
-import com.dougg865.element74.registry.ModBlocks;
 import com.dougg865.element74.registry.ModEffects;
 import com.dougg865.element74.registry.ModEntities;
 import com.dougg865.element74.registry.ModItems;
@@ -45,7 +44,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.phys.BlockHitResult;
@@ -59,7 +57,7 @@ import java.util.function.Consumer;
 
 /** Pruebas dentro de un servidor real. No se incluyen en el jar final. */
 public class ModGameTests {
-    private static final String[] RECIPES = {"wolfram_ingot_from_smelting", "wolfram_ingot_from_blasting", "wolfram_ingot_from_block",
+    private static final String[] RECIPES = {"wolfram_ingot", "raw_wolfram", "wolfram_ingot_from_smelting", "wolfram_ingot_from_blasting", "wolfram_ingot_from_block",
             "wolfram_ingot_from_nuggets", "wolfram_block", "wolfram_nugget", "wolfram_plate", "wolfram_gear", "energy_core",
             "saw_blade", "saw_launcher", "sticky_mine", "nail", "nail_gun", "hydraulic_gauntlet", "wolfram_token", "shield_emitter", "jetpack", "drone"};
 
@@ -74,8 +72,6 @@ public class ModGameTests {
     public static Collection<TestFunction> all() {
         List<TestFunction> tests = new ArrayList<>();
         add(tests, "recipes_load", ModGameTests::recipesLoad);
-        add(tests, "ore_drops_raw", ModGameTests::oreDropsRaw);
-        add(tests, "ore_feature_loads", ModGameTests::oreFeatureLoads);
         add(tests, "disc_bounces", ModGameTests::discBounces);
         add(tests, "disc_corner", ModGameTests::discCorner);
         add(tests, "disc_pierces", ModGameTests::discPierces);
@@ -162,27 +158,6 @@ public class ModGameTests {
             helper.assertTrue(helper.getLevel().getRecipeManager().byKey(Element74.id(name)).isPresent(), "Falta la receta " + name);
             helper.assertTrue(helper.getLevel().getServer().getAdvancements().get(Element74.id("recipes/" + name)) != null, "No se desbloquea " + name);
         }
-        helper.succeed();
-    }
-
-    private static void oreDropsRaw(GameTestHelper helper) {
-        var ore = ModBlocks.DEEPSLATE_WOLFRAM_ORE.defaultBlockState();
-        var pos = helper.absolutePos(new BlockPos(1, 1, 1));
-        var drops = Block.getDrops(ore, helper.getLevel(), pos, null, null, new ItemStack(Items.DIAMOND_PICKAXE));
-        helper.assertTrue(drops.size() == 1 && drops.get(0).is(ModItems.RAW_WOLFRAM), "La mena suelta " + drops);
-        helper.assertTrue(new ItemStack(Items.DIAMOND_PICKAXE).isCorrectToolForDrops(ore), "El pico de diamante no vale");
-        helper.assertFalse(new ItemStack(Items.IRON_PICKAXE).isCorrectToolForDrops(ore), "El pico de hierro vale y no debería");
-        helper.succeed();
-    }
-
-    private static void oreFeatureLoads(GameTestHelper helper) {
-        var key = ResourceKey.create(Registries.PLACED_FEATURE, Element74.id("wolfram_ore"));
-        var feature = helper.getLevel().registryAccess().registryOrThrow(Registries.PLACED_FEATURE).getHolder(key);
-        helper.assertTrue(feature.isPresent(), "Falta la generación de la mena");
-        var biome = helper.getLevel().getServer().overworld().registryAccess().registryOrThrow(Registries.BIOME)
-                .getOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS);
-        boolean found = biome.getGenerationSettings().features().stream().anyMatch(set -> set.contains(feature.get()));
-        helper.assertTrue(found, "La mena no está en los biomas");
         helper.succeed();
     }
 

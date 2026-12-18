@@ -332,9 +332,7 @@ public class ScreenshotBot {
             String[] more = {"nail_gun", "nail", "hydraulic_gauntlet", "wolfram_token"};
             for (int i = 0; i < more.length; i++) command("item replace entity @p inventory." + (i + 2) + " with element74:" + more[i]);
             for (int i = 0; i < items.length; i++) command("item replace entity @p hotbar." + i + " with element74:" + items[i]);
-            command("item replace entity @p inventory.0 with element74:deepslate_wolfram_ore");
-            command("item replace entity @p inventory.1 with element74:wolfram_block");
-            command("setblock -2 -60 5 element74:deepslate_wolfram_ore");
+            command("item replace entity @p inventory.0 with element74:wolfram_block");
             command("setblock 2 -60 5 element74:wolfram_block");
             command("gamemode survival @p");
         });

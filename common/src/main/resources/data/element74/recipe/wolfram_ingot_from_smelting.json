@@ -2,14 +2,9 @@
   "type": "minecraft:smelting",
   "category": "misc",
   "group": "wolfram_ingot",
-  "ingredient": [
-    {
-      "item": "element74:raw_wolfram"
-    },
-    {
-      "item": "element74:deepslate_wolfram_ore"
-    }
-  ],
+  "ingredient": {
+    "item": "element74:raw_wolfram"
+  },
   "result": {
     "id": "element74:wolfram_ingot"
   },

@@ -26,6 +26,7 @@ public class StickyMineRenderer extends EntityRenderer<StickyMineEntity> {
 
     @Override
     public void render(StickyMineEntity mine, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (mine.isHidden() && !Outlines.seesHidden(mine)) return;
         if (stack == null) stack = new ItemStack(ModItems.STICKY_MINE);
         pose.pushPose();
         pose.translate(0, mine.getBbHeight() / 2, 0);

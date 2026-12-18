@@ -136,6 +136,10 @@ public class ModGameTests {
         add(tests, "stepping_launches_owner", ModGameTests::mineStepJump);
         add(tests, "sneaking_owner_is_safe", ModGameTests::mineSneak);
         add(tests, "mine_with_discs_waits", ModGameTests::mineWithDiscs);
+        add(tests, "hidden_mine_ignored_by_disc", ModGameTests::hiddenMineIgnoredByDisc);
+        add(tests, "hidden_mine_is_safe_to_step_on", ModGameTests::hiddenMineSteps);
+        add(tests, "hidden_mines_have_no_limit", ModGameTests::hiddenMinesUnlimited);
+        add(tests, "hidden_mine_stays_when_owner_leaves", ModGameTests::hiddenMineStays);
         add(tests, "orbiting_discs_spread_out", ModGameTests::discsSpread);
         add(tests, "enchantments_fit_their_items", ModGameTests::enchantmentsFit);
         add(tests, "bfs_disc_is_bigger", ModGameTests::bfs);
@@ -987,7 +991,7 @@ public class ModGameTests {
     private static void droneItems(GameTestHelper helper) {
         ServerPlayer player = boxer(helper, 2.5);
         DroneEntity drone = drone(helper, player);
-        helper.spawnItem(Items.DIAMOND, new Vec3(8.5, 2.2, 5.5));
+        helper.spawnItem(Items.DIAMOND, 8.5F, 2.2F, 5.5F);
         helper.succeedWhen(() -> {
             helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 1, "Todavía no lo ha traído");
             drone.discard();
@@ -1103,8 +1107,8 @@ public class ModGameTests {
         var bfs = ModEnchantments.BFS;
         helper.assertTrue(bfs.canEnchant(new ItemStack(ModItems.SAW_LAUNCHER)), "BFS no va en el lanzasierras");
         helper.assertFalse(bfs.canEnchant(new ItemStack(ModItems.NAIL_GUN)), "BFS va en la pistola");
-        helper.assertFalse(Enchantment.areCompatible(rebound, bfs), "Rebote y BFS se pueden juntar");
-        helper.assertTrue(bfs.is(net.minecraft.tags.EnchantmentTags.IN_ENCHANTING_TABLE), "No sale en la mesa");
+        helper.assertFalse(rebound.isCompatibleWith(bfs), "Rebote y BFS se pueden juntar");
+        helper.assertTrue(bfs.isDiscoverable() && !bfs.isTreasureOnly(), "No sale en la mesa");
         for (var item : List.of(ModItems.SAW_LAUNCHER, ModItems.NAIL_GUN, ModItems.HYDRAULIC_GAUNTLET, ModItems.JETPACK)) {
             helper.assertTrue(new ItemStack(item).isEnchantable(), item + " no se puede encantar");
         }
@@ -1324,6 +1328,76 @@ public class ModGameTests {
             helper.fail(e.toString());
         }
         helper.succeed();
+    }
+
+    private static StickyMineEntity hiddenMine(GameTestHelper helper, ServerPlayer owner, int x, int z) {
+        StickyMineEntity mine = mineOnFloor(helper, owner, x, z);
+        mine.setHidden(true);
+        return mine;
+    }
+
+    private static void hiddenMineSteps(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        player.moveTo(helper.absoluteVec(new Vec3(1.5, 40, 1.5)));
+        StickyMineEntity mine = hiddenMine(helper, player, 5, 5);
+        Mob walker = mob(helper, EntityType.HUSK, 5.5, 5.5);
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(mine.isAlive(), "Estalla al pisarla");
+            helper.assertTrue(walker.getHealth() == walker.getMaxHealth(), "Le ha hecho daño");
+            helper.assertFalse(mine.isPickable(), "Se puede apuntar a ella");
+            helper.assertTrue(MineManager.detonateAll(player) == 0 && !MineManager.detonateNext(player), "La orden normal la detona");
+            helper.assertTrue(MineManager.detonateHidden(player) == 1, "Su orden no la detona");
+        });
+        helper.runAfterDelay(43, () -> {
+            helper.assertTrue(mine.isRemoved(), "No estalla");
+            helper.assertTrue(walker.getHealth() < walker.getMaxHealth(), "No hace daño");
+            finish(helper, player);
+        });
+    }
+
+    private static void hiddenMineIgnoredByDisc(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        player.moveTo(helper.absoluteVec(new Vec3(1.5, 40, 1.5)));
+        StickyMineEntity mine = hiddenMine(helper, player, 5, 5);
+        SawDiscEntity disc = disc(helper, player.getUUID(), 1.5, 2.5, 5.5, new Vec3(1, 0, 0));
+        helper.runAfterDelay(30, () -> {
+            helper.assertFalse(disc.isOrbiting(), "Un disco la descubre");
+            helper.assertTrue(mine.isAlive(), "El disco la detona");
+            disc.discard();
+            finish(helper, player);
+        });
+    }
+
+    private static void hiddenMinesUnlimited(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        player.moveTo(helper.absoluteVec(new Vec3(1.5, 40, 1.5)));
+        List<StickyMineEntity> hidden = new ArrayList<>();
+        for (int i = 0; i < 2000; i++) hidden.add(hiddenMine(helper, player, 1 + i % 9, 1 + i / 9 % 9));
+        StickyMineEntity normal = mineOnFloor(helper, player, 9, 9);
+        MineManager.makeRoom(player);
+        helper.assertTrue(normal.isAlive() && hidden.stream().allMatch(StickyMineEntity::isAlive), "Las ocultas cuentan para el límite");
+        helper.runAfterDelay(5, () -> {
+            long start = System.nanoTime();
+            helper.assertTrue(MineManager.detonateHidden(player) == 2000, "No están todas");
+            Element74.LOG.info("Orden a 2000 minas: {} ms", (System.nanoTime() - start) / 1_000_000);
+        });
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(hidden.stream().allMatch(StickyMineEntity::isRemoved), "Quedan sin estallar");
+            helper.assertTrue(normal.isAlive(), "Se lleva por delante la normal");
+            normal.discard();
+            finish(helper, player);
+        });
+    }
+
+    private static void hiddenMineStays(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        StickyMineEntity mine = hiddenMine(helper, player, 5, 5);
+        helper.runAfterDelay(2, () -> leave(helper, player));
+        helper.runAfterDelay(45, () -> {
+            helper.assertTrue(mine.isAlive() && mine.isAttached(), "Desaparece al irse su dueño");
+            mine.discard();
+            helper.succeed();
+        });
     }
 
     private static void hangs(GameTestHelper helper) {

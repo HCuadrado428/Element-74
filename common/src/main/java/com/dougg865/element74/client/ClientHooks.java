@@ -27,9 +27,14 @@ public final class ClientHooks {
     private static final int CHAIN_INTERVAL = 6;
     private static int grindTicks;
     private static int detonateTicks;
+    private static boolean hiddenSent;
     private static boolean fullyCharged;
 
     private ClientHooks() {}
+
+    private static boolean sneaking(Minecraft mc) {
+        return mc.player != null && mc.player.isShiftKeyDown();
+    }
 
     public interface RendererRegistrar {
         <T extends Entity> void register(EntityType<? extends T> type, EntityRendererProvider<T> provider);
@@ -55,14 +60,22 @@ public final class ClientHooks {
     private static void tickDetonator(Minecraft mc) {
         if (mc.screen == null && DETONATE.isDown()) {
             detonateTicks++;
-            if (detonateTicks >= CHAIN_START && (detonateTicks - CHAIN_START) % CHAIN_INTERVAL == 0) Platform.INSTANCE.sendToServer(new DetonatePayload(false));
+            // Las ocultas saltan al pulsar, sin esperar a ver si se mantiene.
+            if (detonateTicks == 1) {
+                hiddenSent = sneaking(mc);
+                if (hiddenSent) Platform.INSTANCE.sendToServer(new DetonatePayload(true, true));
+            }
+            if (!hiddenSent && detonateTicks >= CHAIN_START && (detonateTicks - CHAIN_START) % CHAIN_INTERVAL == 0) Platform.INSTANCE.sendToServer(new DetonatePayload(false, false));
             return;
         }
         // Un toque más corto que un tick no llega a verse como tecla pulsada, pero sí cuenta como clic.
         boolean tapped = false;
         while (DETONATE.consumeClick()) tapped = true;
-        if (mc.screen == null && detonateTicks < CHAIN_START && (detonateTicks > 0 || tapped)) Platform.INSTANCE.sendToServer(new DetonatePayload(true));
+        if (mc.screen == null && !hiddenSent && detonateTicks < CHAIN_START && (detonateTicks > 0 || tapped)) {
+            Platform.INSTANCE.sendToServer(new DetonatePayload(true, sneaking(mc)));
+        }
         detonateTicks = 0;
+        hiddenSent = false;
     }
 
     public static void tick(Minecraft mc) {
@@ -71,6 +84,7 @@ public final class ClientHooks {
         QuickPunch.tick(mc, PUNCH);
         tickDetonator(mc);
         tickChargeClick(mc.player);
+        Outlines.tick(mc.player);
         JetpackControls.tick(mc.player);
         if (!mc.isPaused()) Hums.tick(mc);
         DroneEntity.clientCanPick = mc.player.isShiftKeyDown();

@@ -27,6 +27,6 @@ public abstract class InterpolatedEntity extends OwnedProjectile {
         if (steps <= 0) return;
         double f = 1.0 / steps--;
         setPos(Mth.lerp(f, getX(), toX), Mth.lerp(f, getY(), toY), Mth.lerp(f, getZ(), toZ));
-        setYRot((float) Mth.rotLerp(f, getYRot(), toYaw));
+        setYRot(Mth.rotLerp((float) f, getYRot(), toYaw));
     }
 }

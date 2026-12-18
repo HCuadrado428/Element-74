@@ -313,6 +313,37 @@ public class ScreenshotBot {
         });
         shot(30, "27_bfs");
         step(2, () -> {
+            firstPerson();
+            command("gamemode creative @p");
+            command("kill @e[type=!player]");
+            command("item replace entity @p armor.chest with minecraft:air");
+            command("item replace entity @p weapon.offhand with minecraft:air");
+            command("fill 2 -60 4 4 -58 4 minecraft:air");
+            command("tp @p 0.5 -57 -4.5 0 20");
+        });
+        step(5, () -> server((level, player) -> {
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+            for (int x = -12; x <= 12; x++) for (int z = 0; z < 24; z++) {
+                StickyMineEntity mine = new StickyMineEntity(ModEntities.STICKY_MINE, level);
+                mine.setOwner(player);
+                mine.setHidden(true);
+                mine.attachTo(new BlockHitResult(new Vec3(x + 0.5, -60, z + 0.5), Direction.UP, new BlockPos(x, -61, z), false));
+                level.addFreshEntity(mine);
+            }
+        }));
+        step(2, () -> command("item replace entity @p weapon.mainhand with element74:sticky_mine"));
+        shot(15, "32_ocultas_con_mina");
+        step(2, () -> command("item replace entity @p weapon.mainhand with minecraft:stick"));
+        shot(15, "33_ocultas_sin_mina");
+        step(2, () -> mc.options.keyShift.setDown(true));
+        step(6, () -> ClientHooks.DETONATE.setDown(true));
+        shot(5, "34_ocultas_estallan");
+        step(2, () -> {
+            ClientHooks.DETONATE.setDown(false);
+            mc.options.keyShift.setDown(false);
+        });
+        step(2, () -> {
             command("item replace entity @p armor.chest with minecraft:air");
             command("gamemode creative @p");
             command("fill 2 -60 4 4 -58 4 minecraft:air");

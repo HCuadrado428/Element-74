@@ -36,6 +36,7 @@ public class NailGunItem extends Item {
         }
         if (!level.isClientSide) {
             NailEntity nail = new NailEntity(ModEntities.NAIL, level);
+            nail.applyEnchantments(stack);
             nail.shootFrom(player, !free);
             level.addFreshEntity(nail);
             if (!free) ammo.shrink(1);
@@ -44,6 +45,11 @@ public class NailGunItem extends Item {
         }
         player.getCooldowns().addCooldown(this, COOLDOWN);
         return InteractionResultHolder.consume(stack);
+    }
+
+    @Override
+    public int getEnchantmentValue() {
+        return 14;
     }
 
     @Override

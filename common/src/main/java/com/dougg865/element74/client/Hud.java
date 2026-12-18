@@ -28,7 +28,7 @@ public final class Hud {
         int y = gui.guiHeight() / 2;
         ClientConfig config = ClientConfig.get();
         if (config.ammoCounter) ammo(gui, mc, player, x, y);
-        if (config.boostDots) boosts(gui, x, y);
+        if (config.boostDots) boosts(gui, player, x, y);
         if (config.parryCue && canParry(player)) parryCue(gui, x, y);
     }
 
@@ -46,11 +46,12 @@ public final class Hud {
         pose.popPose();
     }
 
-    private static void boosts(GuiGraphics gui, int x, int y) {
+    private static void boosts(GuiGraphics gui, LocalPlayer player, int x, int y) {
         int left = JetpackControls.boostsLeft();
         if (left < 0) return;
-        for (int i = 0; i < JetpackItem.BOOSTS; i++) {
-            int dot = x - 6 + i * 5;
+        int total = JetpackItem.maxBoosts(player);
+        for (int i = 0; i < total; i++) {
+            int dot = x + 1 - total * 5 / 2 + i * 5;
             gui.fill(dot - 1, y + 10, dot + 3, y + 14, DARK);
             gui.fill(dot, y + 11, dot + 2, y + 13, i < left ? ORANGE : 0xFF4D5565);
         }

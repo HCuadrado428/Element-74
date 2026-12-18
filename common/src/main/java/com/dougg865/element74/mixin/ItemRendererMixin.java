@@ -1,5 +1,6 @@
 package com.dougg865.element74.mixin;
 
+import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.client.DroneRenderer;
 import com.dougg865.element74.item.DroneItem;
 import com.dougg865.element74.client.BladeSpin;
@@ -34,6 +35,8 @@ public abstract class ItemRendererMixin {
         if (!(stack.getItem() instanceof SawLauncherItem)) return;
         float size = context.firstPerson() ? BladeSpin.loaded() : 1;
         if (size <= 0) return;
+        Minecraft client = Minecraft.getInstance();
+        if (client.level != null && ModEnchantments.has(client.level, ModEnchantments.BFS, stack)) size *= 1.4F;
         pose.pushPose();
         pose.translate(8 / 16F, 9 / 16F, -3 / 16F);
         if (context.firstPerson()) {

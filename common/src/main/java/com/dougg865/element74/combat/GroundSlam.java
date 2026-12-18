@@ -1,5 +1,7 @@
 package com.dougg865.element74.combat;
 
+import net.minecraft.world.entity.EquipmentSlot;
+import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.Feats;
 import com.dougg865.element74.network.ImpactPayload;
@@ -26,10 +28,12 @@ public final class GroundSlam {
     public static void land(ServerPlayer player, double height) {
         if (height < MIN_HEIGHT) return;
         float power = (float) Math.min(1, height / FULL_HEIGHT);
-        double radius = 3 + 3 * power;
+        int crater = ModEnchantments.level(player.level(), ModEnchantments.CRATER, player.getItemBySlot(EquipmentSlot.CHEST));
+        double radius = 3 + 3 * power + crater;
         ServerLevel level = player.serverLevel();
         Config config = Config.get();
         float damage = config.slamMinDamage + (config.slamMaxDamage - config.slamMinDamage) * power;
+        damage *= 1 + 0.15F * crater;
         int hits = 0;
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius, 1.5, radius),
                 e -> e != player && !Friendly.isPetOf(player.getUUID(), e) && e.isAlive() && e.isPickable() && e.distanceToSqr(player) <= radius * radius)) {

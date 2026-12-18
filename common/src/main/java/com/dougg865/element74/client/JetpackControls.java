@@ -23,7 +23,7 @@ final class JetpackControls {
     /** Impulsos que quedan, o -1 si no toca enseñarlos. */
     static int boostsLeft() {
         LocalPlayer player = Minecraft.getInstance().player;
-        return airTicks > 2 && player != null && JetpackItem.isWearing(player) && !player.getAbilities().flying ? JetpackItem.BOOSTS - used : -1;
+        return airTicks > 2 && player != null && JetpackItem.isWearing(player) && !player.getAbilities().flying ? JetpackItem.maxBoosts(player) - used : -1;
     }
 
     static void tick(LocalPlayer player) {
@@ -38,7 +38,7 @@ final class JetpackControls {
             airTicks++;
         }
         boolean canFly = airTicks > 2 && JetpackItem.isWearing(player) && !player.getAbilities().flying && !player.isSpectator();
-        if (canFly && pressed && used < JetpackItem.BOOSTS) {
+        if (canFly && pressed && used < JetpackItem.maxBoosts(player)) {
             used++;
             slamming = false;
             boost(player);

@@ -1,5 +1,6 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.combat.Friendly;
 import com.dougg865.element74.combat.RocketPunch;
 import com.dougg865.element74.entity.ShieldEntity;
@@ -45,6 +46,7 @@ public class GauntletItem extends Item {
     private static final int PARRY_TICKS = 6;
     private static final double REACH = 3.5;
     private static final double PARRY_REACH = 4.5;
+    private static final double AFTERSHOCK_RANGE = 4.5;
     private static final Map<ServerPlayer, Long> PUNCHED_AT = new WeakHashMap<>();
     private static final Map<ServerPlayer, Long> CHARGING_SINCE = new WeakHashMap<>();
 
@@ -136,30 +138,31 @@ public class GauntletItem extends Item {
         target.hurtMarked = true;
         target.hasImpulse = true;
         if (resistance < 1) LaunchedTargets.launch(player, target, velocity);
+        if (charge >= 1 && ModEnchantments.has(player.level(), ModEnchantments.AFTERSHOCK, active(player))) aftershock(player, target, flat, damage);
         player.serverLevel().sendParticles(ParticleTypes.CRIT, target.getX(), target.getY(0.6), target.getZ(), 10, 0.2, 0.2, 0.2, 0.4);
         return true;
     }
 
     /** Devuelve el disco propio o el proyectil ajeno que venga de frente. */
     public static boolean parry(ServerPlayer player) {
-        AABB area = reachBox(player, PARRY_REACH);
+        AABB area = reachBox(player, parryReach(player));
         Vec3 look = player.getLookAngle();
         for (SawDiscEntity disc : player.level().getEntitiesOfClass(SawDiscEntity.class, area, d -> d.canBeParriedBy(player))) {
-            if (!inFront(player, disc, PARRY_REACH)) continue;
+            if (!inFront(player, disc, parryReach(player))) continue;
             disc.parry(player);
             parried(player, disc);
             Feats.award(player, Feats.VOLLEY);
             return true;
         }
         for (StickyMineEntity mine : player.level().getEntitiesOfClass(StickyMineEntity.class, area, m -> m.canBePunchedBy(player))) {
-            if (!inFront(player, mine, PARRY_REACH)) continue;
+            if (!inFront(player, mine, parryReach(player))) continue;
             mine.punch(player);
             parried(player, mine);
             return true;
         }
         for (Projectile shot : player.level().getEntitiesOfClass(Projectile.class, area, p -> !(p instanceof FishingHook) && p.getOwner() != player)) {
             double speed = shot.getDeltaMovement().length();
-            if (speed < 0.1 || !inFront(player, shot, PARRY_REACH)) continue;
+            if (speed < 0.1 || !inFront(player, shot, parryReach(player))) continue;
             if (!shot.deflect(ProjectileDeflection.AIM_DEFLECT, player, player, true)) continue;
             shot.setDeltaMovement(look.scale(Math.max(1, speed * 1.5)));
             shot.hurtMarked = true;
@@ -172,12 +175,45 @@ public class GauntletItem extends Item {
 
     /** Para el aviso de la mira: hay algo que devolver ahora mismo. */
     public static boolean hasParryTarget(Player player) {
-        return !player.level().getEntities(player, reachBox(player, PARRY_REACH), e -> {
+        return !player.level().getEntities(player, reachBox(player, parryReach(player)), e -> {
             boolean target = e instanceof SawDiscEntity disc ? disc.canBeParriedBy(player)
                     : e instanceof StickyMineEntity mine ? mine.isPrimed() && mine.canBePunchedBy(player)
                     : e instanceof Projectile shot && !(e instanceof FishingHook) && shot.getOwner() != player && e.getDeltaMovement().lengthSqr() > 0.01 && !e.onGround();
-            return target && inFront(player, e, PARRY_REACH);
+            return target && inFront(player, e, parryReach(player));
         }).isEmpty();
+    }
+
+    /** El que está golpeando: el de la mano o, con la tecla, el primero que lleve. */
+    private static ItemStack active(Player player) {
+        if (player.getMainHandItem().getItem() instanceof GauntletItem) return player.getMainHandItem();
+        if (player.getOffhandItem().getItem() instanceof GauntletItem) return player.getOffhandItem();
+        return find(player);
+    }
+
+    private static int reflexes(Player player) {
+        return ModEnchantments.level(player.level(), ModEnchantments.REFLEXES, active(player));
+    }
+
+    private static double parryReach(Player player) {
+        return PARRY_REACH + 0.5 * reflexes(player);
+    }
+
+    /** Réplica: onda en abanico detrás del objetivo. */
+    private static void aftershock(ServerPlayer player, LivingEntity target, Vec3 flat, float damage) {
+        Vec3 from = target.position();
+        for (LivingEntity e : player.level().getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(AFTERSHOCK_RANGE, 1, AFTERSHOCK_RANGE),
+                e -> e != target && e != player && e.isAlive() && e.isPickable() && !Friendly.isPetOf(player.getUUID(), e))) {
+            Vec3 to = new Vec3(e.getX() - from.x, 0, e.getZ() - from.z);
+            if (to.length() > AFTERSHOCK_RANGE || to.lengthSqr() > 0.2 && to.normalize().dot(flat) < 0.5) continue;
+            if (!e.hurt(ModDamage.source(player.level(), ModDamage.GAUNTLET, player, player), damage * 0.4F)) continue;
+            double grip = Math.max(0, 1 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
+            e.setDeltaMovement(flat.scale(0.8 * grip).add(0, 0.3 * grip, 0));
+            e.hurtMarked = true;
+        }
+        for (int i = 1; i <= 8; i++) {
+            double d = i * AFTERSHOCK_RANGE / 8;
+            player.serverLevel().sendParticles(ParticleTypes.CLOUD, from.x + flat.x * d, from.y + 0.6, from.z + flat.z * d, 3, d * 0.25, 0.3, d * 0.25, 0.02);
+        }
     }
 
     private static void parried(ServerPlayer player, Entity shot) {
@@ -206,8 +242,13 @@ public class GauntletItem extends Item {
         LaunchedTargets.tick(player);
         Long punched = PUNCHED_AT.get(player);
         if (punched == null) return;
-        if (level.getGameTime() - punched > PARRY_TICKS) PUNCHED_AT.remove(player);
+        if (level.getGameTime() - punched > PARRY_TICKS + 3 * reflexes(player)) PUNCHED_AT.remove(player);
         else parry(player);
+    }
+
+    @Override
+    public int getEnchantmentValue() {
+        return 14;
     }
 
     @Override

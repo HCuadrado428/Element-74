@@ -32,7 +32,8 @@ public class SawDiscRenderer extends EntityRenderer<SawDiscEntity> {
         StickyMineEntity mine = disc.orbitedMine();
         if (mine != null) pose.mulPose(mine.face().getRotation());
         if (!disc.isStuck()) pose.mulPose(Axis.YP.rotationDegrees(((disc.tickCount + partialTick) * BladeSpin.SPEED) % 360));
-        pose.scale(0.85F, 0.85F, 0.85F);
+        float size = disc.isBig() ? 1.9F : 0.85F;
+        pose.scale(size, size * (disc.isBig() ? 0.6F : 1), size);
         items.renderStatic(stack, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, disc.level(), disc.getId());
         pose.popPose();
         super.render(disc, yaw, partialTick, pose, buffers, light);

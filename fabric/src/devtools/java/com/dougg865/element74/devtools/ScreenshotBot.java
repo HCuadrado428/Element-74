@@ -281,6 +281,25 @@ public class ScreenshotBot implements ClientModInitializer {
         });
         shot(14, "26_aviso_devolver");
         step(2, () -> {
+            command("kill @e[type=!player]");
+            command("item replace entity @p weapon.mainhand with element74:saw_launcher[minecraft:enchantments={levels:{'element74:bfs':1}}]");
+            server((level, player) -> {
+                StickyMineEntity mine = new StickyMineEntity(ModEntities.STICKY_MINE, level);
+                mine.setOwner(player);
+                mine.attachTo(new BlockHitResult(new Vec3(-0.5, -60, 5.5), Direction.UP, new BlockPos(-1, -61, 5), false));
+                level.addFreshEntity(mine);
+                for (int i = 0; i < 2; i++) {
+                    SawDiscEntity disc = new SawDiscEntity(ModEntities.SAW_DISC, level);
+                    disc.setOwner(player);
+                    disc.applyEnchantments(player.getMainHandItem());
+                    disc.setPos(-1.5 + i * 2, -59, 4);
+                    disc.launch(new Vec3(1, 0, 0));
+                    level.addFreshEntity(disc);
+                }
+            });
+        });
+        shot(30, "27_bfs");
+        step(2, () -> {
             command("item replace entity @p armor.chest with minecraft:air");
             command("gamemode creative @p");
             command("fill 2 -60 4 4 -58 4 minecraft:air");

@@ -1,5 +1,6 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.combat.Friendly;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.tags.BlockTags;
@@ -51,25 +52,27 @@ public class SawLauncherItem extends Item {
         }
         ItemStack ammo = findAmmo(player);
         boolean free = player.getAbilities().instabuild;
+        boolean big = ModEnchantments.has(level, ModEnchantments.BFS, stack);
         if (ammo.isEmpty() && !free) {
             Ammo.empty(player, this, "message.element74.no_discs");
             return InteractionResultHolder.fail(stack);
         }
 
         if (level instanceof ServerLevel server) {
-            if (activeDiscs(server, player) >= Config.get().maxDiscsPerPlayer) {
+            if (activeDiscs(server, player) + (big ? 2 : 1) > Config.get().maxDiscsPerPlayer) {
                 player.displayClientMessage(Component.translatable("message.element74.too_many_discs"), true);
                 return InteractionResultHolder.fail(stack);
             }
             SawDiscEntity disc = new SawDiscEntity(ModEntities.SAW_DISC, level);
+            disc.applyEnchantments(stack);
             disc.shootFrom(player, !free);
             level.addFreshEntity(disc);
             if (!free) ammo.shrink(1);
             stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
-            level.playSound(null, player.blockPosition(), SoundEvents.PISTON_EXTEND, SoundSource.PLAYERS, 0.8F, 1.6F);
+            level.playSound(null, player.blockPosition(), SoundEvents.PISTON_EXTEND, SoundSource.PLAYERS, big ? 1.2F : 0.8F, big ? 0.6F : 1.6F);
             level.playSound(null, player.blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.PLAYERS, 0.6F, 1.8F);
         }
-        player.getCooldowns().addCooldown(this, FIRE_COOLDOWN);
+        player.getCooldowns().addCooldown(this, big ? FIRE_COOLDOWN * 2 : FIRE_COOLDOWN);
         return InteractionResultHolder.consume(stack);
     }
 
@@ -81,8 +84,9 @@ public class SawLauncherItem extends Item {
         return !discs.isEmpty();
     }
 
+    /** Los de la BFS cuentan por dos. */
     private static int activeDiscs(ServerLevel level, Player player) {
-        return level.getEntities(ModEntities.SAW_DISC, d -> !d.isStuck() && d.isOwnedBy(player.getUUID())).size();
+        return level.getEntities(ModEntities.SAW_DISC, d -> !d.isStuck() && d.isOwnedBy(player.getUUID())).stream().mapToInt(d -> d.isBig() ? 2 : 1).sum();
     }
 
     public static ItemStack findAmmo(Player player) {
@@ -125,6 +129,11 @@ public class SawLauncherItem extends Item {
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         if (selected && entity instanceof ServerPlayer player) TreeFeller.tick(player);
+    }
+
+    @Override
+    public int getEnchantmentValue() {
+        return 14;
     }
 
     @Override

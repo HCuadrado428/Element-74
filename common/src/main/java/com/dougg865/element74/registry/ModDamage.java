@@ -16,6 +16,7 @@ public final class ModDamage {
     public static final ResourceKey<DamageType> GAUNTLET = ResourceKey.create(Registries.DAMAGE_TYPE, Element74.id("gauntlet"));
     public static final ResourceKey<DamageType> SHIELD = ResourceKey.create(Registries.DAMAGE_TYPE, Element74.id("shield"));
     public static final ResourceKey<DamageType> SLAM = ResourceKey.create(Registries.DAMAGE_TYPE, Element74.id("slam"));
+    public static final ResourceKey<DamageType> SHOCK = ResourceKey.create(Registries.DAMAGE_TYPE, Element74.id("shock"));
 
     private ModDamage() {}
 

@@ -1,5 +1,9 @@
 package com.dougg865.element74.registry;
 
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
+import net.minecraft.world.item.EnchantedBookItem;
+import net.minecraft.core.registries.Registries;
+import com.dougg865.element74.Element74;
 import com.dougg865.element74.item.DroneItem;
 import com.dougg865.element74.item.JetpackItem;
 import com.dougg865.element74.item.ShieldEmitterItem;
@@ -57,7 +61,12 @@ public final class ModItems {
         return CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
                 .title(Component.translatable("itemGroup.element74"))
                 .icon(() -> new ItemStack(SAW_LAUNCHER))
-                .displayItems((params, out) -> ALL.values().forEach(out::accept))
+                .displayItems((params, out) -> {
+                    ALL.values().forEach(out::accept);
+                    params.holders().lookupOrThrow(Registries.ENCHANTMENT).listElements()
+                            .filter(e -> e.key().location().getNamespace().equals(Element74.MOD_ID))
+                            .forEach(e -> out.accept(EnchantedBookItem.createForEnchantment(new EnchantmentInstance(e, e.value().getMaxLevel()))));
+                })
                 .build();
     }
 }

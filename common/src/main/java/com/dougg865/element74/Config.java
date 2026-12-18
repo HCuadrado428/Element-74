@@ -18,12 +18,12 @@ public final class Config {
     public int version = 0;
     public float discDamage = 6;
     public float discOrbitDamage = 2;
-    public float discGrindDamage = 2;
+    public float discGrindDamage = 3;
     /** Parte del daño que te hacen tus propios discos. 0 lo desactiva. */
     public float discSelfDamageFactor = 0.5F;
     public int discBounces = 5;
     public int maxDiscsPerPlayer = 5;
-    public float nailDamage = 2.5F;
+    public float nailDamage = 2;
     public float gauntletMinDamage = 4;
     public float gauntletMaxDamage = 10;
     public float gauntletWallDamage = 6;
@@ -53,7 +53,11 @@ public final class Config {
 
     private void update() {
         if (version < 1 && mineSelfDamageFactor == 0.35F) mineSelfDamageFactor = 0.2F;
-        version = 1;
+        if (version < 2) {
+            if (nailDamage == 2.5F) nailDamage = 2;
+            if (discGrindDamage == 2) discGrindDamage = 3;
+        }
+        version = 2;
     }
 
     public static void load() {

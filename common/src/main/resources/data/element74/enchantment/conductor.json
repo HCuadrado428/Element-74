@@ -1,0 +1,21 @@
+{
+  "description": {
+    "translate": "enchantment.element74.conductor"
+  },
+  "supported_items": "#element74:enchantable/nail_gun",
+  "weight": 2,
+  "max_level": 1,
+  "min_cost": {
+    "base": 18,
+    "per_level_above_first": 0
+  },
+  "max_cost": {
+    "base": 48,
+    "per_level_above_first": 0
+  },
+  "anvil_cost": 4,
+  "slots": [
+    "mainhand"
+  ],
+  "effects": {}
+}

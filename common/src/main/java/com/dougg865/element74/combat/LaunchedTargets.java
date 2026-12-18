@@ -70,7 +70,7 @@ public final class LaunchedTargets {
             if (target.isAlive() && target.hasEffect(holder(ModEffects.NAILED))) {
                 target.setDeltaMovement(Vec3.ZERO);
                 target.hurtMarked = true;
-                target.addEffect(new MobEffectInstance(holder(ModEffects.HUNG), HANG_TICKS));
+                target.addEffect(new MobEffectInstance(holder(ModEffects.HUNG), HANG_TICKS, target.getEffect(holder(ModEffects.NAILED)).getAmplifier()));
                 Feats.award(puncher, Feats.WALL_ART);
             }
             return true;

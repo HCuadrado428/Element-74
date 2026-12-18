@@ -1,5 +1,6 @@
 package com.dougg865.element74.entity;
 
+import com.dougg865.element74.registry.ModEnchantments;
 import net.minecraft.core.particles.ParticleTypes;
 import com.dougg865.element74.combat.Friendly;
 import com.dougg865.element74.Config;
@@ -34,6 +35,8 @@ public class NailEntity extends OwnedProjectile {
 
     private BlockPos stuckIn;
     private int stuckTicks;
+    private boolean conductive;
+    private boolean fiery;
 
     public NailEntity(EntityType<? extends NailEntity> type, Level level) {
         super(type, level);
@@ -54,6 +57,11 @@ public class NailEntity extends OwnedProjectile {
         this.recoverable = recoverable;
         setPos(player.getX(), player.getEyeY() - 0.15, player.getZ());
         launch(player.getLookAngle().add(random.nextGaussian() * 0.012, random.nextGaussian() * 0.012, random.nextGaussian() * 0.012));
+    }
+
+    public void applyEnchantments(ItemStack gun) {
+        conductive = ModEnchantments.has(level(), ModEnchantments.CONDUCTOR, gun);
+        fiery = ModEnchantments.has(level(), ModEnchantments.RED_HOT, gun);
     }
 
     public void launch(Vec3 direction) {
@@ -133,7 +141,10 @@ public class NailEntity extends OwnedProjectile {
             }
         }
         if (first == null) return false;
-        if (first.hurt(ModDamage.source(level(), ModDamage.NAIL, this, getOwner()), Config.get().nailDamage * power)) NailPins.hit(first);
+        if (first.hurt(ModDamage.source(level(), ModDamage.NAIL, this, getOwner()), Config.get().nailDamage * power)) {
+            if (fiery) first.igniteForSeconds(3);
+            NailPins.hit(first, conductive);
+        }
         return true;
     }
 

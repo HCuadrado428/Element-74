@@ -1,5 +1,6 @@
 package com.dougg865.element74.entity;
 
+import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.combat.Friendly;
 import net.minecraft.server.level.ServerLevel;
 import com.dougg865.element74.Feats;
@@ -60,9 +61,13 @@ public class SawDiscEntity extends OwnedProjectile {
     private static final EntityDataAccessor<Integer> CAGE = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.INT);
     /** Hueco que le toca en la órbita, en radianes. */
     private static final EntityDataAccessor<Float> SLOT = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Boolean> BIG = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> MINE = SynchedEntityData.defineId(SawDiscEntity.class, EntityDataSerializers.INT);
 
-    private int bouncesLeft = Config.get().discBounces;
+    /** BFS: daño respecto a un disco normal. */
+    private static final float BIG_DAMAGE = 1.67F;
+    private int maxBounces = Config.get().discBounces;
+    private int bouncesLeft = maxBounces;
     private int modeTicks;
     private int ticksSinceBounce;
     private int safeForOwnerUntil = OWNER_GRACE;
@@ -81,6 +86,7 @@ public class SawDiscEntity extends OwnedProjectile {
         builder.define(MINE, -1);
         builder.define(HOT, false);
         builder.define(CAGE, -1);
+        builder.define(BIG, false);
         builder.define(SLOT, 0F);
     }
 
@@ -96,8 +102,30 @@ public class SawDiscEntity extends OwnedProjectile {
         launch(player.getLookAngle());
     }
 
+    /** Encantamientos del lanzasierras. Antes de dispararlo. */
+    public void applyEnchantments(ItemStack launcher) {
+        boolean big = ModEnchantments.has(level(), ModEnchantments.BFS, launcher);
+        entityData.set(BIG, big);
+        int base = Config.get().discBounces;
+        maxBounces = big ? Math.max(1, base - 2) : base + 2 * ModEnchantments.level(level(), ModEnchantments.REBOUND, launcher);
+        bouncesLeft = maxBounces;
+    }
+
+    /** Disco de la BFS: más grande, más daño, menos rebotes. */
+    public boolean isBig() {
+        return entityData.get(BIG);
+    }
+
+    private double orbitRadius() {
+        return isBig() ? ORBIT_RADIUS + 0.7 : ORBIT_RADIUS;
+    }
+
+    private double scrapeMargin() {
+        return isBig() ? 1 : SCRAPE_MARGIN;
+    }
+
     public void launch(Vec3 direction) {
-        setDeltaMovement(direction.normalize().scale(isHot() ? SPEED * 2 : SPEED));
+        setDeltaMovement(direction.normalize().scale((isHot() ? SPEED * 2 : SPEED) * (isBig() ? 0.85 : 1)));
         hasImpulse = true;
     }
 
@@ -122,7 +150,7 @@ public class SawDiscEntity extends OwnedProjectile {
         entityData.set(HOT, true);
         entityData.set(MINE, -1);
         setMode(HELD);
-        bouncesLeft = Config.get().discBounces;
+        bouncesLeft = maxBounces;
         safeForOwnerUntil = tickCount + OWNER_GRACE;
         lastHit.clear();
         setDeltaMovement(Vec3.ZERO);
@@ -301,7 +329,7 @@ public class SawDiscEntity extends OwnedProjectile {
             boolean caged = cage != null && !cage.contains(end);
             if (caged) end = cage.exit(pos, direction);
             if (!level().isClientSide && (Ricochet.redirect(this, pos, end) || clash(pos, end))) return;
-            if (!level().isClientSide) hitAlong(pos, end, Config.get().discDamage * (isHot() ? 2 : 1));
+            if (!level().isClientSide) hitAlong(pos, end, Config.get().discDamage * (!isHot() ? 1 : isBig() ? 1.5F : 2));
             if (isRemoved()) return;
             remaining -= pos.distanceTo(end);
             pos = end;
@@ -389,11 +417,11 @@ public class SawDiscEntity extends OwnedProjectile {
         double angle = level().getGameTime() * ORBIT_SPEED + phase;
         Vec3 spoke = u.scale(Math.cos(angle)).add(w.scale(Math.sin(angle)));
         Vec3 center = orbitCenter(mine);
-        Vec3 target = center.add(spoke.scale(ORBIT_RADIUS));
+        Vec3 target = center.add(spoke.scale(orbitRadius()));
         // Si hay un bloque en medio, la órbita se aplasta y el disco recorre la pared.
-        BlockHitResult wall = clip(center, center.add(spoke.scale(ORBIT_RADIUS + SCRAPE_MARGIN)));
+        BlockHitResult wall = clip(center, center.add(spoke.scale(orbitRadius() + scrapeMargin())));
         boolean scraping = wall.getType() != HitResult.Type.MISS;
-        if (scraping) target = center.add(spoke.scale(Math.max(0, center.distanceTo(wall.getLocation()) - SCRAPE_MARGIN)));
+        if (scraping) target = center.add(spoke.scale(Math.max(0, center.distanceTo(wall.getLocation()) - scrapeMargin())));
 
         Vec3 from = position();
         Vec3 next = from.lerp(target, Math.min(1, 0.25 + modeTicks * 0.05));
@@ -452,11 +480,13 @@ public class SawDiscEntity extends OwnedProjectile {
 
     private void hitAlong(Vec3 from, Vec3 to, float damage) {
         Entity owner = getOwner();
-        AABB area = new AABB(from, to).inflate(1);
+        double reach = isBig() ? 0.95 : 0.35;
+        AABB area = new AABB(from, to).inflate(1 + reach);
+        if (isBig()) damage *= BIG_DAMAGE;
         for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, area, e -> e.isAlive() && !e.isSpectator() && !Friendly.isPetOf(ownerId(), e))) {
             boolean self = isOwnedBy(target.getUUID());
             if (self && tickCount < safeForOwnerUntil) continue;
-            AABB box = target.getBoundingBox().inflate(0.35, 0.1, 0.35);
+            AABB box = target.getBoundingBox().inflate(reach, 0.1, reach);
             Vec3 contact = box.contains(from) ? from : box.clip(from, to).orElse(null);
             if (contact == null || !isClear(contact, target.getBoundingBox().getCenter())) continue;
             Integer last = lastHit.get(target.getUUID());
@@ -491,8 +521,14 @@ public class SawDiscEntity extends OwnedProjectile {
     }
 
     @Override
+    public AABB getBoundingBoxForCulling() {
+        return getBoundingBox().inflate(1);
+    }
+
+    @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.putBoolean("Big", isBig());
         tag.putBoolean("Stuck", isStuck());
         tag.putInt("Bounces", bouncesLeft);
         tag.putInt("ModeTicks", modeTicks);
@@ -502,6 +538,7 @@ public class SawDiscEntity extends OwnedProjectile {
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        entityData.set(BIG, tag.getBoolean("Big"));
         setMode(tag.getBoolean("Stuck") ? STUCK : FLYING);
         bouncesLeft = tag.getInt("Bounces");
         modeTicks = tag.getInt("ModeTicks");

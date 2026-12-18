@@ -1,5 +1,7 @@
 package com.dougg865.element74.gametest;
 
+import net.minecraft.world.item.enchantment.Enchantment;
+import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.combat.RocketPunch;
 import net.minecraft.world.entity.EquipmentSlot;
 import com.dougg865.element74.item.DroneItem;
@@ -133,6 +135,12 @@ public class ModGameTests {
         add(tests, "sneaking_owner_is_safe", ModGameTests::mineSneak);
         add(tests, "mine_with_discs_waits", ModGameTests::mineWithDiscs);
         add(tests, "orbiting_discs_spread_out", ModGameTests::discsSpread);
+        add(tests, "enchantments_fit_their_items", ModGameTests::enchantmentsFit);
+        add(tests, "bfs_disc_is_bigger", ModGameTests::bfs);
+        add(tests, "rebound_adds_bounces", ModGameTests::rebound);
+        add(tests, "conductor_shocks_pair", ModGameTests::conductor);
+        add(tests, "aftershock_hits_behind", ModGameTests::aftershock);
+        add(tests, "reservoir_adds_boosts", ModGameTests::reservoir);
         add(tests, "detonation_flings_discs", ModGameTests::detonationFlings);
         return tests;
     }
@@ -450,7 +458,7 @@ public class ModGameTests {
         var nailed = BuiltInRegistries.MOB_EFFECT.wrapAsHolder(ModEffects.NAILED);
         for (int i = 0; i < 2; i++) helper.runAfterDelay(1 + i * 5, () -> nail(helper, player, 2.5, 3, 5.5, new Vec3(1, 0, 0)));
         helper.runAfterDelay(10, () -> {
-            helper.assertTrue(target.getHealth() <= 16, "Dos clavos hacen " + (20 - target.getHealth()));
+            helper.assertTrue(target.getHealth() <= 17, "Dos clavos hacen " + (20 - target.getHealth()));
             helper.assertFalse(target.hasEffect(nailed), "Se clava con dos");
             nail(helper, player, 2.5, 3, 5.5, new Vec3(1, 0, 0));
         });
@@ -1101,6 +1109,91 @@ public class ModGameTests {
         });
     }
 
+    // --- Encantamientos
+
+    private static ItemStack enchanted(GameTestHelper helper, net.minecraft.world.item.Item item, ResourceKey<Enchantment> key, int level) {
+        ItemStack stack = new ItemStack(item);
+        stack.enchant(helper.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(key), level);
+        return stack;
+    }
+
+    private static void enchantmentsFit(GameTestHelper helper) {
+        var registry = helper.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+        var rebound = registry.getHolderOrThrow(ModEnchantments.REBOUND);
+        var bfs = registry.getHolderOrThrow(ModEnchantments.BFS);
+        helper.assertTrue(bfs.value().canEnchant(new ItemStack(ModItems.SAW_LAUNCHER)), "BFS no va en el lanzasierras");
+        helper.assertFalse(bfs.value().canEnchant(new ItemStack(ModItems.NAIL_GUN)), "BFS va en la pistola");
+        helper.assertFalse(Enchantment.areCompatible(rebound, bfs), "Rebote y BFS se pueden juntar");
+        helper.assertTrue(bfs.is(net.minecraft.tags.EnchantmentTags.IN_ENCHANTING_TABLE), "No sale en la mesa");
+        for (var item : List.of(ModItems.SAW_LAUNCHER, ModItems.NAIL_GUN, ModItems.HYDRAULIC_GAUNTLET, ModItems.JETPACK)) {
+            helper.assertTrue(new ItemStack(item).isEnchantable(), item + " no se puede encantar");
+        }
+        helper.succeed();
+    }
+
+    private static void bfs(GameTestHelper helper) {
+        ServerPlayer player = distantPlayer(helper);
+        // Fuera del alcance de un disco normal, dentro del de la BFS.
+        Mob near = mob(helper, EntityType.HUSK, 5.5, 5.5);
+        SawDiscEntity disc = new SawDiscEntity(ModEntities.SAW_DISC, helper.getLevel());
+        disc.setOwner(player);
+        disc.applyEnchantments(enchanted(helper, ModItems.SAW_LAUNCHER, ModEnchantments.BFS, 1));
+        disc.setPos(helper.absoluteVec(new Vec3(1.5, 3, 6.5)));
+        disc.launch(new Vec3(1, 0, 0));
+        helper.getLevel().addFreshEntity(disc);
+        helper.assertTrue(disc.isBig() && disc.bouncesLeft() == Config.get().discBounces - 2, "No es un disco grande");
+        helper.runAfterDelay(5, () -> {
+            float damage = near.getMaxHealth() - near.getHealth();
+            helper.assertTrue(damage > 9, "Daño " + damage);
+            disc.discard();
+            finish(helper, player);
+        });
+    }
+
+    private static void rebound(GameTestHelper helper) {
+        SawDiscEntity disc = new SawDiscEntity(ModEntities.SAW_DISC, helper.getLevel());
+        disc.applyEnchantments(enchanted(helper, ModItems.SAW_LAUNCHER, ModEnchantments.REBOUND, 3));
+        helper.assertTrue(disc.bouncesLeft() == Config.get().discBounces + 6, "Rebotes " + disc.bouncesLeft());
+        helper.succeed();
+    }
+
+    private static void conductor(GameTestHelper helper) {
+        Mob first = mob(helper, EntityType.HUSK, 3.5, 5.5);
+        Mob second = mob(helper, EntityType.HUSK, 7.5, 5.5);
+        helper.runAfterDelay(3, () -> {
+            for (int i = 0; i < NailPins.NAILS; i++) {
+                NailPins.hit(first, true);
+                NailPins.hit(second, true);
+            }
+        });
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(first.getHealth() < 18 && second.getHealth() < 18, "No se pasan descargas: " + first.getHealth() + ", " + second.getHealth());
+            helper.assertTrue(first.getHealth() > 8, "Demasiado daño: " + first.getHealth());
+            helper.succeed();
+        });
+    }
+
+    private static void aftershock(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 2.5);
+        player.setItemInHand(InteractionHand.MAIN_HAND, enchanted(helper, ModItems.HYDRAULIC_GAUNTLET, ModEnchantments.AFTERSHOCK, 1));
+        mob(helper, EntityType.HUSK, 4.5, 5.5);
+        Mob behind = mob(helper, EntityType.HUSK, 7.5, 5.5);
+        helper.runAfterDelay(3, () -> {
+            GauntletItem.punch(player, 1);
+            float damage = behind.getMaxHealth() - behind.getHealth();
+            helper.assertTrue(damage > 3 && damage < 5, "Daño al de detrás: " + damage);
+            finish(helper, player);
+        });
+    }
+
+    private static void reservoir(GameTestHelper helper) {
+        ServerPlayer player = pilot(helper);
+        player.setItemSlot(EquipmentSlot.CHEST, enchanted(helper, ModItems.JETPACK, ModEnchantments.RESERVOIR, 2));
+        for (int i = 0; i < JetpackItem.BOOSTS + 2; i++) helper.assertTrue(JetpackItem.boost(player), "Falla el impulso " + (i + 1));
+        helper.assertFalse(JetpackItem.boost(player), "Da impulsos de más");
+        finish(helper, player);
+    }
+
     private static void mineHops(GameTestHelper helper) {
         ServerPlayer player = distantPlayer(helper);
         StickyMineEntity mine = mineOnFloor(helper, player, 5, 5);
@@ -1240,7 +1333,7 @@ public class ModGameTests {
         Mob target = mob(helper, EntityType.HUSK, 4.5, 5.5);
         keepTicking(helper, player);
         helper.runAfterDelay(5, () -> {
-            for (int i = 0; i < NailPins.NAILS; i++) NailPins.hit(target);
+            for (int i = 0; i < NailPins.NAILS; i++) NailPins.hit(target, false);
             GauntletItem.punch(player, 1);
         });
         helper.runAfterDelay(25, () -> {

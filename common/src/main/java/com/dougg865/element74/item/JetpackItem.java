@@ -1,5 +1,6 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.combat.GroundSlam;
 import com.dougg865.element74.registry.ModItems;
 import net.minecraft.core.particles.ParticleTypes;
@@ -57,11 +58,15 @@ public class JetpackItem extends Item implements Equipable {
         return entity.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof JetpackItem;
     }
 
+    public static int maxBoosts(LivingEntity wearer) {
+        return BOOSTS + ModEnchantments.level(wearer.level(), ModEnchantments.RESERVOIR, wearer.getItemBySlot(EquipmentSlot.CHEST));
+    }
+
     /** El cliente ya se ha movido; aquí se comprueba, se gasta y se ve y se oye para todos. */
     public static boolean boost(ServerPlayer player) {
         if (!isWearing(player) || player.onGround()) return false;
         Flight flight = FLIGHTS.computeIfAbsent(player, p -> new Flight());
-        if (flight.used >= BOOSTS) return false;
+        if (flight.used >= maxBoosts(player)) return false;
         flight.used++;
         flight.boostedAt = player.level().getGameTime();
         if (!Double.isNaN(flight.slamFrom)) endSlam(player, flight);
@@ -69,7 +74,7 @@ public class JetpackItem extends Item implements Equipable {
         player.getItemBySlot(EquipmentSlot.CHEST).hurtAndBreak(1, player, EquipmentSlot.CHEST);
         exhaust(player, 12, 0.08);
         // Cada impulso suena más agudo: así sabes cuántos te quedan sin mirar nada.
-        player.level().playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.6F, 0.8F + flight.used * 0.3F);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.6F, Math.min(2, 0.8F + flight.used * 0.3F));
         return true;
     }
 
@@ -135,6 +140,11 @@ public class JetpackItem extends Item implements Equipable {
             player.serverLevel().sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, count, 0.03, 0.05, 0.03, speed);
             player.serverLevel().sendParticles(ParticleTypes.SMOKE, at.x, at.y - 0.2, at.z, count, 0.05, 0.05, 0.05, speed);
         }
+    }
+
+    @Override
+    public int getEnchantmentValue() {
+        return 14;
     }
 
     @Override

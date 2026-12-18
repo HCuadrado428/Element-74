@@ -1,5 +1,6 @@
 package com.dougg865.element74.combat;
 
+import com.dougg865.element74.effect.NailedEffect;
 import com.dougg865.element74.Element74;
 import com.dougg865.element74.registry.ModEffects;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -31,7 +32,7 @@ public final class NailPins {
 
     private NailPins() {}
 
-    public static void hit(LivingEntity target) {
+    public static void hit(LivingEntity target, boolean conductive) {
         if (!target.isAlive() || target.getType().is(IMMUNE)) return;
         long now = target.level().getGameTime();
         State state = STATES.computeIfAbsent(target, t -> new State());
@@ -40,8 +41,9 @@ public final class NailPins {
         if (state.count++ == 0) state.first = now;
         if (state.count < NAILS) return;
         state.count = 0;
-        state.immuneUntil = now + PIN_TICKS + IMMUNITY;
-        target.addEffect(new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(ModEffects.NAILED), PIN_TICKS));
+        int ticks = conductive ? PIN_TICKS * 3 / 2 : PIN_TICKS;
+        state.immuneUntil = now + ticks + IMMUNITY;
+        target.addEffect(new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(ModEffects.NAILED), ticks, conductive ? NailedEffect.CONDUCTIVE : 0));
         target.playSound(SoundEvents.ANVIL_LAND, 0.4F, 1.6F);
     }
 }

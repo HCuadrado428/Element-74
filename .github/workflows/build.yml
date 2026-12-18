@@ -25,6 +25,6 @@ jobs:
         with:
           name: element74
           path: |
-            fabric/build/libs/*-1.21.1-*.jar
-            neoforge/build/libs/*-1.21.1-*.jar
+            fabric/build/libs/*-1.21.11-*.jar
+            neoforge/build/libs/*-1.21.11-*.jar
             !**/*-sources.jar

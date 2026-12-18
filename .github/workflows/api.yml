@@ -1,0 +1,29 @@
+name: Api
+on:
+  push:
+permissions:
+  contents: read
+jobs:
+  api:
+    if: contains(github.event.head_commit.message, '[api]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew :common:createMinecraftArtifacts || ./gradlew :common:compileJava || true
+      - run: |
+          find . ~/.gradle -name '*.jar' -size +8M | grep -iE "minecraft|neoform|merged" | grep -v sources | head -20
+          J=$(find common/build -name '*.jar' -size +8M | grep -v -i source | head -1)
+          echo "JAR $J"
+          unzip -l "$J" | awk '{print $4}' | grep '\.class$' | sed 's/\.class$//' > /tmp/all.txt
+          python3 - <<'PY' > /tmp/want.txt
+          want = open('api.txt').read().split()
+          full = [w for w in want if '/' in w]
+          names = set(w for w in want if '/' not in w)
+          for c in open('/tmp/all.txt').read().split():
+              if c.split('/')[-1] in names or c in full: print(c.replace('/', '.'))
+          PY
+          xargs -a /tmp/want.txt -n 40 javap -p -cp "$J" | sed 's/^/API /'

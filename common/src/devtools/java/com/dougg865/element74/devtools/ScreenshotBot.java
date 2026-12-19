@@ -536,6 +536,68 @@ public class ScreenshotBot {
         step(20, () -> server((level, player) -> FistPayload.swing(friend, false)));
         shot(3, "57_lado_mano");
         step(10, () -> {});
+        disposables();
+    }
+
+    private void disposables() {
+        step(5, () -> {
+            server((level, player) -> level.getServer().getPlayerList().remove(friend));
+            mc.gui.getChat().clearMessages(false);
+            mc.options.fov().set(70);
+            command("kill @e[type=!player]");
+            command("tp @p 0.5 -60 0.5 0 10");
+            command("item replace entity @p weapon.mainhand with element74:harpoon_gun");
+        });
+        shot(25, "60_arpon_primera");
+        step(2, this::thirdPerson);
+        shot(15, "61_arpon_tercera");
+        step(2, () -> {
+            firstPerson();
+            command("item replace entity @p weapon.mainhand with element74:napalm_launcher");
+        });
+        shot(20, "62_napalm_plegado");
+        step(2, () -> mc.options.keyUse.setDown(true));
+        shot(20, "63_napalm_listo");
+        step(2, this::thirdPerson);
+        shot(10, "64_napalm_tercera");
+        step(2, () -> {
+            firstPerson();
+            command("tp @p 0.5 -58 -3.5 0 12");
+        });
+        step(10, () -> mc.options.keyUse.setDown(false));
+        shot(12, "65_napalm_estalla");
+        shot(45, "66_napalm_ardiendo");
+        step(2, () -> {
+            command("fill -12 -60 -12 12 -50 6 minecraft:air");
+            command("kill @e[type=!player]");
+            command("item replace entity @p weapon.mainhand with element74:foam_launcher");
+            command("summon minecraft:pig 0.5 -60 3.5 {NoAI:1b}");
+            command("tp @p 0.5 -59 -3.5 0 18");
+        });
+        step(20, () -> mc.options.keyUse.setDown(true));
+        shot(20, "67_espuma_lista");
+        step(2, () -> mc.options.keyUse.setDown(false));
+        shot(9, "68_espuma_crece");
+        shot(30, "69_espuma_dura");
+        step(2, () -> {
+            command("fill -12 -60 -12 12 -50 6 minecraft:air");
+            command("kill @e[type=!player]");
+            command("item replace entity @p weapon.mainhand with element74:harpoon_gun");
+            command("summon minecraft:pig 0.5 -60 2.5");
+            command("tp @p 0.5 -59 -4.5 0 14");
+        });
+        step(15, () -> mc.options.keyUse.setDown(true));
+        step(1, () -> mc.options.keyUse.setDown(false));
+        shot(14, "70_arpon_clava");
+        shot(40, "71_gas");
+        step(2, () -> command("setblock 0 -60 5 element74:napalm_fire"));
+        shot(4, "72_gas_explota");
+        step(20, () -> {
+            command("fill -12 -60 -12 12 -50 6 minecraft:air");
+            command("item replace entity @p weapon.mainhand with element74:empty_tube");
+        });
+        shot(20, "73_tubo");
+        step(10, () -> {});
     }
 
     /** Un jugador sin cliente detrás no avisa de lo que lleva puesto. */

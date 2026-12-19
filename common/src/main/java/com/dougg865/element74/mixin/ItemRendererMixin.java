@@ -1,5 +1,9 @@
 package com.dougg865.element74.mixin;
 
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.item.Item;
+import com.dougg865.element74.item.DisposableLauncherItem;
+import com.dougg865.element74.item.HarpoonGunItem;
 import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.client.DroneRenderer;
 import com.dougg865.element74.item.DroneItem;
@@ -32,6 +36,19 @@ public abstract class ItemRendererMixin {
             DroneRenderer.propellers(pose, buffers, light, overlay, time);
             return;
         }
+        if (stack.getItem() instanceof HarpoonGunItem) {
+            float loaded = context.firstPerson() ? BladeSpin.loaded(ModItems.HARPOON_GUN, ModItems.HARPOON) : 1;
+            // El arpón entra desde delante al recargar.
+            if (loaded > 0) element74$part(ModItems.HARPOON, 8, 11.2F, 1 - (1 - loaded) * 10, 1, pose, buffers, light, overlay);
+            return;
+        }
+        if (stack.getItem() instanceof DisposableLauncherItem) {
+            LocalPlayer player = Minecraft.getInstance().player;
+            boolean hand = context.firstPerson() && player != null;
+            float out = hand ? DisposableLauncherItem.deployed(player, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)) : context.name().startsWith("THIRD") ? 1 : 0;
+            element74$part(ModItems.EMPTY_TUBE, 8, 8, 8 + 7 * out, 0.84F, pose, buffers, light, overlay);
+            return;
+        }
         if (!(stack.getItem() instanceof SawLauncherItem)) return;
         float size = context.firstPerson() ? BladeSpin.loaded() : 1;
         if (size <= 0) return;
@@ -45,6 +62,15 @@ public abstract class ItemRendererMixin {
         }
         pose.scale(size, 1, size);
         ((ItemRenderer) (Object) this).renderStatic(new ItemStack(ModItems.SAW_BLADE), ItemDisplayContext.NONE, light, overlay, pose, buffers, null, 0);
+        pose.popPose();
+    }
+
+    /** Pieza móvil: otro objeto, colocado en coordenadas del modelo. */
+    private void element74$part(Item part, float x, float y, float z, float width, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        pose.pushPose();
+        pose.translate(x / 16, y / 16, z / 16);
+        pose.scale(width, width, 1);
+        ((ItemRenderer) (Object) this).renderStatic(new ItemStack(part), ItemDisplayContext.NONE, light, overlay, pose, buffers, null, 0);
         pose.popPose();
     }
 }

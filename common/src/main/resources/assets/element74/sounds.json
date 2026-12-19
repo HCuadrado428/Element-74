@@ -328,5 +328,105 @@
         "attenuation_distance": 20
       }
     ]
+  },
+  "harpoon_shoot": {
+    "subtitle": "subtitles.element74.harpoon_shoot",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.throw",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "harpoon_hit": {
+    "subtitle": "subtitles.element74.harpoon_hit",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.hit_ground",
+        "type": "event",
+        "pitch": 0.75
+      }
+    ]
+  },
+  "harpoon_pin": {
+    "subtitle": "subtitles.element74.harpoon_pin",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.hit",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "gas_release": {
+    "subtitle": "subtitles.element74.gas_release",
+    "sounds": [
+      {
+        "name": "minecraft:block.lava.extinguish",
+        "type": "event",
+        "pitch": 0.55
+      }
+    ]
+  },
+  "gas_blast": {
+    "subtitle": "subtitles.element74.gas_blast",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.explode",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ]
+  },
+  "tube_deploy": {
+    "subtitle": "subtitles.element74.tube_deploy",
+    "sounds": [
+      {
+        "name": "minecraft:block.iron_trapdoor.open",
+        "type": "event",
+        "pitch": 1.4
+      }
+    ]
+  },
+  "rocket_shoot": {
+    "subtitle": "subtitles.element74.rocket_shoot",
+    "sounds": [
+      {
+        "name": "minecraft:entity.firework_rocket.launch",
+        "type": "event",
+        "pitch": 0.7
+      }
+    ]
+  },
+  "napalm_burst": {
+    "subtitle": "subtitles.element74.napalm_burst",
+    "sounds": [
+      {
+        "name": "minecraft:item.firecharge.use",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "foam_burst": {
+    "subtitle": "subtitles.element74.foam_burst",
+    "sounds": [
+      {
+        "name": "minecraft:entity.slime.squish",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
+  },
+  "tube_bonk": {
+    "subtitle": "subtitles.element74.tube_bonk",
+    "sounds": [
+      {
+        "name": "minecraft:block.anvil.land",
+        "type": "event",
+        "pitch": 1.9
+      }
+    ]
   }
 }

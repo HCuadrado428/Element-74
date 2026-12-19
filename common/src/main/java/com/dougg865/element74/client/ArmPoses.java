@@ -1,5 +1,7 @@
 package com.dougg865.element74.client;
 
+import com.dougg865.element74.item.DisposableLauncherItem;
+import com.dougg865.element74.item.HarpoonGunItem;
 import com.dougg865.element74.item.GauntletItem;
 import com.dougg865.element74.item.NailGunItem;
 import com.dougg865.element74.item.SawLauncherItem;
@@ -17,11 +19,12 @@ public final class ArmPoses {
 
     public static void apply(HumanoidModel<?> model, LivingEntity entity, float age) {
         boolean rightHanded = entity.getMainArm() == HumanoidArm.RIGHT;
-        if (entity.getMainHandItem().getItem() instanceof SawLauncherItem) sawLauncher(model, rightHanded);
+        if (entity.getMainHandItem().getItem() instanceof SawLauncherItem || entity.getMainHandItem().getItem() instanceof HarpoonGunItem) sawLauncher(model, rightHanded);
         for (InteractionHand hand : InteractionHand.values()) {
             Item item = entity.getItemInHand(hand).getItem();
             boolean right = rightHanded == (hand == InteractionHand.MAIN_HAND);
             if (item instanceof NailGunItem) nailGun(model, right);
+            else if (item instanceof DisposableLauncherItem && entity.isUsingItem() && entity.getUsedItemHand() == hand) shoulder(model, right);
             else if (item instanceof GauntletItem && entity.isUsingItem() && entity.getUsedItemHand() == hand) Fists.windUp(model, right, GauntletItem.charge(entity, age - (float) Math.floor(age)), age);
         }
         Fists.pose(model, entity, age);
@@ -39,6 +42,15 @@ public final class ArmPoses {
         trigger.zRot = 0;
         support.xRot = -1.05F + pitch * 0.8F;
         support.yRot = yaw + 0.65F * side;
+        support.zRot = 0;
+    }
+
+    /** Tubo apuntando, con la otra mano sujetando por delante. */
+    private static void shoulder(HumanoidModel<?> model, boolean right) {
+        nailGun(model, right);
+        ModelPart support = right ? model.leftArm : model.rightArm;
+        support.xRot = -Mth.HALF_PI + model.head.xRot;
+        support.yRot = model.head.yRot + (right ? 0.7F : -0.7F);
         support.zRot = 0;
     }
 

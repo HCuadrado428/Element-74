@@ -51,6 +51,19 @@ public final class Config {
     public int armorBurnSeconds = 5;
     public double steamRadius = 5;
     public int steamBlindSeconds = 4;
+    public float harpoonDamage = 8;
+    public float harpoonWallDamage = 5;
+    /** Bloques de aire que llena la nube del arpón. */
+    public int gasCloudBlocks = 110;
+    public int gasCloudSeconds = 12;
+    public float gasBlastDamage = 14;
+    /** Parte del daño que te hace tu propia nube al explotar. */
+    public float gasBlastSelfFactor = 0.5F;
+    public float napalmDamage = 6;
+    public int napalmGlobs = 16;
+    public int napalmStickSeconds = 6;
+    public int foamBlocks = 45;
+    public float tubeDamage = 3;
 
     public static Config get() {
         return instance;

@@ -1,5 +1,12 @@
 package com.dougg865.element74.gametest;
 
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.AABB;
+import com.dougg865.element74.registry.ModBlocks;
+import com.dougg865.element74.block.NapalmFireBlock;
+import com.dougg865.element74.entity.RocketEntity;
+import com.dougg865.element74.entity.HarpoonEntity;
+import com.dougg865.element74.entity.GasCloudEntity;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -75,7 +82,8 @@ public class ModGameTests {
     private static final String[] RECIPES = {"wolfram_ingot", "raw_wolfram", "wolfram_ingot_from_smelting", "wolfram_ingot_from_blasting", "wolfram_ingot_from_block",
             "wolfram_ingot_from_nuggets", "wolfram_block", "wolfram_nugget", "wolfram_plate", "wolfram_gear", "energy_core",
             "saw_blade", "saw_launcher", "sticky_mine", "nail", "nail_gun", "hydraulic_gauntlet", "wolfram_token", "shield_emitter", "jetpack", "drone",
-            "wolfram_upgrade_smithing_template", "wolfram_helmet", "wolfram_chestplate", "wolfram_leggings", "wolfram_boots", "jet_chestplate"};
+            "wolfram_upgrade_smithing_template", "wolfram_helmet", "wolfram_chestplate", "wolfram_leggings", "wolfram_boots", "jet_chestplate",
+            "harpoon_gun", "harpoon", "empty_tube", "napalm_launcher", "foam_launcher"};
 
     /** Ticks que pasan con seguridad desde la orden hasta la explosión. */
     private static final int BLAST = StickyMineEntity.FUSE_TICKS + 2;
@@ -178,6 +186,16 @@ public class ModGameTests {
         add(tests, "aftershock_hits_behind", ModGameTests::aftershock);
         add(tests, "reservoir_adds_boosts", ModGameTests::reservoir);
         add(tests, "detonation_flings_discs", ModGameTests::detonationFlings);
+        add(tests, "harpoon_drags_to_wall", ModGameTests::harpoonWall);
+        add(tests, "gas_fills_holes", ModGameTests::gasHoles);
+        add(tests, "gas_confuses_mobs", ModGameTests::gasConfuses);
+        add(tests, "gas_explodes_with_fire", ModGameTests::gasExplodes);
+        add(tests, "gas_respects_shield", ModGameTests::gasShield);
+        add(tests, "napalm_burns_people_not_blocks", ModGameTests::napalmBlocks);
+        add(tests, "napalm_sticks_and_trails", ModGameTests::napalmTrail);
+        add(tests, "foam_traps_without_hurting", ModGameTests::foamTraps);
+        add(tests, "foam_keeps_blocks", ModGameTests::foamBlocks);
+        add(tests, "disposable_leaves_tube", ModGameTests::disposable);
         return tests;
     }
 
@@ -1769,5 +1787,196 @@ public class ModGameTests {
             helper.assertTrue(disc.isAlive() && (disc.isStuck() || disc.getDeltaMovement().length() > 1), "No sale despedido");
             finish(helper, player);
         });
+    }
+
+    // --- Arpón, napalm y espuma
+
+    private static void floor(GameTestHelper helper) {
+        for (int x = 1; x <= 9; x++) for (int z = 1; z <= 9; z++) helper.setBlock(x, 1, z, Blocks.STONE);
+    }
+
+    private static List<GasCloudEntity> clouds(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(GasCloudEntity.class, new AABB(helper.absolutePos(new BlockPos(5, 3, 5))).inflate(7));
+    }
+
+    private static RocketEntity rocket(GameTestHelper helper, ServerPlayer player, RocketEntity.Load load, Vec3 from, Vec3 direction) {
+        RocketEntity rocket = new RocketEntity(ModEntities.ROCKET, helper.getLevel());
+        rocket.shootFrom(player, load);
+        rocket.setPos(helper.absoluteVec(from));
+        rocket.launch(direction);
+        helper.getLevel().addFreshEntity(rocket);
+        return rocket;
+    }
+
+    private static int count(GameTestHelper helper, Block block) {
+        int count = 0;
+        BlockPos center = helper.absolutePos(new BlockPos(5, 4, 5));
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-7, -5, -7), center.offset(7, 6, 7))) if (helper.getLevel().getBlockState(pos).is(block)) count++;
+        return count;
+    }
+
+    private static void harpoonWall(GameTestHelper helper) {
+        floor(helper);
+        wall(helper, 9);
+        ServerPlayer player = boxer(helper, 1.5);
+        Mob target = mob(helper, EntityType.HUSK, 4.5, 5.5);
+        HarpoonEntity harpoon = new HarpoonEntity(ModEntities.HARPOON, helper.getLevel());
+        harpoon.shootFrom(player, true);
+        helper.getLevel().addFreshEntity(harpoon);
+        helper.runAfterDelay(20, () -> {
+            double x = target.getX() - helper.absoluteVec(Vec3.ZERO).x;
+            helper.assertTrue(x > 7.8, "No lo lleva hasta la pared: " + x);
+            helper.assertTrue(harpoon.isStuck(), "El arpón no se clava");
+            helper.assertTrue(target.hasEffect(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(ModEffects.HUNG)), "No queda colgado");
+            helper.assertTrue(clouds(helper).size() == 1, "Nubes: " + clouds(helper).size());
+            harpoon.playerTouch(player);
+            helper.assertTrue(player.getInventory().countItem(ModItems.HARPOON) == 1, "No se recupera");
+            clouds(helper).forEach(GasCloudEntity::discard);
+            finish(helper, player);
+        });
+    }
+
+    private static void gasHoles(GameTestHelper helper) {
+        for (int x = 0; x <= 10; x++) for (int z = 0; z <= 10; z++) for (int y = 1; y <= 3; y++) if (x != 5 || z != 5 || y == 1) helper.setBlock(x, y, z, Blocks.STONE);
+        GasCloudEntity.release(helper.getLevel(), helper.absoluteVec(new Vec3(6.5, 4.5, 5.5)), null);
+        helper.runAfterDelay(30, () -> {
+            GasCloudEntity cloud = clouds(helper).get(0);
+            helper.assertTrue(cloud.cells().contains(helper.absolutePos(new BlockPos(5, 2, 5))), "No baja al agujero");
+            helper.assertTrue(cloud.cells().size() <= Config.get().gasCloudBlocks, "Se pasa de tamaño");
+            for (BlockPos cell : cloud.cells()) helper.assertTrue(helper.getLevel().getBlockState(cell).isAir(), "Atraviesa la piedra");
+            cloud.discard();
+            helper.succeed();
+        });
+    }
+
+    private static void gasConfuses(GameTestHelper helper) {
+        floor(helper);
+        Mob first = mob(helper, EntityType.HUSK, 4.5, 5.5);
+        Mob second = mob(helper, EntityType.HUSK, 6.5, 5.5);
+        GasCloudEntity.release(helper.getLevel(), helper.absoluteVec(new Vec3(5.5, 2.5, 5.5)), null);
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(first.getTarget() == second && second.getTarget() == first, "No se atacan: " + first.getTarget() + " " + second.getTarget());
+            helper.assertTrue(first.getHealth() < first.getMaxHealth(), "El gas no hace daño");
+            clouds(helper).forEach(GasCloudEntity::discard);
+            helper.succeed();
+        });
+    }
+
+    private static void gasExplodes(GameTestHelper helper) {
+        floor(helper);
+        LivingEntity target = dummy(helper, 5.5, 5.5);
+        GasCloudEntity.release(helper.getLevel(), helper.absoluteVec(new Vec3(3.5, 2.5, 5.5)), null);
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(target.getMaxHealth() - target.getHealth() < 5, "Explota solo");
+            NapalmFireBlock.place(helper.getLevel(), helper.absolutePos(new BlockPos(3, 2, 5)), Direction.DOWN, ModBlocks.NAPALM_FIRE);
+        });
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(target.getMaxHealth() - target.getHealth() >= 10, "No explota");
+            helper.assertTrue(clouds(helper).isEmpty(), "La nube sigue ahí");
+            helper.assertBlockPresent(Blocks.STONE, new BlockPos(5, 1, 5));
+            helper.succeed();
+        });
+    }
+
+    private static void gasShield(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper);
+        ShieldEntity shield = new ShieldEntity(ModEntities.SHIELD, helper.getLevel());
+        shield.deploy(player, helper.absoluteVec(new Vec3(3.5, 2, 5.5)), false);
+        helper.getLevel().addFreshEntity(shield);
+        GasCloudEntity.release(helper.getLevel(), helper.absoluteVec(new Vec3(9.5, 2.5, 5.5)), null);
+        helper.runAfterDelay(25, () -> {
+            for (BlockPos cell : clouds(helper).get(0).cells()) helper.assertTrue(!shield.contains(cell.getCenter()), "El gas entra en la bola");
+            shield.discard();
+            clouds(helper).forEach(GasCloudEntity::discard);
+            finish(helper, player);
+        });
+    }
+
+    private static void napalmBlocks(GameTestHelper helper) {
+        for (int x = 1; x <= 9; x++) for (int z = 1; z <= 9; z++) helper.setBlock(x, 1, z, Blocks.OAK_PLANKS);
+        for (int y = 2; y <= 4; y++) for (int z = 1; z <= 9; z++) helper.setBlock(9, y, z, Blocks.OAK_PLANKS);
+        int wood = count(helper, Blocks.OAK_PLANKS);
+        ServerPlayer player = player(helper);
+        player.moveTo(helper.absoluteVec(new Vec3(1.5, 30, 1.5)));
+        rocket(helper, player, RocketEntity.Load.NAPALM, new Vec3(3.5, 3, 5.5), new Vec3(1, -0.1, 0));
+        helper.runAfterDelay(40, () -> helper.assertTrue(count(helper, ModBlocks.NAPALM_FIRE) >= 5, "Poco fuego: " + count(helper, ModBlocks.NAPALM_FIRE)));
+        helper.runAfterDelay(150, () -> {
+            helper.assertTrue(count(helper, Blocks.OAK_PLANKS) == wood, "Ha quemado madera");
+            helper.assertTrue(count(helper, Blocks.FIRE) == 0, "Se ha propagado");
+            BlockPos at = new BlockPos(5, 2, 5);
+            helper.setBlock(at, ModBlocks.NAPALM_FIRE);
+            helper.getLevel().getBlockState(helper.absolutePos(at)).tick(helper.getLevel(), helper.absolutePos(at), helper.getLevel().random);
+            helper.assertBlockNotPresent(ModBlocks.NAPALM_FIRE, at);
+            finish(helper, player);
+        });
+    }
+
+    private static void napalmTrail(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper);
+        player.moveTo(helper.absoluteVec(new Vec3(1.5, 30, 1.5)));
+        LivingEntity target = dummy(helper, 5.5, 5.5);
+        rocket(helper, player, RocketEntity.Load.NAPALM, new Vec3(2.5, 3, 5.5), new Vec3(1, 0, 0));
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(target.isOnFire(), "No arde");
+            helper.assertTrue(target.hasEffect(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(ModEffects.NAPALM)), "No se le pega");
+            helper.assertBlockPresent(ModBlocks.NAPALM_FIRE, new BlockPos(5, 2, 5));
+            finish(helper, player);
+        });
+    }
+
+    private static void foamTraps(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper);
+        player.moveTo(helper.absoluteVec(new Vec3(1.5, 30, 1.5)));
+        Mob target = mob(helper, EntityType.HUSK, 5.5, 5.5);
+        rocket(helper, player, RocketEntity.Load.FOAM, new Vec3(2.5, 3, 5.5), new Vec3(1, 0, 0));
+        Vec3[] at = new Vec3[1];
+        float[] health = new float[1];
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(helper.getLevel().getBlockState(target.blockPosition()).is(ModBlocks.FOAM), "No queda dentro");
+            at[0] = target.position();
+            health[0] = target.getHealth();
+            target.setDeltaMovement(1, 0.5, 0);
+        });
+        helper.runAfterDelay(80, () -> {
+            helper.assertTrue(target.position().distanceTo(at[0]) < 0.6, "Se escapa: " + target.position().distanceTo(at[0]));
+            helper.assertTrue(target.getHealth() == health[0], "Se ahoga");
+            finish(helper, player);
+        });
+    }
+
+    private static void foamBlocks(GameTestHelper helper) {
+        floor(helper);
+        wall(helper, 7);
+        helper.setBlock(5, 2, 5, Blocks.CHEST);
+        ServerPlayer player = player(helper);
+        player.moveTo(helper.absoluteVec(new Vec3(1.5, 30, 1.5)));
+        rocket(helper, player, RocketEntity.Load.FOAM, new Vec3(2.5, 3.5, 5.5), new Vec3(1, 0, 0));
+        helper.runAfterDelay(30, () -> {
+            int foam = count(helper, ModBlocks.FOAM);
+            helper.assertTrue(foam > 25 && foam <= Config.get().foamBlocks, "Espuma: " + foam);
+            helper.assertBlockPresent(Blocks.CHEST, new BlockPos(5, 2, 5));
+            helper.assertBlockPresent(Blocks.STONE, new BlockPos(7, 3, 5));
+            helper.assertBlockNotPresent(ModBlocks.FOAM, new BlockPos(8, 3, 5));
+            finish(helper, player);
+        });
+    }
+
+    private static void disposable(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 2.5);
+        player.setXRot(-80);
+        ItemStack stack = new ItemStack(ModItems.FOAM_LAUNCHER);
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        player.startUsingItem(InteractionHand.MAIN_HAND);
+        stack.getItem().releaseUsing(stack, helper.getLevel(), player, 72000 - 4);
+        helper.assertTrue(player.getMainHandItem().is(ModItems.FOAM_LAUNCHER), "Dispara sin desplegar");
+        stack.getItem().releaseUsing(stack, helper.getLevel(), player, 72000 - 20);
+        helper.assertTrue(player.getMainHandItem().is(ModItems.EMPTY_TUBE), "No queda el tubo");
+        List<RocketEntity> rockets = helper.getLevel().getEntitiesOfClass(RocketEntity.class, player.getBoundingBox().inflate(4));
+        helper.assertTrue(rockets.size() == 1, "Cohetes: " + rockets.size());
+        rockets.get(0).discard();
+        finish(helper, player);
     }
 }

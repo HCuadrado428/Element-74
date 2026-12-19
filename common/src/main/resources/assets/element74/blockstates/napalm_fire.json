@@ -1,0 +1,124 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "down"
+      },
+      "apply": [
+        {
+          "model": "element74:block/napalm_floor0"
+        },
+        {
+          "model": "element74:block/napalm_floor1"
+        }
+      ]
+    },
+    {
+      "when": {
+        "facing": "down|north"
+      },
+      "apply": [
+        {
+          "model": "element74:block/napalm_side0"
+        },
+        {
+          "model": "element74:block/napalm_side1"
+        },
+        {
+          "model": "element74:block/napalm_side_alt0"
+        },
+        {
+          "model": "element74:block/napalm_side_alt1"
+        }
+      ]
+    },
+    {
+      "when": {
+        "facing": "down|east"
+      },
+      "apply": [
+        {
+          "model": "element74:block/napalm_side0",
+          "y": 90
+        },
+        {
+          "model": "element74:block/napalm_side1",
+          "y": 90
+        },
+        {
+          "model": "element74:block/napalm_side_alt0",
+          "y": 90
+        },
+        {
+          "model": "element74:block/napalm_side_alt1",
+          "y": 90
+        }
+      ]
+    },
+    {
+      "when": {
+        "facing": "down|south"
+      },
+      "apply": [
+        {
+          "model": "element74:block/napalm_side0",
+          "y": 180
+        },
+        {
+          "model": "element74:block/napalm_side1",
+          "y": 180
+        },
+        {
+          "model": "element74:block/napalm_side_alt0",
+          "y": 180
+        },
+        {
+          "model": "element74:block/napalm_side_alt1",
+          "y": 180
+        }
+      ]
+    },
+    {
+      "when": {
+        "facing": "down|west"
+      },
+      "apply": [
+        {
+          "model": "element74:block/napalm_side0",
+          "y": 270
+        },
+        {
+          "model": "element74:block/napalm_side1",
+          "y": 270
+        },
+        {
+          "model": "element74:block/napalm_side_alt0",
+          "y": 270
+        },
+        {
+          "model": "element74:block/napalm_side_alt1",
+          "y": 270
+        }
+      ]
+    },
+    {
+      "when": {
+        "facing": "up"
+      },
+      "apply": [
+        {
+          "model": "element74:block/napalm_up0"
+        },
+        {
+          "model": "element74:block/napalm_up1"
+        },
+        {
+          "model": "element74:block/napalm_up_alt0"
+        },
+        {
+          "model": "element74:block/napalm_up_alt1"
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 package com.dougg865.element74.client;
 
+import com.dougg865.element74.item.HarpoonGunItem;
 import com.dougg865.element74.item.GauntletItem;
 import com.dougg865.element74.item.JetpackItem;
 import com.dougg865.element74.item.NailGunItem;
@@ -34,7 +35,7 @@ public final class Hud {
 
     private static void ammo(GuiGraphics gui, Minecraft mc, LocalPlayer player, int x, int y) {
         Item held = player.getMainHandItem().getItem();
-        Item ammo = held instanceof SawLauncherItem ? ModItems.SAW_BLADE : held instanceof NailGunItem ? ModItems.NAIL : null;
+        Item ammo = held instanceof SawLauncherItem ? ModItems.SAW_BLADE : held instanceof NailGunItem ? ModItems.NAIL : held instanceof HarpoonGunItem ? ModItems.HARPOON : null;
         if (ammo == null || player.getAbilities().instabuild) return;
         int count = player.getInventory().countItem(ammo);
         int low = ammo == ModItems.NAIL ? 10 : 1;

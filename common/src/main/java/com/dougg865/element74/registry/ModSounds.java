@@ -54,6 +54,16 @@ public final class ModSounds {
     public static final SoundEvent SAW_FLY = add("saw_fly");
     public static final SoundEvent SHIELD_HUM = add("shield_hum");
     public static final SoundEvent JET_GLIDE = add("jet_glide");
+    public static final SoundEvent HARPOON_SHOOT = add("harpoon_shoot");
+    public static final SoundEvent HARPOON_HIT = add("harpoon_hit");
+    public static final SoundEvent HARPOON_PIN = add("harpoon_pin");
+    public static final SoundEvent GAS_RELEASE = add("gas_release");
+    public static final SoundEvent GAS_BLAST = add("gas_blast");
+    public static final SoundEvent TUBE_DEPLOY = add("tube_deploy");
+    public static final SoundEvent ROCKET_SHOOT = add("rocket_shoot");
+    public static final SoundEvent NAPALM_BURST = add("napalm_burst");
+    public static final SoundEvent FOAM_BURST = add("foam_burst");
+    public static final SoundEvent TUBE_BONK = add("tube_bonk");
 
     private ModSounds() {}
 

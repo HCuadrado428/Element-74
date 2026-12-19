@@ -1,5 +1,7 @@
 package com.dougg865.element74.client;
 
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.item.GauntletItem;
 import net.minecraft.client.player.LocalPlayer;
@@ -47,6 +49,12 @@ public final class ClientHooks {
         r.register(ModEntities.TOKEN, TokenRenderer::new);
         r.register(ModEntities.SHIELD, ShieldRenderer::new);
         r.register(ModEntities.DRONE, DroneRenderer::new);
+        r.register(ModEntities.HARPOON, HarpoonRenderer::new);
+        r.register(ModEntities.ROCKET, RocketRenderer::new);
+        r.register(ModEntities.NAPALM_GLOB, context -> new ThrownItemRenderer<>(context, 0.8F, true));
+        r.register(ModEntities.GAS_CLOUD, NoopRenderer::new);
+        r.register(ModEntities.FOAM_BLOB, NoopRenderer::new);
+        r.register(ModEntities.TUBE, TubeRenderer::new);
     }
 
     /** Un clac cuando el golpe llega al máximo. */

@@ -1,5 +1,8 @@
 package com.dougg865.element74.fabric;
 
+import net.minecraft.client.renderer.RenderType;
+import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import com.dougg865.element74.registry.ModBlocks;
 import com.dougg865.element74.network.FistPayload;
 import com.dougg865.element74.network.GlidePayload;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
@@ -31,6 +34,7 @@ public class Element74FabricClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(GlidePayload.TYPE, (payload, context) -> payload.handle());
         ClientPlayNetworking.registerGlobalReceiver(FistPayload.TYPE, (payload, context) -> payload.handle());
         for (KeyMapping key : ClientHooks.KEYS) KeyBindingHelper.registerKeyBinding(key);
+        BlockRenderLayerMap.INSTANCE.putBlock(ModBlocks.NAPALM_FIRE, RenderType.cutout());
         ClientConfig.load();
         HudRenderCallback.EVENT.register((gui, delta) -> Hud.render(gui));
         ClientTickEvents.END_CLIENT_TICK.register(ClientHooks::tick);

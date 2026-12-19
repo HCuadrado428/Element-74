@@ -146,7 +146,7 @@ public class ShieldEntity extends InterpolatedEntity {
 
     private boolean isForeignShot(Entity e) {
         if (e instanceof Projectile shot) return !(e instanceof FishingHook) && (shot.getOwner() == null || !isOwnedBy(shot.getOwner().getUUID()));
-        return (e instanceof SawDiscEntity || e instanceof NailEntity || e instanceof StickyMineEntity) && !((OwnedProjectile) e).isOwnedBy(ownerId());
+        return (e instanceof SawDiscEntity || e instanceof NailEntity || e instanceof StickyMineEntity || e instanceof HarpoonEntity harpoon && !harpoon.isCarrying() || e instanceof RocketEntity || e instanceof NapalmGlobEntity) && !((OwnedProjectile) e).isOwnedBy(ownerId());
     }
 
     /** Tus discos que entran desde fuera se quedan rebotando dentro, si tú no estás en la bola. */

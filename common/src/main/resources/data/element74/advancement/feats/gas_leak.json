@@ -1,0 +1,21 @@
+{
+  "parent": "element74:feats/root",
+  "display": {
+    "icon": {
+      "id": "element74:harpoon"
+    },
+    "title": {
+      "translate": "advancement.element74.gas_leak"
+    },
+    "description": {
+      "translate": "advancement.element74.gas_leak.desc"
+    },
+    "hidden": true,
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

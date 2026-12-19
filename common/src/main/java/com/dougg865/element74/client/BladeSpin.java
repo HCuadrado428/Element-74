@@ -1,7 +1,7 @@
 package com.dougg865.element74.client;
 
+import net.minecraft.world.item.Item;
 import com.dougg865.element74.registry.ModItems;
-import com.dougg865.element74.item.SawLauncherItem;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
@@ -35,11 +35,15 @@ public final class BladeSpin {
 
     /** Tamaño del disco en tu arma: no está si no te quedan, y entra uno nuevo al final de la recarga. */
     public static float loaded() {
+        return loaded(ModItems.SAW_LAUNCHER, ModItems.SAW_BLADE);
+    }
+
+    public static float loaded(Item weapon, Item ammo) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null) return 1;
-        if (!player.getAbilities().instabuild && SawLauncherItem.findAmmo(player).isEmpty()) return 0;
-        float cooldown = player.getCooldowns().getCooldownPercent(ModItems.SAW_LAUNCHER, mc.getTimer().getGameTimeDeltaPartialTick(false));
+        if (!player.getAbilities().instabuild && player.getInventory().countItem(ammo) == 0) return 0;
+        float cooldown = player.getCooldowns().getCooldownPercent(weapon, mc.getTimer().getGameTimeDeltaPartialTick(false));
         return Mth.clamp((0.5F - cooldown) / 0.3F, 0, 1);
     }
 

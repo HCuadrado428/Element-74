@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "element74:block/foam"
+      },
+      {
+        "model": "element74:block/foam",
+        "y": 90
+      },
+      {
+        "model": "element74:block/foam",
+        "y": 180
+      },
+      {
+        "model": "element74:block/foam",
+        "y": 270
+      }
+    ]
+  }
+}

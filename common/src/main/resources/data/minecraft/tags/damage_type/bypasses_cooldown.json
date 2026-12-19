@@ -6,6 +6,9 @@
     "element74:gauntlet",
     "element74:shield",
     "element74:slam",
-    "element74:shock"
+    "element74:shock",
+    "element74:harpoon",
+    "element74:gas_blast",
+    "element74:napalm"
   ]
 }

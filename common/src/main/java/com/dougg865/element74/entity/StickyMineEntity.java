@@ -343,6 +343,7 @@ public class StickyMineEntity extends OwnedProjectile {
         float radius = Config.get().mineRadius * (power > 1 ? 1.25F : 1);
         discard();
         BlastEffects.show(server, center);
+        GasCloudEntity.igniteNear(server, center, radius / 2);
         // Daño propio en vez de Level.explode: no rompe bloques ni destruye objetos del suelo.
         for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(radius), LivingEntity::isAlive)) {
             if (Friendly.isPetOf(ownerId(), target)) continue;

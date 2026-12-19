@@ -21,6 +21,8 @@ public final class ArmPoses {
 
     /** Lo desplegado que lleva el tubo quien se está dibujando: lo que sostiene se dibuja justo después de colocarle los brazos. */
     private static float deployed;
+    /** Lo mismo con el resto de piezas: munición metida, tambor, disco y puño. */
+    public static float loaded = 1, drum, blade, fist;
 
     private ArmPoses() {}
 
@@ -29,9 +31,14 @@ public final class ArmPoses {
     }
 
     public static void apply(HumanoidModel<?> model, LivingEntity entity, float age) {
-        deployed = DisposableLauncherItem.deployed(entity, age - (float) Math.floor(age));
+        float partialTick = age - (float) Math.floor(age);
+        deployed = DisposableLauncherItem.deployed(entity, partialTick);
+        loaded = Recoil.loadedSeen(entity, partialTick);
+        drum = Recoil.drum(entity, partialTick);
+        blade = Hums.isSawing(entity) ? age * BladeSpin.SPEED % 360 : 0;
+        fist = 0;
         boolean rightHanded = entity.getMainArm() == HumanoidArm.RIGHT;
-        if (entity.getMainHandItem().getItem() instanceof SawLauncherItem || entity.getMainHandItem().getItem() instanceof HarpoonGunItem) hip(model, rightHanded);
+        if (entity.getMainHandItem().getItem() instanceof SawLauncherItem || entity.getMainHandItem().getItem() instanceof HarpoonGunItem) hip(model, rightHanded, Recoil.reloadSeen(entity, partialTick));
         for (InteractionHand hand : InteractionHand.values()) {
             Item item = entity.getItemInHand(hand).getItem();
             boolean right = rightHanded == (hand == InteractionHand.MAIN_HAND);
@@ -39,7 +46,6 @@ public final class ArmPoses {
             else if (item instanceof DisposableLauncherItem) shoulder(model, right, entity.getUsedItemHand() == hand ? deployed : 0);
             else if (item instanceof GauntletItem && entity.isUsingItem() && entity.getUsedItemHand() == hand) Fists.windUp(model, right, GauntletItem.charge(entity, age - (float) Math.floor(age)), age);
         }
-        float partialTick = age - (float) Math.floor(age);
         float kick = Recoil.kick(entity, false, partialTick) + Recoil.kick(entity, true, partialTick);
         if (kick > 0) {
             model.rightArm.xRot -= kick * 0.28F;
@@ -49,12 +55,13 @@ public final class ArmPoses {
     }
 
     /** A la cadera: una mano en la empuñadura y la otra por delante. El arma sube 30 grados respecto al brazo. */
-    private static void hip(HumanoidModel<?> model, boolean right) {
+    private static void hip(HumanoidModel<?> model, boolean right, float reload) {
         ModelPart trigger = right ? model.rightArm : model.leftArm;
-        trigger.xRot = -Mth.PI / 3 + model.head.xRot;
-        trigger.yRot = model.head.yRot - (right ? 0.12F : -0.12F);
+        // Recargando, levanta el cañón hacia dentro y la otra mano va a la punta.
+        trigger.xRot = -Mth.PI / 3 + model.head.xRot - 0.35F * reload;
+        trigger.yRot = model.head.yRot - (right ? 0.12F + 0.4F * reload : -0.12F - 0.4F * reload);
         trigger.zRot = 0;
-        support(model, right, Mth.PI / 6, 5, 0.5F);
+        support(model, right, Mth.PI / 6, 5 + 4 * reload, 0.5F + 2 * reload);
     }
 
     /** Tubo al hombro: plegado va un poco bajo, y al desplegarlo sube a la altura de los ojos. */

@@ -13,7 +13,7 @@ import net.minecraft.world.entity.player.Player;
 
 /** Avisa a los de alrededor de un disparo, para que vean el retroceso. Quien dispara no espera al servidor. */
 public record ShotPayload(int player, int shot, boolean offHand) implements CustomPacketPayload {
-    public static final int NAIL = 0, SAW = 1, HARPOON = 2, ROCKET = 3;
+    public static final int NAIL = 0, SAW = 1, HARPOON = 2, ROCKET = 3, BIG_SAW = 4;
     public static final Type<ShotPayload> TYPE = new Type<>(Element74.id("shot"));
     public static final StreamCodec<RegistryFriendlyByteBuf, ShotPayload> CODEC =
             StreamCodec.composite(ByteBufCodecs.VAR_INT, ShotPayload::player, ByteBufCodecs.VAR_INT, ShotPayload::shot, ByteBufCodecs.BOOL, ShotPayload::offHand, ShotPayload::new);

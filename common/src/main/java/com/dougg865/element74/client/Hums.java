@@ -67,6 +67,10 @@ public final class Hums {
         return SAWS.containsKey(entity.getId()) ? 1 : 0;
     }
 
+    static boolean isSawing(Entity entity) {
+        return motor(entity) > 0.1F;
+    }
+
     public static void setSawing(int player) {
         SAWS.put(player, now + SAW_LASTS);
     }

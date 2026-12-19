@@ -70,6 +70,8 @@ public class StickyMineEntity extends OwnedProjectile {
     private int age;
     private int primedTicks;
     private int settledTicks;
+    /** Desde que se pegó, también en el cliente: para dibujar cómo saca las patas. */
+    private int openTicks;
 
     public StickyMineEntity(EntityType<? extends StickyMineEntity> type, Level level) {
         super(type, level);
@@ -135,6 +137,15 @@ public class StickyMineEntity extends OwnedProjectile {
         return state == ON_BLOCK || state == ON_ENTITY;
     }
 
+    public float openTime(float partialTick) {
+        return openTicks == 0 ? 0 : openTicks + partialTick;
+    }
+
+    /** Va dando tumbos por el aire. */
+    public boolean isTumbling() {
+        return entityData.get(STATE) == FLYING && !isNoGravity();
+    }
+
     public boolean isPrimed() {
         return entityData.get(STATE) == PRIMED;
     }
@@ -159,6 +170,7 @@ public class StickyMineEntity extends OwnedProjectile {
     public void tick() {
         super.tick();
         age++;
+        openTicks = isAttached() ? openTicks + 1 : 0;
         if (countdown > 0 && --countdown == 0) {
             detonate();
             return;
@@ -317,8 +329,9 @@ public class StickyMineEntity extends OwnedProjectile {
         if (primedTicks >= FUSE_TICKS) detonate();
     }
 
+    /** Solo en el aire: recién lanzada o saltando al detonarla. Una mina puesta no se mueve de su sitio. */
     public boolean canBePunchedBy(Player player) {
-        return isOwnedBy(player.getUUID()) && !punched && !isHidden() && entityData.get(STATE) != ON_ENTITY && (isAttached() || tickCount >= 4);
+        return isOwnedBy(player.getUUID()) && !punched && !isHidden() && !isAttached() && (isPrimed() || tickCount >= 4);
     }
 
     /** Golpeada en pleno salto hace más daño y explota más fuerte. */

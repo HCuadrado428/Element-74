@@ -73,7 +73,7 @@ public class SawLauncherItem extends Item {
             stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
             level.playSound(null, player.blockPosition(), big ? ModSounds.SAW_SHOOT_BIG : ModSounds.SAW_SHOOT, SoundSource.PLAYERS, 1, 0.95F + level.random.nextFloat() * 0.1F);
         }
-        ShotPayload.fired(player, ShotPayload.SAW, hand);
+        ShotPayload.fired(player, big ? ShotPayload.BIG_SAW : ShotPayload.SAW, hand);
         player.getCooldowns().addCooldown(this, big ? FIRE_COOLDOWN * 2 : FIRE_COOLDOWN);
         return InteractionResultHolder.consume(stack);
     }

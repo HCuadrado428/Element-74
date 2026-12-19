@@ -131,6 +131,7 @@ public class ModGameTests {
         add(tests, "sounds_have_files", ModGameTests::soundsHaveFiles);
         add(tests, "mine_hops_before_exploding", ModGameTests::mineHops);
         add(tests, "hopping_mine_can_be_parried", ModGameTests::mineParry);
+        add(tests, "placed_mine_cannot_be_parried", ModGameTests::minePlacedNoParry);
         add(tests, "mine_is_placed_in_reach", ModGameTests::minePlaced);
         add(tests, "mine_is_lobbed_out_of_reach", ModGameTests::mineLobbed);
         add(tests, "quick_punch_from_inventory", ModGameTests::quickPunch);
@@ -1325,6 +1326,19 @@ public class ModGameTests {
         });
         helper.runAfterDelay(3 + BLAST, () -> {
             helper.assertTrue(mine.isRemoved(), "No llega a explotar");
+            finish(helper, player);
+        });
+    }
+
+    private static void minePlacedNoParry(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 2.5);
+        player.setXRot(45);
+        StickyMineEntity mine = mineOnFloor(helper, player, 4, 5);
+        helper.runAfterDelay(5, () -> {
+            Vec3 at = mine.position();
+            helper.assertFalse(GauntletItem.punch(player, 1), "La golpea puesta en el suelo");
+            helper.assertTrue(mine.isAttached() && mine.position().equals(at), "La mueve");
+            mine.discard();
             finish(helper, player);
         });
     }

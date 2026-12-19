@@ -43,12 +43,17 @@ public class ShieldRenderer extends EntityRenderer<ShieldEntity> {
         pose.mulPose(rollAxis(shield, partialTick));
         if (!centered) pose.translate(0, 0.45, 0);
         pose.scale(0.9F, 0.9F, 0.9F);
+        // Saca las garras, enciende el núcleo y entonces se abre la bola.
+        Unfold.prongs = Unfold.spring(time / 6);
+        Unfold.core = Unfold.spring((time - 3) / 6) * (1 + 0.06F * Mth.sin(time * 0.35F));
+        Unfold.coreSpin = time * 4 % 360;
         items.renderStatic(emitter, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, shield.level(), shield.getId());
+        Unfold.reset();
         pose.popPose();
         // La burbuja es luz: si diera sombra, con shaders se quedaría a oscuras por dentro.
         if (ShaderPacks.drawingShadows()) return;
 
-        float open = Math.min(1, time / 7);
+        float open = Mth.clamp((time - 4) / 8, 0, 1);
         float radius = (float) ShieldEntity.RADIUS * (1 - (1 - open) * (1 - open));
         float strength = 0.35F + 0.65F * shield.health();
         int alpha = (int) (255 * Math.min(1, strength + shield.flash(partialTick) * 0.6F));

@@ -24,16 +24,18 @@ import java.util.Map;
 
 /** Lo que se mueven las armas al disparar y al recargar. */
 public final class Recoil {
-    /** Cuánto empuja y cuántos ticks tarda en volver a su sitio. */
+    /** Cuánto empuja, cuántos ticks tarda en volver a su sitio y cuántos en recargar. */
     public enum Shot {
-        NAIL(0.4F, 4), SAW(0.75F, 8), HARPOON(1.1F, 12), ROCKET(1.3F, 14);
+        NAIL(0.4F, 4, 0), SAW(0.75F, 8, 20), HARPOON(1.1F, 12, 50), ROCKET(1.3F, 14, 0), BIG_SAW(1, 10, 40);
 
         private final float strength;
         private final int ticks;
+        private final int reload;
 
-        Shot(float strength, int ticks) {
+        Shot(float strength, int ticks, int reload) {
             this.strength = strength;
             this.ticks = ticks;
+            this.reload = reload;
         }
     }
 
@@ -42,8 +44,6 @@ public final class Recoil {
     private static final float ATTACK = 0.7F;
     private static final int DRUM_TICKS = 3;
     private static final Map<Integer, Kick> KICKS = new HashMap<>();
-    private static int drumShots;
-    private static long drumSince;
     private static boolean reloading;
 
     private Recoil() {}
@@ -57,10 +57,6 @@ public final class Recoil {
         KICKS.put(entity, new Kick(shot, offHand, now()));
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !(mc.level.getEntity(entity) instanceof LivingEntity shooter)) return;
-        if (shooter == mc.player && shot == Shot.NAIL) {
-            drumShots++;
-            drumSince = now();
-        }
         smoke(shooter, shot, offHand);
     }
 
@@ -71,7 +67,7 @@ public final class Recoil {
         Vec3 muzzle = shooter.getEyePosition().add(look.scale(1.1)).add(side).subtract(0, 0.22, 0);
         switch (shot) {
             case NAIL -> puff(shooter, ParticleTypes.SMOKE, muzzle, look, 1);
-            case SAW -> puff(shooter, ParticleTypes.CRIT, muzzle, look, 4);
+            case SAW, BIG_SAW -> puff(shooter, ParticleTypes.CRIT, muzzle, look, 4);
             case HARPOON -> {
                 puff(shooter, ParticleTypes.SMOKE, muzzle, look, 6);
                 puff(shooter, ParticleTypes.WHITE_SMOKE, muzzle, look, 4);
@@ -102,19 +98,37 @@ public final class Recoil {
         Kick kick = KICKS.get(entity.getId());
         if (kick == null || kick.offHand != offHand) return 0;
         float age = now() - kick.since + partialTick;
-        if (age < 0 || age > ATTACK + kick.shot.ticks) {
-            KICKS.remove(entity.getId());
-            return 0;
-        }
+        if (age < 0 || age > Math.max(ATTACK + kick.shot.ticks, kick.shot.reload)) KICKS.remove(entity.getId());
+        if (age < 0 || age > ATTACK + kick.shot.ticks) return 0;
         if (age < ATTACK) return kick.shot.strength * age / ATTACK;
         float left = 1 - (age - ATTACK) / kick.shot.ticks;
         return kick.shot.strength * left * left;
     }
 
-    /** Vueltas del tambor de clavos: avanza un cuarto por disparo. */
-    public static float drum(float partialTick) {
-        float turn = Mth.clamp((now() - drumSince + partialTick) / DRUM_TICKS, 0, 1);
-        return (drumShots - 1 + turn * (2 - turn)) * 90;
+    /** Giro del tambor de clavos: un cuarto de vuelta por disparo, y como es cuadrado acaba igual que empezó. */
+    public static float drum(Entity entity, float partialTick) {
+        Kick kick = KICKS.get(entity.getId());
+        if (kick == null || kick.shot != Shot.NAIL) return 0;
+        float turn = Mth.clamp((now() - kick.since + partialTick) / DRUM_TICKS, 0, 1);
+        return turn * (2 - turn) * 90;
+    }
+
+    /** Lo que le falta a otro jugador para acabar de recargar, de 1 a 0. Se calcula desde su último disparo. */
+    private static float reloadLeft(Entity entity, float partialTick) {
+        Kick kick = KICKS.get(entity.getId());
+        return kick == null || kick.shot.reload == 0 ? 0 : Mth.clamp(1 - (now() - kick.since + partialTick) / kick.shot.reload, 0, 1);
+    }
+
+    static float reloadSeen(Entity entity, float partialTick) {
+        return reloadCurve(reloadLeft(entity, partialTick));
+    }
+
+    static float loadedSeen(Entity entity, float partialTick) {
+        return Mth.clamp((0.5F - reloadLeft(entity, partialTick)) / 0.3F, 0, 1);
+    }
+
+    private static float reloadCurve(float left) {
+        return smooth((0.85F - left) / 0.25F) * smooth(left / 0.2F);
     }
 
     /** De 0 a 1 y vuelta a 0: el arma se ladea para meter la munición y se endereza. */
@@ -122,8 +136,7 @@ public final class Recoil {
         LocalPlayer player = Minecraft.getInstance().player;
         Item ammo = ammo(stack);
         if (player == null || ammo == null || !player.getAbilities().instabuild && player.getInventory().countItem(ammo) == 0) return 0;
-        float left = player.getCooldowns().getCooldownPercent(stack.getItem(), partialTick);
-        return smooth((0.85F - left) / 0.25F) * smooth(left / 0.2F);
+        return reloadCurve(player.getCooldowns().getCooldownPercent(stack.getItem(), partialTick));
     }
 
     private static Item ammo(ItemStack stack) {

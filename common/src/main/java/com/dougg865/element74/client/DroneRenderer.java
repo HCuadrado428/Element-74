@@ -23,10 +23,13 @@ import net.minecraft.world.item.ItemStack;
 public class DroneRenderer extends EntityRenderer<DroneEntity> {
     private static final ResourceLocation PROPELLER = Element74.id("textures/entity/propeller.png");
     private static final float PROPELLER_SPEED = 41;
+    private static final float SPIN_UP = 20;
     private final ItemRenderer items;
     private ItemStack body;
     private ItemStack mine;
     private ItemStack token;
+    /** Ticks desde que salió el dron que se está dibujando. */
+    private static float started = Float.MAX_VALUE;
 
     public DroneRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -47,7 +50,9 @@ public class DroneRenderer extends EntityRenderer<DroneEntity> {
         float tilt = (float) lean.length();
         if (tilt > 0.01F) pose.mulPose(new Quaternionf().rotateAxis(tilt, (float) lean.z / tilt, 0, (float) -lean.x / tilt));
         pose.mulPose(Axis.YP.rotationDegrees(180 - Mth.rotLerp(partialTick, drone.yRotO, drone.getYRot())));
-        pose.scale(0.45F, 0.45F, 0.45F);
+        float grown = 0.45F * (0.35F + 0.65F * Unfold.spring(time / 8));
+        pose.scale(grown, grown, grown);
+        started = time;
         items.renderStatic(body, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, drone.level(), drone.getId());
         if (drone.carriesMine()) {
             pose.translate(0, -0.45, 0);
@@ -64,6 +69,8 @@ public class DroneRenderer extends EntityRenderer<DroneEntity> {
 
     /** Hélices sobre el modelo del objeto, con su origen en una esquina. Giran solo en el dron desplegado. */
     public static void propellers(PoseStack pose, MultiBufferSource buffers, int light, int overlay, float time) {
+        // Las hélices cogen velocidad durante el primer segundo.
+        if (time != 0 && started < SPIN_UP) time = started * started / (2 * SPIN_UP);
         VertexConsumer vertices = buffers.getBuffer(RenderType.entityCutoutNoCull(PROPELLER));
         for (int i = 0; i < 4; i++) {
             pose.pushPose();

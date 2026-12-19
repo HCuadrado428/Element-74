@@ -597,6 +597,7 @@ public class ScreenshotBot {
             }));
             step(22, () -> server((level, player) -> ShotPayload.fired(friend, item == ModItems.HARPOON_GUN ? ShotPayload.HARPOON : item == ModItems.SAW_LAUNCHER ? ShotPayload.SAW : ShotPayload.ROCKET, InteractionHand.MAIN_HAND)));
             shot(3, "82_" + name + "_dispara");
+            shot(item == ModItems.SAW_LAUNCHER ? 9 : 22, "82_" + name + "_recarga");
         }
         for (Item item : new Item[]{ModItems.HARPOON_GUN, ModItems.NAPALM_LAUNCHER, ModItems.SAW_LAUNCHER, ModItems.NAIL_GUN}) {
             for (int pitch : new int[]{-50, 45}) {
@@ -634,6 +635,19 @@ public class ScreenshotBot {
             command("fill -12 -60 -12 12 -50 12 minecraft:air replace element74:napalm_fire");
             command("kill @e[type=!player]");
         });
+        // Cómo se despliegan, fotograma a fotograma.
+        String[] gadgets = {"sticky_mine", "shield_emitter", "drone"};
+        for (String name : gadgets) {
+            step(4, () -> {
+                command("kill @e[type=!player]");
+                command("tp @p 0.5 -60 0.5 0 " + (name.equals("drone") ? 0 : 50));
+                command("item replace entity @p weapon.mainhand with element74:" + name);
+            });
+            step(25, () -> mc.options.keyUse.setDown(true));
+            step(1, () -> mc.options.keyUse.setDown(false));
+            for (int k = 0; k < 4; k++) shot(k == 0 ? 1 : k == 3 ? 12 : 3, "91_" + name + "_" + k);
+        }
+        step(4, () -> command("kill @e[type=!player]"));
     }
 
     private void disposables() {

@@ -89,6 +89,7 @@ public final class Fists {
     /** Hombro atrás, codo doblado y puño junto al costado. Cargado del todo, tiembla. */
     static void windUp(HumanoidModel<?> model, boolean right, float charge, float age) {
         float ease = 1 - (1 - charge) * (1 - charge);
+        ArmPoses.fist = 3 * charge;
         float shake = charge >= 1 ? Mth.sin(age * 2.5F) * 0.025F : 0;
         float side = right ? 1 : -1;
         twist(model, 0.5F * ease * side, 1);
@@ -104,6 +105,7 @@ public final class Fists {
 
     private static void punch(HumanoidModel<?> model, boolean right, float out, float weight) {
         float side = right ? 1 : -1;
+        ArmPoses.fist = Mth.lerp(out, 3, -2.5F) * weight;
         twist(model, Mth.lerp(out, 0.5F, -0.6F) * side, weight);
         ModelPart arm = right ? model.rightArm : model.leftArm;
         float yaw = Mth.wrapDegrees((model.head.yRot) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD;

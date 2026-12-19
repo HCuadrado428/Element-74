@@ -97,8 +97,8 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
         setOwner(player);
         this.recoverable = recoverable;
         this.health = health;
-        // Sale por un lado, no en mitad de la vista.
-        setPos(player.getEyePosition().add(pickIdleOffset(player)));
+        // Sale de la mano, por un lado, y sube él solo a su sitio.
+        setPos(player.getEyePosition().add(Vec3.directionFromRotation(0, player.getYRot() + 50).scale(0.9)).subtract(0, 0.6, 0));
         setYRot(player.getYRot());
     }
 

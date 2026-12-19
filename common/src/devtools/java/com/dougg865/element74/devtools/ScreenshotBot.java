@@ -1,5 +1,6 @@
 package com.dougg865.element74.devtools;
 
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
 import com.mojang.datafixers.util.Pair;
@@ -536,15 +537,44 @@ public class ScreenshotBot {
         step(10, () -> server((level, player) -> wear(level, EquipmentSlot.MAINHAND, new ItemStack(ModItems.HYDRAULIC_GAUNTLET))));
         step(20, () -> server((level, player) -> FistPayload.swing(friend, false)));
         shot(3, "57_lado_mano");
-        for (Item item : new Item[]{ModItems.HARPOON_GUN, ModItems.NAPALM_LAUNCHER, ModItems.SAW_LAUNCHER, ModItems.NAIL_GUN}) {
-            step(10, () -> server((level, player) -> {
-                wear(level, EquipmentSlot.CHEST, new ItemStack(ModItems.JETPACK));
-                wear(level, EquipmentSlot.MAINHAND, new ItemStack(item));
-            }));
-            shot(10, "58_lado_" + BuiltInRegistries.ITEM.getKey(item).getPath());
-        }
-        step(10, () -> {});
+        poses();
         disposables();
+    }
+
+    /** Cada arma en las manos de otro, de cerca: de lado, de frente y apuntando. */
+    private void poses() {
+        step(2, () -> {
+            mc.options.fov().set(30);
+            command("tp @p[name=!Amigo] 0.5 -60 -0.7 0 8");
+        });
+        Item[] held = {ModItems.HARPOON_GUN, ModItems.NAPALM_LAUNCHER, ModItems.SAW_LAUNCHER, ModItems.NAIL_GUN, ModItems.HYDRAULIC_GAUNTLET,
+                ModItems.STICKY_MINE, ModItems.SHIELD_EMITTER, ModItems.DRONE, ModItems.EMPTY_TUBE, ModItems.HARPOON, ModItems.JETPACK};
+        for (Item item : held) {
+            String name = BuiltInRegistries.ITEM.getKey(item).getPath();
+            for (int yaw : new int[]{90, 145, 270}) {
+                step(4, () -> server((level, player) -> {
+                    wear(level, EquipmentSlot.MAINHAND, new ItemStack(item));
+                    friend.connection.teleport(0.5, -60, 3.5, yaw, 0);
+                    friend.setYRot(yaw);
+                    friend.setYBodyRot(yaw);
+                    friend.setYHeadRot(yaw);
+                }));
+                shot(22, "80_" + name + "_" + yaw);
+                if (item != ModItems.NAPALM_LAUNCHER && item != ModItems.HYDRAULIC_GAUNTLET) continue;
+                step(1, () -> server((level, player) -> friend.startUsingItem(InteractionHand.MAIN_HAND)));
+                shot(24, "80_" + name + "_usando_" + yaw);
+                step(1, () -> server((level, player) -> friend.stopUsingItem()));
+            }
+        }
+        for (int pitch : new int[]{-50, 45}) {
+            step(4, () -> server((level, player) -> {
+                wear(level, EquipmentSlot.MAINHAND, new ItemStack(ModItems.HARPOON_GUN));
+                friend.connection.teleport(0.5, -60, 3.5, 90, pitch);
+                friend.setYHeadRot(90);
+            }));
+            shot(22, "81_arpon_mirando_" + pitch);
+        }
+        step(2, () -> {});
     }
 
     private void disposables() {

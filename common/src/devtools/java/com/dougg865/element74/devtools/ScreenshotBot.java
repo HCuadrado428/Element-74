@@ -578,7 +578,10 @@ public class ScreenshotBot {
                 friend.setPose(Pose.CROUCHING);
             }));
             shot(22, "82_" + name + "_agachado");
-            step(2, () -> server((level, player) -> friend.setPose(Pose.SWIMMING)));
+            step(2, () -> server((level, player) -> {
+                friend.setPose(Pose.SWIMMING);
+                friend.connection.teleport(0.5, -58.6, 3.5, 90, 0);
+            }));
             shot(22, "82_" + name + "_nadando");
             step(2, () -> server((level, player) -> {
                 friend.setPose(Pose.STANDING);

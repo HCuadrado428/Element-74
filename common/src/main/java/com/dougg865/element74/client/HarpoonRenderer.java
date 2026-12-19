@@ -26,6 +26,8 @@ public class HarpoonRenderer extends EntityRenderer<HarpoonEntity> {
 
     @Override
     public void render(HarpoonEntity entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        // Recién salido del arma taparía la pantalla.
+        if (entity.tickCount < 2 && entityRenderDispatcher.camera.getEntity().distanceToSqr(entity) < 12) return;
         pose.pushPose();
         pose.translate(0, entity.getBbHeight() / 2, 0);
         pose.mulPose(Axis.YP.rotationDegrees(Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot()) + 180));

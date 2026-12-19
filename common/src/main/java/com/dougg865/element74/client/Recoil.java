@@ -77,10 +77,10 @@ public final class Recoil {
                 puff(shooter, ParticleTypes.WHITE_SMOKE, muzzle, look, 4);
             }
             case ROCKET -> {
-                puff(shooter, ParticleTypes.FLAME, muzzle, look, 5);
+                puff(shooter, ParticleTypes.SMOKE, muzzle, look, 8);
                 // El chorro sale por detrás.
                 puff(shooter, ParticleTypes.CAMPFIRE_COSY_SMOKE, shooter.getEyePosition().subtract(look.scale(1)).add(side), look.scale(-1), 5);
-                puff(shooter, ParticleTypes.FLAME, shooter.getEyePosition().subtract(look.scale(0.9)).add(side), look.scale(-2), 8);
+                puff(shooter, ParticleTypes.FLAME, shooter.getEyePosition().subtract(look.scale(0.9)).add(side), look.scale(-3), 8);
             }
         }
     }

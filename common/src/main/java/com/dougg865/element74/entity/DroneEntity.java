@@ -98,7 +98,7 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
         this.recoverable = recoverable;
         this.health = health;
         // Sale de la mano, por un lado, y sube él solo a su sitio.
-        setPos(player.getEyePosition().add(Vec3.directionFromRotation(0, player.getYRot() + 50).scale(0.9)).subtract(0, 0.6, 0));
+        setPos(player.getEyePosition().add(Vec3.directionFromRotation(0, player.getYRot() + 48).scale(1.9)).subtract(0, 0.5, 0));
         setYRot(player.getYRot());
     }
 

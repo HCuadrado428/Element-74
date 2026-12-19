@@ -191,6 +191,7 @@ public class ModGameTests {
         add(tests, "gas_fills_holes", ModGameTests::gasHoles);
         add(tests, "gas_confuses_mobs", ModGameTests::gasConfuses);
         add(tests, "gas_explodes_with_fire", ModGameTests::gasExplodes);
+        for (int i = 0; i < 40; i++) add(tests, "gas_explodes_again_" + i, ModGameTests::gasExplodes);
         add(tests, "gas_respects_shield", ModGameTests::gasShield);
         add(tests, "napalm_burns_people_not_blocks", ModGameTests::napalmBlocks);
         add(tests, "napalm_sticks_and_trails", ModGameTests::napalmTrail);
@@ -1872,7 +1873,9 @@ public class ModGameTests {
             NapalmFireBlock.place(helper.getLevel(), helper.absolutePos(new BlockPos(3, 2, 5)), Direction.DOWN, ModBlocks.NAPALM_FIRE);
         });
         helper.runAfterDelay(40, () -> {
-            helper.assertTrue(target.getMaxHealth() - target.getHealth() >= 10, "No explota");
+            helper.assertTrue(target.getMaxHealth() - target.getHealth() >= 10, "No explota: vida " + target.getHealth() + "/" + target.getMaxHealth() + " en " + target.position().subtract(helper.absoluteVec(Vec3.ZERO)) + " vivo " + target.isAlive() + " fuego " + target.isOnFire()
+                    + " nubes " + clouds(helper).stream().map(c -> c.isBurning() + " edad " + c.tickCount + " celdas " + c.cells().size() + " dentro " + c.cells().contains(target.blockPosition())).toList()
+                    + " napalm " + helper.getLevel().getBlockState(helper.absolutePos(new BlockPos(3, 2, 5))));
             helper.assertTrue(clouds(helper).isEmpty(), "La nube sigue ahí");
             helper.assertBlockPresent(Blocks.STONE, new BlockPos(5, 1, 5));
             helper.succeed();

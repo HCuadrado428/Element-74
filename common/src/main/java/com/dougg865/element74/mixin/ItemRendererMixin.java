@@ -1,5 +1,6 @@
 package com.dougg865.element74.mixin;
 
+import com.dougg865.element74.client.ArmPoses;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.item.Item;
 import com.dougg865.element74.item.DisposableLauncherItem;
@@ -45,7 +46,7 @@ public abstract class ItemRendererMixin {
         if (stack.getItem() instanceof DisposableLauncherItem) {
             LocalPlayer player = Minecraft.getInstance().player;
             boolean hand = context.firstPerson() && player != null;
-            float out = hand ? DisposableLauncherItem.deployed(player, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)) : context.name().startsWith("THIRD") ? 1 : 0;
+            float out = hand ? DisposableLauncherItem.deployed(player, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)) : context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND ? ArmPoses.deployed() : 0;
             element74$part(ModItems.EMPTY_TUBE, 8, 8, 5 - 8 * out, 1, pose, buffers, light, overlay);
             return;
         }

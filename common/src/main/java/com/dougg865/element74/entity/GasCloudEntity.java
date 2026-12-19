@@ -232,8 +232,8 @@ public class GasCloudEntity extends OwnedProjectile {
             if (shown++ % 12 == 0) server.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 6, 0.6, 0.4, 0.6, 0.04);
         }
         for (LivingEntity target : inside()) {
-            if (blasted.contains(target.getUUID()) || !now.contains(target.blockPosition()) && !now.contains(BlockPos.containing(target.getX(), target.getEyeY(), target.getZ()))) continue;
-            blasted.add(target.getUUID());
+            // Todo lo que ya ha ardido, no solo el frente: si no, se libraría quien lo cruza al moverse.
+            if (!reached(target.blockPosition()) && !reached(BlockPos.containing(target.getX(), target.getEyeY(), target.getZ())) || !blasted.add(target.getUUID())) continue;
             blast(server, target);
         }
         for (GasCloudEntity other : server.getEntities(ModEntities.GAS_CLOUD, c -> c != this && c.isAlive() && !c.isBurning())) {
@@ -247,6 +247,10 @@ public class GasCloudEntity extends OwnedProjectile {
         if (left) return;
         if (victims >= 3) Feats.award(getOwner(), Feats.GAS_LEAK);
         discard();
+    }
+
+    private boolean reached(BlockPos cell) {
+        return cells.contains(cell) && cell.getCenter().distanceTo(spark) < burned;
     }
 
     private void blast(ServerLevel server, LivingEntity target) {

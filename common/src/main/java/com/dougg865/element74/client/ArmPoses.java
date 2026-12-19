@@ -19,16 +19,24 @@ public final class ArmPoses {
     /** Del hombro al puño. */
     private static final double HAND = 9;
 
+    /** Lo desplegado que lleva el tubo quien se está dibujando: lo que sostiene se dibuja justo después de colocarle los brazos. */
+    private static float deployed;
+
     private ArmPoses() {}
 
+    public static float deployed() {
+        return deployed;
+    }
+
     public static void apply(HumanoidModel<?> model, LivingEntity entity, float age) {
+        deployed = DisposableLauncherItem.deployed(entity, age - (float) Math.floor(age));
         boolean rightHanded = entity.getMainArm() == HumanoidArm.RIGHT;
         if (entity.getMainHandItem().getItem() instanceof SawLauncherItem || entity.getMainHandItem().getItem() instanceof HarpoonGunItem) hip(model, rightHanded);
         for (InteractionHand hand : InteractionHand.values()) {
             Item item = entity.getItemInHand(hand).getItem();
             boolean right = rightHanded == (hand == InteractionHand.MAIN_HAND);
             if (item instanceof NailGunItem) nailGun(model, right);
-            else if (item instanceof DisposableLauncherItem) shoulder(model, right, entity.getUsedItemHand() == hand ? DisposableLauncherItem.deployed(entity, age - (float) Math.floor(age)) : 0);
+            else if (item instanceof DisposableLauncherItem) shoulder(model, right, entity.getUsedItemHand() == hand ? deployed : 0);
             else if (item instanceof GauntletItem && entity.isUsingItem() && entity.getUsedItemHand() == hand) Fists.windUp(model, right, GauntletItem.charge(entity, age - (float) Math.floor(age)), age);
         }
         Fists.pose(model, entity, age);

@@ -1,5 +1,6 @@
 package com.dougg865.element74.client;
 
+import com.dougg865.element74.entity.GasCloudEntity;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
@@ -31,7 +32,7 @@ public class GasParticle extends TextureSheetParticle {
         xo = x;
         yo = y;
         zo = z;
-        if (age++ >= lifetime) {
+        if (age++ >= lifetime || GasCloudEntity.burntAway(level, x, y, z)) {
             remove();
             return;
         }

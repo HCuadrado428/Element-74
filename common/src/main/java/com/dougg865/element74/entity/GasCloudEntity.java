@@ -52,6 +52,10 @@ public class GasCloudEntity extends OwnedProjectile {
     private static final double BURN_SPEED = 2.5;
     private static final int PUFFS = 9;
 
+    /** En el cliente, la última nube que ha ardido: su humo se consume con ella. */
+    private static Vec3 burntAt = Vec3.ZERO;
+    private static long burntTime = Long.MIN_VALUE / 2;
+
     private Set<BlockPos> cells = Set.of();
     private BlockPos[] order = {};
     private Vec3 spark;
@@ -99,6 +103,11 @@ public class GasCloudEntity extends OwnedProjectile {
         return cells;
     }
 
+    public static boolean burntAway(Level level, double x, double y, double z) {
+        long ago = level.getGameTime() - burntTime;
+        return ago >= 0 && ago < 12 && burntAt.closerThan(new Vec3(x, y, z), (ago + 1) * BURN_SPEED + 1);
+    }
+
     public boolean isBurning() {
         return entityData.get(BURNING);
     }
@@ -114,7 +123,12 @@ public class GasCloudEntity extends OwnedProjectile {
     public void tick() {
         super.tick();
         if (isBurning()) {
-            if (level() instanceof ServerLevel server) burn(server);
+            if (level() instanceof ServerLevel server) {
+                burn(server);
+            } else {
+                burntAt = position();
+                burntTime = level().getGameTime();
+            }
             return;
         }
         int life = Config.get().gasCloudSeconds * 20;
@@ -213,8 +227,9 @@ public class GasCloudEntity extends OwnedProjectile {
             if (distance < from && from > 0 || distance >= burned) continue;
             now.add(cell);
             Vec3 at = cell.getCenter();
-            server.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 2, 0.4, 0.4, 0.4, 0.06);
-            if (shown++ % 5 == 0) server.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 1, 0.3, 0.3, 0.3, 0);
+            server.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 5, 0.4, 0.4, 0.4, 0.09);
+            if (shown % 3 == 0) server.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 1, 0.3, 0.3, 0.3, 0);
+            if (shown++ % 12 == 0) server.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 6, 0.6, 0.4, 0.6, 0.04);
         }
         for (LivingEntity target : inside()) {
             if (blasted.contains(target.getUUID()) || !now.contains(target.blockPosition()) && !now.contains(BlockPos.containing(target.getX(), target.getEyeY(), target.getZ()))) continue;

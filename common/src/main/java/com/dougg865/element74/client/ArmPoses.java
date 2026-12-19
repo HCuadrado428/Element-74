@@ -1,5 +1,6 @@
 package com.dougg865.element74.client;
 
+import net.minecraft.world.phys.Vec3;
 import com.dougg865.element74.item.DisposableLauncherItem;
 import com.dougg865.element74.item.HarpoonGunItem;
 import com.dougg865.element74.item.GauntletItem;
@@ -15,43 +16,67 @@ import net.minecraft.world.item.Item;
 
 /** Poses en tercera persona. Solo toca los brazos. */
 public final class ArmPoses {
+    /** Del hombro al puño. */
+    private static final double HAND = 9;
+
     private ArmPoses() {}
 
     public static void apply(HumanoidModel<?> model, LivingEntity entity, float age) {
         boolean rightHanded = entity.getMainArm() == HumanoidArm.RIGHT;
-        if (entity.getMainHandItem().getItem() instanceof SawLauncherItem || entity.getMainHandItem().getItem() instanceof HarpoonGunItem) sawLauncher(model, rightHanded);
+        if (entity.getMainHandItem().getItem() instanceof SawLauncherItem || entity.getMainHandItem().getItem() instanceof HarpoonGunItem) hip(model, rightHanded);
         for (InteractionHand hand : InteractionHand.values()) {
             Item item = entity.getItemInHand(hand).getItem();
             boolean right = rightHanded == (hand == InteractionHand.MAIN_HAND);
             if (item instanceof NailGunItem) nailGun(model, right);
-            else if (item instanceof DisposableLauncherItem && entity.isUsingItem() && entity.getUsedItemHand() == hand) shoulder(model, right);
+            else if (item instanceof DisposableLauncherItem) shoulder(model, right, entity.getUsedItemHand() == hand ? DisposableLauncherItem.deployed(entity, age - (float) Math.floor(age)) : 0);
             else if (item instanceof GauntletItem && entity.isUsingItem() && entity.getUsedItemHand() == hand) Fists.windUp(model, right, GauntletItem.charge(entity, age - (float) Math.floor(age)), age);
         }
         Fists.pose(model, entity, age);
     }
 
-    private static void sawLauncher(HumanoidModel<?> model, boolean right) {
+    /** A la cadera: una mano en la empuñadura y la otra por delante. El arma sube 30 grados respecto al brazo. */
+    private static void hip(HumanoidModel<?> model, boolean right) {
         ModelPart trigger = right ? model.rightArm : model.leftArm;
-        ModelPart support = right ? model.leftArm : model.rightArm;
-        float side = right ? 1 : -1;
-        float yaw = model.head.yRot;
-        float pitch = model.head.xRot;
-        // A la cadera: la mano del gatillo atrás y la otra cruzada sujetando por delante.
-        trigger.xRot = -0.95F + pitch * 0.8F;
-        trigger.yRot = yaw - 0.1F * side;
+        trigger.xRot = -Mth.PI / 3 + model.head.xRot;
+        trigger.yRot = model.head.yRot - (right ? 0.12F : -0.12F);
         trigger.zRot = 0;
-        support.xRot = -1.05F + pitch * 0.8F;
-        support.yRot = yaw + 0.65F * side;
-        support.zRot = 0;
+        support(model, right, Mth.PI / 6, 5, 0.5F);
     }
 
-    /** Tubo apuntando, con la otra mano sujetando por delante. */
-    private static void shoulder(HumanoidModel<?> model, boolean right) {
-        nailGun(model, right);
-        ModelPart support = right ? model.leftArm : model.rightArm;
-        support.xRot = -Mth.HALF_PI + model.head.xRot;
-        support.yRot = model.head.yRot + (right ? 0.7F : -0.7F);
-        support.zRot = 0;
+    /** Tubo al hombro: plegado va un poco bajo, y al desplegarlo sube a la altura de los ojos. */
+    private static void shoulder(HumanoidModel<?> model, boolean right, float deployed) {
+        ModelPart trigger = right ? model.rightArm : model.leftArm;
+        trigger.xRot = -Mth.HALF_PI + model.head.xRot + 0.3F * (1 - deployed);
+        trigger.yRot = model.head.yRot;
+        trigger.zRot = 0;
+        support(model, right, 0, 4, 0);
+    }
+
+    /**
+     * Lleva la otra mano al arma, mire adonde mire.
+     *
+     * @param tilt  lo que sube el arma respecto al brazo del gatillo
+     * @param reach distancia de una mano a la otra a lo largo del arma
+     * @param lift  altura de la segunda mano sobre la primera
+     */
+    private static void support(HumanoidModel<?> model, boolean right, float tilt, float reach, float lift) {
+        ModelPart trigger = right ? model.rightArm : model.leftArm;
+        ModelPart other = right ? model.leftArm : model.rightArm;
+        Vec3 target = new Vec3(trigger.x, trigger.y, trigger.z)
+                .add(along(trigger.xRot, trigger.yRot).scale(HAND))
+                .add(along(trigger.xRot - tilt, trigger.yRot).scale(reach))
+                .add(along(trigger.xRot - tilt - Mth.HALF_PI, trigger.yRot).scale(lift))
+                .add(right ? -2 : 2, 0, 0);
+        Vec3 to = target.subtract(other.x, other.y, other.z).normalize();
+        other.xRot = (float) -Math.acos(Mth.clamp(to.y, -1, 1));
+        other.yRot = (float) Math.atan2(-to.x, -to.z);
+        other.zRot = 0;
+    }
+
+    /** Hacia dónde apunta un brazo con ese giro. En el modelo, la Y va hacia abajo. */
+    private static Vec3 along(float xRot, float yRot) {
+        double out = Math.sin(xRot);
+        return new Vec3(out * Math.sin(yRot), Math.cos(xRot), out * Math.cos(yRot));
     }
 
     /** Brazo estirado hacia donde mira. */

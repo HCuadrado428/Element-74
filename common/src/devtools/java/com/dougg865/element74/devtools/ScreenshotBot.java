@@ -566,13 +566,15 @@ public class ScreenshotBot {
                 step(1, () -> server((level, player) -> friend.stopUsingItem()));
             }
         }
-        for (int pitch : new int[]{-50, 45}) {
-            step(4, () -> server((level, player) -> {
-                wear(level, EquipmentSlot.MAINHAND, new ItemStack(ModItems.HARPOON_GUN));
-                friend.connection.teleport(0.5, -60, 3.5, 90, pitch);
-                friend.setYHeadRot(90);
-            }));
-            shot(22, "81_arpon_mirando_" + pitch);
+        for (Item item : new Item[]{ModItems.HARPOON_GUN, ModItems.NAPALM_LAUNCHER, ModItems.SAW_LAUNCHER, ModItems.NAIL_GUN}) {
+            for (int pitch : new int[]{-50, 45}) {
+                step(4, () -> server((level, player) -> {
+                    wear(level, EquipmentSlot.MAINHAND, new ItemStack(item));
+                    friend.connection.teleport(0.5, -60, 3.5, 90, pitch);
+                    friend.setYHeadRot(90);
+                }));
+                shot(22, "81_" + BuiltInRegistries.ITEM.getKey(item).getPath() + "_" + pitch);
+            }
         }
         step(2, () -> {});
     }

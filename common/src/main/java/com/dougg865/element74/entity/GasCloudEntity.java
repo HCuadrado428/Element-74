@@ -235,6 +235,8 @@ public class GasCloudEntity extends OwnedProjectile {
             now.add(cell);
             Vec3 at = cell.getCenter();
             server.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 5, 0.4, 0.4, 0.4, 0.09);
+            if (shown % 22 == 0) server.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+            if (shown % 4 == 0) server.sendParticles(ParticleTypes.LAVA, at.x, at.y, at.z, 2, 0.4, 0.3, 0.4, 0);
             if (shown % 3 == 0) server.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 1, 0.3, 0.3, 0.3, 0);
             if (shown++ % 12 == 0) server.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 6, 0.6, 0.4, 0.6, 0.04);
         }

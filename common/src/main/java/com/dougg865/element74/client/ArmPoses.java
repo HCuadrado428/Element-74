@@ -39,6 +39,12 @@ public final class ArmPoses {
             else if (item instanceof DisposableLauncherItem) shoulder(model, right, entity.getUsedItemHand() == hand ? deployed : 0);
             else if (item instanceof GauntletItem && entity.isUsingItem() && entity.getUsedItemHand() == hand) Fists.windUp(model, right, GauntletItem.charge(entity, age - (float) Math.floor(age)), age);
         }
+        float partialTick = age - (float) Math.floor(age);
+        float kick = Recoil.kick(entity, false, partialTick) + Recoil.kick(entity, true, partialTick);
+        if (kick > 0) {
+            model.rightArm.xRot -= kick * 0.28F;
+            model.leftArm.xRot -= kick * 0.28F;
+        }
         Fists.pose(model, entity, age);
     }
 

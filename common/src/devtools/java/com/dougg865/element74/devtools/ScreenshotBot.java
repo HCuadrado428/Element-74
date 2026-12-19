@@ -1,5 +1,8 @@
 package com.dougg865.element74.devtools;
 
+import com.dougg865.element74.network.ShotPayload;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
@@ -566,6 +569,32 @@ public class ScreenshotBot {
                 step(1, () -> server((level, player) -> friend.stopUsingItem()));
             }
         }
+        for (Item item : new Item[]{ModItems.HARPOON_GUN, ModItems.NAPALM_LAUNCHER, ModItems.SAW_LAUNCHER}) {
+            String name = BuiltInRegistries.ITEM.getKey(item).getPath();
+            step(4, () -> server((level, player) -> {
+                wear(level, EquipmentSlot.MAINHAND, new ItemStack(item));
+                friend.connection.teleport(0.5, -60, 3.5, 90, 0);
+                friend.setYHeadRot(90);
+                friend.setPose(Pose.CROUCHING);
+            }));
+            shot(22, "82_" + name + "_agachado");
+            step(2, () -> server((level, player) -> friend.setPose(Pose.SWIMMING)));
+            shot(22, "82_" + name + "_nadando");
+            step(2, () -> server((level, player) -> {
+                friend.setPose(Pose.STANDING);
+                friend.setMainArm(HumanoidArm.LEFT);
+                friend.connection.teleport(0.5, -60, 3.5, 215, 0);
+                friend.setYHeadRot(215);
+            }));
+            shot(22, "82_" + name + "_zurdo");
+            step(2, () -> server((level, player) -> {
+                friend.setMainArm(HumanoidArm.RIGHT);
+                friend.connection.teleport(0.5, -60, 3.5, 90, 0);
+                friend.setYHeadRot(90);
+            }));
+            step(22, () -> server((level, player) -> ShotPayload.fired(friend, item == ModItems.HARPOON_GUN ? ShotPayload.HARPOON : item == ModItems.SAW_LAUNCHER ? ShotPayload.SAW : ShotPayload.ROCKET, InteractionHand.MAIN_HAND)));
+            shot(3, "82_" + name + "_dispara");
+        }
         for (Item item : new Item[]{ModItems.HARPOON_GUN, ModItems.NAPALM_LAUNCHER, ModItems.SAW_LAUNCHER, ModItems.NAIL_GUN}) {
             for (int pitch : new int[]{-50, 45}) {
                 step(4, () -> server((level, player) -> {
@@ -579,12 +608,42 @@ public class ScreenshotBot {
         step(2, () -> {});
     }
 
+    /** Lo que se mueve al disparar y al recargar, en primera persona. */
+    private void motion() {
+        Item[] guns = {ModItems.HARPOON_GUN, ModItems.SAW_LAUNCHER, ModItems.NAIL_GUN};
+        int[][] when = {{1, 6, 14, 12}, {1, 4, 6, 5}, {1, 1, 1, 1}};
+        for (int i = 0; i < guns.length; i++) {
+            String name = BuiltInRegistries.ITEM.getKey(guns[i]).getPath();
+            step(4, () -> {
+                command("tp @p 0.5 -60 0.5 0 -8");
+                command("item replace entity @p weapon.mainhand with element74:" + name);
+            });
+            step(45, () -> mc.options.keyUse.setDown(true));
+            step(1, () -> mc.options.keyUse.setDown(false));
+            for (int k = 0; k < 4; k++) shot(when[i][k], "90_" + name + "_" + k);
+        }
+        step(4, () -> command("item replace entity @p weapon.mainhand with element74:napalm_launcher"));
+        step(20, () -> mc.options.keyUse.setDown(true));
+        for (int k = 0; k < 2; k++) shot(5, "90_napalm_sube_" + k);
+        step(10, () -> mc.options.keyUse.setDown(false));
+        for (int k = 0; k < 3; k++) shot(k == 0 ? 2 : 3, "90_napalm_dispara_" + k);
+        step(60, () -> {
+            command("fill -12 -60 -12 12 -50 12 minecraft:air replace element74:napalm_fire");
+            command("kill @e[type=!player]");
+        });
+    }
+
     private void disposables() {
         step(5, () -> {
             server((level, player) -> level.getServer().getPlayerList().remove(friend));
             mc.gui.getChat().clearMessages(false);
             mc.options.fov().set(70);
             command("kill @e[type=!player]");
+            command("tp @p 0.5 -60 0.5 0 10");
+            command("item replace entity @p weapon.mainhand with element74:harpoon_gun");
+        });
+        motion();
+        step(5, () -> {
             command("tp @p 0.5 -60 0.5 0 10");
             command("item replace entity @p weapon.mainhand with element74:harpoon_gun");
         });

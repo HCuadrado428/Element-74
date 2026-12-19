@@ -1,5 +1,6 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.network.ShotPayload;
 import com.dougg865.element74.entity.HarpoonEntity;
 import com.dougg865.element74.network.ImpactPayload;
 import com.dougg865.element74.registry.ModEntities;
@@ -47,6 +48,7 @@ public class HarpoonGunItem extends Item {
         }
         Vec3 kick = player.getLookAngle().scale(-0.25);
         player.push(kick.x, kick.y * 0.5, kick.z);
+        ShotPayload.fired(player, ShotPayload.HARPOON, hand);
         player.getCooldowns().addCooldown(this, RELOAD);
         return InteractionResultHolder.consume(stack);
     }

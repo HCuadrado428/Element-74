@@ -1,5 +1,6 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.network.ShotPayload;
 import net.minecraft.stats.Stats;
 import com.dougg865.element74.entity.RocketEntity;
 import com.dougg865.element74.network.ImpactPayload;
@@ -51,7 +52,9 @@ public class DisposableLauncherItem extends Item {
 
     @Override
     public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int timeLeft) {
-        if (USE_TICKS - timeLeft < DEPLOY_TICKS || !(entity instanceof ServerPlayer player)) return;
+        if (USE_TICKS - timeLeft < DEPLOY_TICKS || !(entity instanceof Player shooter)) return;
+        ShotPayload.fired(shooter, ShotPayload.ROCKET, entity.getUsedItemHand());
+        if (!(entity instanceof ServerPlayer player)) return;
         RocketEntity rocket = new RocketEntity(ModEntities.ROCKET, level);
         rocket.shootFrom(player, load);
         level.addFreshEntity(rocket);

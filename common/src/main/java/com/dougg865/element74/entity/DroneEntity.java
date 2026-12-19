@@ -42,6 +42,8 @@ import java.util.List;
 
 /** Te sigue, te trae lo que hay por el suelo y reparte minas. */
 public class DroneEntity extends InterpolatedEntity implements Relay {
+    private static final double LEAN = 1.6, MAX_LEAN = 0.5;
+    private Vec3 lean = Vec3.ZERO, leanO = Vec3.ZERO;
     private static final double COLLECT_RANGE = 8;
     private static final double LEASH = 32;
     public static final double SEND_RANGE = 32;
@@ -113,11 +115,19 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
 
     // --- Comportamiento
 
+    /** Hacia dónde se inclina al volar, en radianes. Solo para dibujarlo. */
+    public Vec3 lean(float partialTick) {
+        return leanO.lerp(lean, partialTick);
+    }
+
     @Override
     public void tick() {
         super.tick();
         if (level().isClientSide) {
             interpolate();
+            leanO = lean;
+            lean = lean.lerp(new Vec3(getX() - xo, 0, getZ() - zo).scale(LEAN), 0.25);
+            if (lean.length() > MAX_LEAN) lean = lean.normalize().scale(MAX_LEAN);
             return;
         }
         ServerPlayer owner = level().getServer().getPlayerList().getPlayer(ownerId());

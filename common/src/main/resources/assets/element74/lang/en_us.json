@@ -246,5 +246,9 @@
   "subtitles.element74.foam_burst": "Foam swells",
   "death.attack.element74.foam": "%1$s foamed over",
   "death.attack.element74.foam.player": "%1$s was foamed over by %2$s",
-  "item.element74.tube_part": "Tube Part"
+  "item.element74.tube_part": "Tube Part",
+  "item.element74.nail_drum": "Nail Drum",
+  "item.element74.gauntlet_fist": "Gauntlet Fist",
+  "item.element74.napalm_rocket": "Napalm Rocket",
+  "item.element74.foam_rocket": "Foam Rocket"
 }

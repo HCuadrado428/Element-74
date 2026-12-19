@@ -1,5 +1,6 @@
 package com.dougg865.element74.fabric;
 
+import com.dougg865.element74.network.ShotPayload;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import com.dougg865.element74.client.GasParticle;
 import com.dougg865.element74.registry.ModParticles;
@@ -35,6 +36,7 @@ public class Element74FabricClient implements ClientModInitializer {
         });
         ClientPlayNetworking.registerGlobalReceiver(ImpactPayload.TYPE, (payload, context) -> ScreenShake.start(payload.strength()));
         ClientPlayNetworking.registerGlobalReceiver(GlidePayload.TYPE, (payload, context) -> payload.handle());
+        ClientPlayNetworking.registerGlobalReceiver(ShotPayload.TYPE, (payload, context) -> payload.handle());
         ClientPlayNetworking.registerGlobalReceiver(FistPayload.TYPE, (payload, context) -> payload.handle());
         for (KeyMapping key : ClientHooks.KEYS) KeyBindingHelper.registerKeyBinding(key);
         ParticleFactoryRegistry.getInstance().register(ModParticles.GAS, GasParticle.Provider::new);

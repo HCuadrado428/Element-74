@@ -1,5 +1,6 @@
 package com.dougg865.element74.fabric;
 
+import com.dougg865.element74.network.ShotPayload;
 import com.dougg865.element74.registry.ModParticles;
 import com.dougg865.element74.network.FistPayload;
 import com.dougg865.element74.item.JetChestplateRecipe;
@@ -40,6 +41,7 @@ public class Element74Fabric implements ModInitializer {
 
         PayloadTypeRegistry.playS2C().register(ImpactPayload.TYPE, ImpactPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(GlidePayload.TYPE, GlidePayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(ShotPayload.TYPE, ShotPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(FistPayload.TYPE, FistPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(DetonatePayload.TYPE, DetonatePayload.CODEC);
         PayloadTypeRegistry.playC2S().register(PunchPayload.TYPE, PunchPayload.CODEC);

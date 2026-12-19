@@ -91,7 +91,7 @@ public class RocketEntity extends OwnedProjectile {
                 burst(server, normal, to.add(normal.scale(0.3)));
                 return;
             }
-        } else {
+        } else if (tickCount > 2) {
             for (int i = 0; i < 3; i++) {
                 Vec3 at = from.lerp(to, i / 3.0);
                 level().addParticle(load() == Load.NAPALM ? ParticleTypes.FLAME : ParticleTypes.CLOUD, at.x, at.y, at.z, 0, 0, 0);

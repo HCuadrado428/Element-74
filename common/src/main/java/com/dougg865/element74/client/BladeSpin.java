@@ -29,7 +29,7 @@ public final class BladeSpin {
         angle += speed;
     }
 
-    static float power() {
+    public static float power() {
         return speed / SPEED;
     }
 

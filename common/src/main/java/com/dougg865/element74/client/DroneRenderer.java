@@ -1,5 +1,7 @@
 package com.dougg865.element74.client;
 
+import org.joml.Quaternionf;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.renderer.LightTexture;
 import com.dougg865.element74.Element74;
 import com.dougg865.element74.entity.DroneEntity;
@@ -41,6 +43,9 @@ public class DroneRenderer extends EntityRenderer<DroneEntity> {
         float time = drone.tickCount + partialTick;
         pose.pushPose();
         pose.translate(0, drone.getBbHeight() / 2 + Mth.sin(time * 0.12F) * 0.04F, 0);
+        Vec3 lean = drone.lean(partialTick);
+        float tilt = (float) lean.length();
+        if (tilt > 0.01F) pose.mulPose(new Quaternionf().rotateAxis(tilt, (float) lean.z / tilt, 0, (float) -lean.x / tilt));
         pose.mulPose(Axis.YP.rotationDegrees(180 - Mth.rotLerp(partialTick, drone.yRotO, drone.getYRot())));
         pose.scale(0.45F, 0.45F, 0.45F);
         items.renderStatic(body, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, drone.level(), drone.getId());

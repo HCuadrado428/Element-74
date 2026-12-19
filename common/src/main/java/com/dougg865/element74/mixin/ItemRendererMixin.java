@@ -1,5 +1,8 @@
 package com.dougg865.element74.mixin;
 
+import com.dougg865.element74.item.NailGunItem;
+import com.dougg865.element74.item.GauntletItem;
+import com.dougg865.element74.client.Recoil;
 import com.dougg865.element74.client.ArmPoses;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.item.Item;
@@ -37,10 +40,23 @@ public abstract class ItemRendererMixin {
             DroneRenderer.propellers(pose, buffers, light, overlay, time);
             return;
         }
+        if (stack.getItem() instanceof GauntletItem) {
+            element74$part(ModItems.GAUNTLET_FIST, 8, 8, 8 + (context.firstPerson() ? GauntletItem.fist : 0), 1, pose, buffers, light, overlay);
+            return;
+        }
+        if (stack.getItem() instanceof NailGunItem) {
+            pose.pushPose();
+            pose.translate(0.5F, 6 / 16F, 0);
+            if (context.firstPerson()) pose.mulPose(Axis.ZP.rotationDegrees(Recoil.drum(Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false))));
+            pose.translate(-0.5F, -6 / 16F, 0);
+            element74$part(ModItems.NAIL_DRUM, 8, 8, 8, 1, pose, buffers, light, overlay);
+            pose.popPose();
+            return;
+        }
         if (stack.getItem() instanceof HarpoonGunItem) {
             float loaded = context.firstPerson() ? BladeSpin.loaded(ModItems.HARPOON_GUN, ModItems.HARPOON) : 1;
             // El arpón entra desde delante al recargar.
-            if (loaded > 0) element74$part(ModItems.HARPOON, 8, 9.5F, 1 - (1 - loaded) * 10, 1, pose, buffers, light, overlay);
+            if (loaded > 0) element74$part(ModItems.HARPOON, 8, 9.5F, 1 - (1 - Recoil.smooth(loaded)) * 16, 1, pose, buffers, light, overlay);
             return;
         }
         if (stack.getItem() instanceof DisposableLauncherItem) {
@@ -51,12 +67,14 @@ public abstract class ItemRendererMixin {
             return;
         }
         if (!(stack.getItem() instanceof SawLauncherItem)) return;
-        float size = context.firstPerson() ? BladeSpin.loaded() : 1;
-        if (size <= 0) return;
+        float loaded = context.firstPerson() ? BladeSpin.loaded() : 1;
+        if (loaded <= 0) return;
+        float size = Math.min(1, loaded * 4);
         Minecraft client = Minecraft.getInstance();
         if (client.level != null && ModEnchantments.has(client.level, ModEnchantments.BFS, stack)) size *= 1.4F;
         pose.pushPose();
-        pose.translate(8 / 16F, 9 / 16F, -3 / 16F);
+        // El disco nuevo entra deslizándose desde delante.
+        pose.translate(8 / 16F, 9 / 16F, (-3 - 12 * (1 - Recoil.smooth(loaded))) / 16F);
         if (context.firstPerson()) {
             float partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
             pose.mulPose(Axis.YP.rotationDegrees(BladeSpin.inHand(partialTick)));

@@ -1,5 +1,6 @@
 package com.dougg865.element74.entity;
 
+import net.minecraft.world.phys.HitResult;
 import com.dougg865.element74.registry.ModParticles;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.Feats;
@@ -50,6 +51,8 @@ public class GasCloudEntity extends OwnedProjectile {
     private static final int DEPTH = 14;
     /** Bloques por tick que avanza la explosión. */
     private static final double BURN_SPEED = 2.5;
+    /** Lo que se sale el fuego de la nube. */
+    private static final double REACH = 0.8;
     private static final int PUFFS = 9;
 
     /** En el cliente, la última nube que ha ardido: su humo se consume con ella. */
@@ -173,10 +176,14 @@ public class GasCloudEntity extends OwnedProjectile {
     }
 
     private List<LivingEntity> inside() {
+        return within(0).stream().filter(this::touches).toList();
+    }
+
+    private List<LivingEntity> within(double margin) {
         if (order.length == 0) return List.of();
         AABB box = new AABB(order[0]);
         for (BlockPos cell : order) box = box.minmax(new AABB(cell));
-        return level().getEntitiesOfClass(LivingEntity.class, box, e -> e.isAlive() && !e.isSpectator() && touches(e));
+        return level().getEntitiesOfClass(LivingEntity.class, box.inflate(margin), e -> e.isAlive() && !e.isSpectator());
     }
 
     private boolean touches(Entity e) {
@@ -231,10 +238,11 @@ public class GasCloudEntity extends OwnedProjectile {
             if (shown % 3 == 0) server.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 1, 0.3, 0.3, 0.3, 0);
             if (shown++ % 12 == 0) server.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 6, 0.6, 0.4, 0.6, 0.04);
         }
-        for (LivingEntity target : inside()) {
-            // Todo lo que ya ha ardido, no solo el frente: si no, se libraría quien lo cruza al moverse.
-            if (!reached(target.blockPosition()) && !reached(BlockPos.containing(target.getX(), target.getEyeY(), target.getZ())) || !blasted.add(target.getUUID())) continue;
-            blast(server, target);
+        for (LivingEntity target : within(REACH)) {
+            if (!blasted.contains(target.getUUID()) && reached(target)) {
+                blasted.add(target.getUUID());
+                blast(server, target);
+            }
         }
         for (GasCloudEntity other : server.getEntities(ModEntities.GAS_CLOUD, c -> c != this && c.isAlive() && !c.isBurning())) {
             for (BlockPos cell : now) {
@@ -249,8 +257,15 @@ public class GasCloudEntity extends OwnedProjectile {
         discard();
     }
 
-    private boolean reached(BlockPos cell) {
-        return cells.contains(cell) && cell.getCenter().distanceTo(spark) < burned;
+    /** Alcanza a quien esté dentro de lo que ya ha ardido o pegado a ello, si no hay una pared en medio. */
+    private boolean reached(LivingEntity target) {
+        AABB near = target.getBoundingBox().inflate(REACH);
+        Vec3 center = target.getBoundingBox().getCenter();
+        for (BlockPos cell : order) {
+            Vec3 at = cell.getCenter();
+            if (at.distanceTo(spark) < burned && near.intersects(new AABB(cell)) && (touches(target) || clip(at, center).getType() == HitResult.Type.MISS)) return true;
+        }
+        return false;
     }
 
     private void blast(ServerLevel server, LivingEntity target) {

@@ -1,9 +1,9 @@
 package com.dougg865.element74.item;
 
+import net.minecraft.stats.Stats;
 import com.dougg865.element74.entity.RocketEntity;
 import com.dougg865.element74.network.ImpactPayload;
 import com.dougg865.element74.registry.ModEntities;
-import com.dougg865.element74.registry.ModItems;
 import com.dougg865.element74.registry.ModSounds;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -20,7 +20,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 
-/** Un tubo, un tiro. Se despliega al mantener, dispara al soltar y te deja el tubo vacío. */
+/** Un tubo, un tiro. Se despliega al mantener, dispara al soltar y se rompe. */
 public class DisposableLauncherItem extends Item {
     public static final int DEPLOY_TICKS = 10;
     private static final int USE_TICKS = 72000;
@@ -57,15 +57,16 @@ public class DisposableLauncherItem extends Item {
         level.addFreshEntity(rocket);
         level.playSound(null, player.blockPosition(), ModSounds.ROCKET_SHOOT, SoundSource.PLAYERS, 1.5F, 1);
         ImpactPayload.send(player, 0.35F);
-        // También en creativo: lo gracioso es tirarlo después.
-        player.setItemInHand(player.getUsedItemHand(), new ItemStack(ModItems.EMPTY_TUBE));
-        player.getCooldowns().addCooldown(ModItems.EMPTY_TUBE, 6);
+        if (player.getAbilities().instabuild) return;
+        // Se parte como una herramienta gastada. El aviso va antes, para que se vean sus trozos.
+        player.onEquippedItemBroken(this, LivingEntity.getSlotForHand(player.getUsedItemHand()));
+        player.awardStat(Stats.ITEM_BROKEN.get(this));
+        stack.shrink(1);
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         ItemTooltip.append(lines, BuiltInRegistries.ITEM.getKey(this).getPath(),
-                ItemTooltip.line("disposable", "fire"),
-                ItemTooltip.line("disposable", "tube"));
+                ItemTooltip.line("disposable", "fire"));
     }
 }

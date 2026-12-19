@@ -418,25 +418,5 @@
         "pitch": 0.6
       }
     ]
-  },
-  "tube_bonk": {
-    "subtitle": "subtitles.element74.tube_bonk",
-    "sounds": [
-      {
-        "name": "minecraft:block.anvil.land",
-        "type": "event",
-        "pitch": 1.9
-      }
-    ]
-  },
-  "tube_pop": {
-    "subtitle": "subtitles.element74.tube_pop",
-    "sounds": [
-      {
-        "name": "minecraft:entity.chicken.egg",
-        "type": "event",
-        "pitch": 0.6
-      }
-    ]
   }
 }

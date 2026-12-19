@@ -3,7 +3,13 @@
   "category": "equipment",
   "ingredients": [
     {
-      "item": "element74:empty_tube"
+      "item": "element74:wolfram_plate"
+    },
+    {
+      "item": "element74:wolfram_plate"
+    },
+    {
+      "item": "minecraft:copper_ingot"
     },
     {
       "item": "minecraft:magma_cream"
@@ -17,6 +23,6 @@
   ],
   "result": {
     "id": "element74:napalm_launcher",
-    "count": 1
+    "count": 2
   }
 }

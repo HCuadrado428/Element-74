@@ -54,7 +54,6 @@ public final class ClientHooks {
         r.register(ModEntities.NAPALM_GLOB, context -> new ThrownItemRenderer<>(context, 0.8F, true));
         r.register(ModEntities.GAS_CLOUD, NoopRenderer::new);
         r.register(ModEntities.FOAM_BLOB, NoopRenderer::new);
-        r.register(ModEntities.TUBE, TubeRenderer::new);
     }
 
     /** Un clac cuando el golpe llega al máximo. */

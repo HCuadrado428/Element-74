@@ -548,7 +548,7 @@ public class ScreenshotBot {
             command("tp @p[name=!Amigo] 0.5 -60 -0.7 0 8");
         });
         Item[] held = {ModItems.HARPOON_GUN, ModItems.NAPALM_LAUNCHER, ModItems.SAW_LAUNCHER, ModItems.NAIL_GUN, ModItems.HYDRAULIC_GAUNTLET,
-                ModItems.STICKY_MINE, ModItems.SHIELD_EMITTER, ModItems.DRONE, ModItems.EMPTY_TUBE, ModItems.HARPOON, ModItems.JETPACK};
+                ModItems.STICKY_MINE, ModItems.SHIELD_EMITTER, ModItems.DRONE, ModItems.HARPOON, ModItems.JETPACK};
         for (Item item : held) {
             String name = BuiltInRegistries.ITEM.getKey(item).getPath();
             for (int yaw : new int[]{90, 145, 270}) {
@@ -645,28 +645,15 @@ public class ScreenshotBot {
         shot(4, "72_gas_explota");
         step(20, () -> {
             command("fill -12 -60 -12 12 -50 6 minecraft:air");
-            command("item replace entity @p weapon.mainhand with element74:empty_tube");
-        });
-        shot(20, "73_tubo");
-        step(2, () -> {
-            command("difficulty normal");
-            command("time set 18000");
-            command("effect give @p minecraft:night_vision infinite 0 true");
-            command("summon minecraft:zombie 0.5 -60 1.5 {NoAI:1b,Rotation:[180f,0f],ArmorItems:[{},{},{},{id:\"element74:empty_tube\",count:1}]}");
-            command("summon minecraft:villager 2.2 -60 2.0 {NoAI:1b,Rotation:[150f,0f],ArmorItems:[{},{},{},{id:\"element74:empty_tube\",count:1}]}");
-            command("summon minecraft:skeleton -1.3 -60 2.0 {NoAI:1b,Rotation:[210f,0f]}");
-            command("tp @p 0.5 -60 -2.2 0 0");
-            command("item replace entity @p weapon.mainhand with minecraft:air");
-        });
-        shot(25, "74_tubo_cabeza");
-        step(2, () -> {
-            command("tp @p -1.3 -60 -2 0 -1");
-            command("item replace entity @p weapon.mainhand with element74:empty_tube");
+            command("kill @e[type=!player]");
+            command("gamemode survival @p");
+            command("item replace entity @p weapon.mainhand with element74:foam_launcher");
+            command("tp @p 0.5 -60 -5.5 0 0");
         });
         step(20, () -> mc.options.keyUse.setDown(true));
-        step(1, () -> mc.options.keyUse.setDown(false));
-        shot(3, "75_tubo_vuela");
-        shot(12, "76_tubo_encajado");
+        step(20, () -> mc.options.keyUse.setDown(false));
+        shot(4, "73_desechable_se_rompe");
+        step(20, () -> command("gamemode creative @p"));
         step(10, () -> {});
     }
 

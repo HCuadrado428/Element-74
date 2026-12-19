@@ -50,7 +50,7 @@ public class FoamBlobEntity extends OwnedProjectile {
 
     @Override
     protected Item asItem() {
-        return ModItems.EMPTY_TUBE;
+        return ModItems.TUBE_PART;
     }
 
     private boolean fits(BlockPos pos) {

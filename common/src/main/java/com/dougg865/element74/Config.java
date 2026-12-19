@@ -63,8 +63,7 @@ public final class Config {
     public int napalmGlobs = 16;
     public int napalmStickSeconds = 6;
     public int foamBlocks = 45;
-    public float tubeDamage = 3;
-    public int tubeOnHeadSeconds = 6;
+    public float foamDamage = 2;
 
     public static Config get() {
         return instance;

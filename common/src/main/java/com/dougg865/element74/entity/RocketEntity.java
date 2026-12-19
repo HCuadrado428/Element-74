@@ -44,7 +44,7 @@ public class RocketEntity extends OwnedProjectile {
 
     @Override
     protected Item asItem() {
-        return ModItems.EMPTY_TUBE;
+        return ModItems.TUBE_PART;
     }
 
     public Load load() {
@@ -81,7 +81,7 @@ public class RocketEntity extends OwnedProjectile {
             LivingEntity target = firstHit(from, to);
             if (target != null) {
                 setPos(target.getBoundingBox().getCenter());
-                target.hurt(ModDamage.source(server, load() == Load.NAPALM ? ModDamage.NAPALM : ModDamage.TUBE, this, getOwner()), load() == Load.NAPALM ? Config.get().napalmDamage : Config.get().tubeDamage);
+                target.hurt(ModDamage.source(server, load() == Load.NAPALM ? ModDamage.NAPALM : ModDamage.FOAM, this, getOwner()), load() == Load.NAPALM ? Config.get().napalmDamage : Config.get().foamDamage);
                 if (load() == Load.NAPALM) NapalmGlobEntity.stickTo(target);
                 burst(server, getDeltaMovement().normalize().scale(-1), position());
                 return;

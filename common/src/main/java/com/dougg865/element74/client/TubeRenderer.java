@@ -26,6 +26,8 @@ public class TubeRenderer extends EntityRenderer<TubeEntity> {
 
     @Override
     public void render(TubeEntity entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        // Recién salido de las manos taparía la pantalla.
+        if (entity.tickCount < 2 && entityRenderDispatcher.camera.getEntity().distanceToSqr(entity) < 12) return;
         pose.pushPose();
         pose.translate(0, entity.getBbHeight() / 2, 0);
         pose.mulPose(Axis.YP.rotationDegrees(180 - entity.getYRot()));

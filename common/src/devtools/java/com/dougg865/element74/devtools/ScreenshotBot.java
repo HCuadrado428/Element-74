@@ -655,7 +655,8 @@ public class ScreenshotBot {
             command("summon minecraft:zombie 0.5 -60 1.5 {NoAI:1b,Rotation:[180f,0f],ArmorItems:[{},{},{},{id:\"element74:empty_tube\",count:1}]}");
             command("summon minecraft:villager 2.2 -60 2.0 {NoAI:1b,Rotation:[150f,0f],ArmorItems:[{},{},{},{id:\"element74:empty_tube\",count:1}]}");
             command("summon minecraft:skeleton -1.3 -60 2.0 {NoAI:1b,Rotation:[210f,0f]}");
-            command("tp @p 0.5 -59.4 -3.5 0 5");
+            command("tp @p 0.5 -60 -2.2 0 0");
+            command("item replace entity @p weapon.mainhand with minecraft:air");
         });
         shot(25, "74_tubo_cabeza");
         step(2, () -> {
@@ -664,7 +665,7 @@ public class ScreenshotBot {
         });
         step(20, () -> mc.options.keyUse.setDown(true));
         step(1, () -> mc.options.keyUse.setDown(false));
-        shot(2, "75_tubo_vuela");
+        shot(3, "75_tubo_vuela");
         shot(12, "76_tubo_encajado");
         step(10, () -> {});
     }

@@ -26,6 +26,8 @@ public class RocketRenderer extends EntityRenderer<RocketEntity> {
 
     @Override
     public void render(RocketEntity entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        // Recién salido de las manos taparía la pantalla.
+        if (entity.tickCount < 2 && entityRenderDispatcher.camera.getEntity().distanceToSqr(entity) < 12) return;
         pose.pushPose();
         pose.translate(0, entity.getBbHeight() / 2, 0);
         pose.mulPose(Axis.YP.rotationDegrees(Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot()) + 180));

@@ -1,5 +1,6 @@
 package com.dougg865.element74.devtools;
 
+import net.minecraft.world.item.Item;
 import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
 import com.mojang.datafixers.util.Pair;
 import java.util.UUID;
@@ -535,6 +536,13 @@ public class ScreenshotBot {
         step(10, () -> server((level, player) -> wear(level, EquipmentSlot.MAINHAND, new ItemStack(ModItems.HYDRAULIC_GAUNTLET))));
         step(20, () -> server((level, player) -> FistPayload.swing(friend, false)));
         shot(3, "57_lado_mano");
+        for (Item item : new Item[]{ModItems.HARPOON_GUN, ModItems.NAPALM_LAUNCHER, ModItems.SAW_LAUNCHER, ModItems.NAIL_GUN}) {
+            step(10, () -> server((level, player) -> {
+                wear(level, EquipmentSlot.CHEST, new ItemStack(ModItems.JETPACK));
+                wear(level, EquipmentSlot.MAINHAND, new ItemStack(item));
+            }));
+            shot(10, "58_lado_" + BuiltInRegistries.ITEM.getKey(item).getPath());
+        }
         step(10, () -> {});
         disposables();
     }

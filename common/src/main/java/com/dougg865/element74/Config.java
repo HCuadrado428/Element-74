@@ -54,7 +54,7 @@ public final class Config {
     public float harpoonDamage = 8;
     public float harpoonWallDamage = 5;
     /** Bloques de aire que llena la nube del arpón. */
-    public int gasCloudBlocks = 110;
+    public int gasCloudBlocks = 140;
     public int gasCloudSeconds = 12;
     public float gasBlastDamage = 14;
     /** Parte del daño que te hace tu propia nube al explotar. */

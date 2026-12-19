@@ -1,5 +1,6 @@
 package com.dougg865.element74.entity;
 
+import com.dougg865.element74.registry.ModParticles;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.Feats;
 import com.dougg865.element74.combat.Friendly;
@@ -11,7 +12,6 @@ import com.dougg865.element74.registry.ModItems;
 import com.dougg865.element74.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -35,7 +35,6 @@ import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
 
 import java.util.HashSet;
 import java.util.List;
@@ -51,7 +50,7 @@ public class GasCloudEntity extends OwnedProjectile {
     private static final int DEPTH = 14;
     /** Bloques por tick que avanza la explosión. */
     private static final double BURN_SPEED = 2.5;
-    private static final int PUFFS = 16;
+    private static final int PUFFS = 9;
 
     private Set<BlockPos> cells = Set.of();
     private BlockPos[] order = {};
@@ -146,7 +145,7 @@ public class GasCloudEntity extends OwnedProjectile {
         }, pos -> {
             double flat = Math.sqrt(Mth.square(pos.getX() - origin.getX()) + Mth.square(pos.getZ() - origin.getZ()));
             int up = pos.getY() - origin.getY();
-            return up > 0 ? flat + up * 2.2 : flat * 0.6 + up;
+            return up > 0 ? flat + up * 1.7 : flat * 0.9 + up * 1.4;
         });
         order = cells.toArray(BlockPos[]::new);
     }
@@ -155,9 +154,7 @@ public class GasCloudEntity extends OwnedProjectile {
         if (order.length == 0) return;
         for (int i = 0; i < PUFFS; i++) {
             BlockPos cell = order[random.nextInt(order.length)];
-            float shade = 0.75F + random.nextFloat() * 0.35F;
-            level().addParticle(new DustParticleOptions(new Vector3f(0.5F * shade, 0.62F * shade, 0.2F * shade), 3 + random.nextFloat()), true,
-                    cell.getX() + random.nextDouble(), cell.getY() + random.nextDouble() * 0.9, cell.getZ() + random.nextDouble(), 0, 0, 0);
+            level().addParticle(ModParticles.GAS, true, cell.getX() + random.nextDouble(), cell.getY() + 0.2 + random.nextDouble() * 0.7, cell.getZ() + random.nextDouble(), 0, 0, 0);
         }
     }
 

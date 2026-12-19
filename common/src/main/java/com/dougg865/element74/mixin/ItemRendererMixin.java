@@ -39,14 +39,14 @@ public abstract class ItemRendererMixin {
         if (stack.getItem() instanceof HarpoonGunItem) {
             float loaded = context.firstPerson() ? BladeSpin.loaded(ModItems.HARPOON_GUN, ModItems.HARPOON) : 1;
             // El arpón entra desde delante al recargar.
-            if (loaded > 0) element74$part(ModItems.HARPOON, 8, 11.2F, 1 - (1 - loaded) * 10, 1, pose, buffers, light, overlay);
+            if (loaded > 0) element74$part(ModItems.HARPOON, 8, 9.5F, 1 - (1 - loaded) * 10, 1, pose, buffers, light, overlay);
             return;
         }
         if (stack.getItem() instanceof DisposableLauncherItem) {
             LocalPlayer player = Minecraft.getInstance().player;
             boolean hand = context.firstPerson() && player != null;
             float out = hand ? DisposableLauncherItem.deployed(player, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)) : context.name().startsWith("THIRD") ? 1 : 0;
-            element74$part(ModItems.EMPTY_TUBE, 8, 8, 8 + 7 * out, 0.84F, pose, buffers, light, overlay);
+            element74$part(ModItems.EMPTY_TUBE, 8, 8, 5 - 8 * out, 1, pose, buffers, light, overlay);
             return;
         }
         if (!(stack.getItem() instanceof SawLauncherItem)) return;

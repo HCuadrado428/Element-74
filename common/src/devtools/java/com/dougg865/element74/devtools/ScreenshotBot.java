@@ -552,7 +552,13 @@ public class ScreenshotBot {
         step(2, this::thirdPerson);
         shot(15, "61_arpon_tercera");
         step(2, () -> {
+            mc.player.setYRot(60);
+            mc.player.yBodyRot = 0;
+        });
+        shot(3, "61b_arpon_lado");
+        step(2, () -> {
             firstPerson();
+            command("tp @p 0.5 -60 0.5 0 10");
             command("item replace entity @p weapon.mainhand with element74:napalm_launcher");
         });
         shot(20, "62_napalm_plegado");
@@ -560,6 +566,11 @@ public class ScreenshotBot {
         shot(20, "63_napalm_listo");
         step(2, this::thirdPerson);
         shot(10, "64_napalm_tercera");
+        step(2, () -> {
+            mc.player.setYRot(60);
+            mc.player.yBodyRot = 0;
+        });
+        shot(3, "64b_napalm_lado");
         step(2, () -> {
             firstPerson();
             command("tp @p 0.5 -58 -3.5 0 12");

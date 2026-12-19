@@ -1,5 +1,6 @@
 package com.dougg865.element74.neoforge;
 
+import com.dougg865.element74.registry.ModParticles;
 import com.dougg865.element74.network.FistPayload;
 import com.dougg865.element74.item.JetChestplateRecipe;
 import com.dougg865.element74.network.GlidePayload;
@@ -41,6 +42,7 @@ public class Element74NeoForge {
         event.register(Registries.ITEM, helper -> ModItems.register((name, item) -> helper.register(Element74.id(name), item)));
         event.register(Registries.RECIPE_SERIALIZER, helper -> helper.register(Element74.id("jet_chestplate"), JetChestplateRecipe.SERIALIZER));
         event.register(Registries.MOB_EFFECT, helper -> ModEffects.register((name, effect) -> helper.register(Element74.id(name), effect)));
+        event.register(Registries.PARTICLE_TYPE, helper -> ModParticles.register((name, type) -> helper.register(Element74.id(name), type)));
         event.register(Registries.ENTITY_TYPE, helper -> ModEntities.register((name, type) -> helper.register(Element74.id(name), type)));
         event.register(Registries.CREATIVE_MODE_TAB, helper -> helper.register(Element74.id("main"), ModItems.createTab()));
     }

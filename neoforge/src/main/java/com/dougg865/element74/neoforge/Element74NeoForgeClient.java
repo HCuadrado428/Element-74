@@ -1,5 +1,8 @@
 package com.dougg865.element74.neoforge;
 
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import com.dougg865.element74.client.GasParticle;
+import com.dougg865.element74.registry.ModParticles;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import com.dougg865.element74.client.ClientConfig;
 import com.dougg865.element74.client.Hud;
@@ -30,6 +33,7 @@ public class Element74NeoForgeClient {
                 event.registerEntityRenderer(type, provider);
             }
         }));
+        bus.addListener((RegisterParticleProvidersEvent event) -> event.registerSpriteSet(ModParticles.GAS, GasParticle.Provider::new));
         ClientConfig.load();
         NeoForge.EVENT_BUS.addListener((RenderGuiEvent.Post event) -> Hud.render(event.getGuiGraphics()));
         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> ClientHooks.tick(Minecraft.getInstance()));

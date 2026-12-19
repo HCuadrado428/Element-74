@@ -1966,6 +1966,7 @@ public class ModGameTests {
 
     private static void disposable(GameTestHelper helper) {
         ServerPlayer player = boxer(helper, 2.5);
+        player.setGameMode(GameType.SURVIVAL);
         player.setXRot(-80);
         ItemStack stack = new ItemStack(ModItems.FOAM_LAUNCHER);
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);

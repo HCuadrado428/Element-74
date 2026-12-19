@@ -1,5 +1,7 @@
 package com.dougg865.element74.gametest;
 
+import net.minecraft.world.entity.item.ItemEntity;
+import com.dougg865.element74.entity.TubeEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 import com.dougg865.element74.registry.ModBlocks;
@@ -196,6 +198,8 @@ public class ModGameTests {
         add(tests, "foam_traps_without_hurting", ModGameTests::foamTraps);
         add(tests, "foam_keeps_blocks", ModGameTests::foamBlocks);
         add(tests, "disposable_leaves_tube", ModGameTests::disposable);
+        add(tests, "tube_gets_stuck_on_head", ModGameTests::tubeOnHead);
+        add(tests, "tube_bounces_off_body_and_helmet", ModGameTests::tubeBounces);
         return tests;
     }
 
@@ -1979,5 +1983,52 @@ public class ModGameTests {
         helper.assertTrue(rockets.size() == 1, "Cohetes: " + rockets.size());
         rockets.get(0).discard();
         finish(helper, player);
+    }
+
+    private static void throwTube(GameTestHelper helper, ServerPlayer player, Vec3 from, Vec3 motion) {
+        TubeEntity tube = new TubeEntity(ModEntities.TUBE, helper.getLevel());
+        tube.throwFrom(player, true);
+        tube.setPos(helper.absoluteVec(from));
+        tube.setDeltaMovement(motion);
+        helper.getLevel().addFreshEntity(tube);
+    }
+
+    private static int droppedTubes(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(new BlockPos(5, 3, 5))).inflate(8), e -> e.getItem().is(ModItems.EMPTY_TUBE)).size();
+    }
+
+    private static void tubeOnHead(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = boxer(helper, 1.5);
+        Mob target = mob(helper, EntityType.HUSK, 5.5, 5.5);
+        target.setTarget(player);
+        throwTube(helper, player, new Vec3(3, 3.65, 5.5), new Vec3(1, 0, 0));
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(target.getItemBySlot(EquipmentSlot.HEAD).is(ModItems.EMPTY_TUBE), "No se le encaja");
+            helper.assertTrue(target.getTarget() == null, "Sigue viendo");
+            helper.assertTrue(droppedTubes(helper) == 0, "Se duplica");
+        });
+        helper.runAfterDelay(140, () -> {
+            helper.assertTrue(target.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "No se le sale");
+            helper.assertTrue(droppedTubes(helper) == 1, "Tubos en el suelo: " + droppedTubes(helper));
+            finish(helper, player);
+        });
+    }
+
+    private static void tubeBounces(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = boxer(helper, 1.5);
+        Mob legs = mob(helper, EntityType.HUSK, 5.5, 3.5);
+        Mob helmet = mob(helper, EntityType.HUSK, 5.5, 7.5);
+        helmet.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        throwTube(helper, player, new Vec3(4, 2.5, 3.5), new Vec3(1, 0, 0));
+        throwTube(helper, player, new Vec3(4, 3.65, 7.5), new Vec3(1, 0, 0));
+        helper.runAfterDelay(10, () -> {
+            helper.assertTrue(legs.getHealth() < legs.getMaxHealth() && helmet.getHealth() < helmet.getMaxHealth(), "No pega");
+            helper.assertTrue(legs.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "Se encaja dando en las piernas");
+            helper.assertTrue(helmet.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET), "Le quita el casco");
+            helper.assertTrue(droppedTubes(helper) == 2, "Tubos: " + droppedTubes(helper));
+            finish(helper, player);
+        });
     }
 }

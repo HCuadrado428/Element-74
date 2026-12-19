@@ -208,7 +208,7 @@
   "item.element74.harpoon": "Toxic Harpoon",
   "item.element74.napalm_launcher": "Disposable Napalm",
   "item.element74.foam_launcher": "Disposable Foam",
-  "item.element74.empty_tube": "Empty Tube",
+  "item.element74.empty_tube": "Spent Tube",
   "block.element74.napalm_fire": "Napalm",
   "block.element74.foam": "Hardened Foam",
   "entity.element74.harpoon": "Toxic Harpoon",
@@ -227,8 +227,8 @@
   "tooltip.element74.napalm_launcher": "One shot: sticky fire that never burns blocks",
   "tooltip.element74.foam_launcher": "One shot: foam that hardens and traps",
   "tooltip.element74.disposable.fire": "Hold right click: unfold. Release: fire",
-  "tooltip.element74.disposable.tube": "You keep the tube: throw it or reload it",
-  "tooltip.element74.empty_tube": "Right click: to the head",
+  "tooltip.element74.disposable.tube": "Once spent, throw it at someone",
+  "tooltip.element74.empty_tube": "Right click: to the head. A good hit gets it stuck on",
   "death.attack.element74.harpoon": "%1$s was skewered",
   "death.attack.element74.harpoon.player": "%1$s was skewered by %2$s",
   "death.attack.element74.gas": "%1$s breathed the wrong air",
@@ -250,5 +250,10 @@
   "subtitles.element74.rocket_shoot": "Rocket launches",
   "subtitles.element74.napalm_burst": "Napalm bursts",
   "subtitles.element74.foam_burst": "Foam swells",
-  "subtitles.element74.tube_bonk": "Bonk"
+  "subtitles.element74.tube_bonk": "Bonk",
+  "item.element74.tube_part": "Tube Part",
+  "effect.element74.tubed": "Tubed",
+  "subtitles.element74.tube_pop": "Tube pops off",
+  "advancement.element74.new_hat": "New Hat",
+  "advancement.element74.new_hat.desc": "Get a spent tube stuck on someone's head"
 }

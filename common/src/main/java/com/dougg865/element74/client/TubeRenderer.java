@@ -30,6 +30,7 @@ public class TubeRenderer extends EntityRenderer<TubeEntity> {
         pose.translate(0, entity.getBbHeight() / 2, 0);
         pose.mulPose(Axis.YP.rotationDegrees(180 - entity.getYRot()));
         pose.mulPose(Axis.XP.rotationDegrees((entity.tickCount + Mth.clamp(partialTick, 0, 1)) * -35));
+        pose.scale(0.66F, 0.66F, 0.66F);
         items.renderStatic(stack, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, entity.level(), entity.getId());
         pose.popPose();
         super.render(entity, yaw, partialTick, pose, buffers, light);

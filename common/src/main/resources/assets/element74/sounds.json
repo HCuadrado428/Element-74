@@ -428,5 +428,15 @@
         "pitch": 1.9
       }
     ]
+  },
+  "tube_pop": {
+    "subtitle": "subtitles.element74.tube_pop",
+    "sounds": [
+      {
+        "name": "minecraft:entity.chicken.egg",
+        "type": "event",
+        "pitch": 0.6
+      }
+    ]
   }
 }

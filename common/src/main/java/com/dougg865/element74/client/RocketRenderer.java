@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
 
 public class RocketRenderer extends EntityRenderer<RocketEntity> {
     private final ItemRenderer items;
-    private final ItemStack stack = new ItemStack(ModItems.EMPTY_TUBE);
+    private final ItemStack stack = new ItemStack(ModItems.TUBE_PART);
 
     public RocketRenderer(EntityRendererProvider.Context context) {
         super(context);

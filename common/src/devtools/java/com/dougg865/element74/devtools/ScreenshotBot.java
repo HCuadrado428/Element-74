@@ -648,6 +648,24 @@ public class ScreenshotBot {
             command("item replace entity @p weapon.mainhand with element74:empty_tube");
         });
         shot(20, "73_tubo");
+        step(2, () -> {
+            command("difficulty normal");
+            command("time set 18000");
+            command("effect give @p minecraft:night_vision infinite 0 true");
+            command("summon minecraft:zombie 0.5 -60 1.5 {NoAI:1b,Rotation:[180f,0f],ArmorItems:[{},{},{},{id:\"element74:empty_tube\",count:1}]}");
+            command("summon minecraft:villager 2.2 -60 2.0 {NoAI:1b,Rotation:[150f,0f],ArmorItems:[{},{},{},{id:\"element74:empty_tube\",count:1}]}");
+            command("summon minecraft:skeleton -1.3 -60 2.0 {NoAI:1b,Rotation:[210f,0f]}");
+            command("tp @p 0.5 -59.4 -3.5 0 5");
+        });
+        shot(25, "74_tubo_cabeza");
+        step(2, () -> {
+            command("tp @p -1.3 -60 -2 0 -1");
+            command("item replace entity @p weapon.mainhand with element74:empty_tube");
+        });
+        step(20, () -> mc.options.keyUse.setDown(true));
+        step(1, () -> mc.options.keyUse.setDown(false));
+        shot(2, "75_tubo_vuela");
+        shot(12, "76_tubo_encajado");
         step(10, () -> {});
     }
 

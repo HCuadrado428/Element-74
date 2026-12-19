@@ -208,7 +208,7 @@
   "item.element74.harpoon": "Arpón tóxico",
   "item.element74.napalm_launcher": "Napalm desechable",
   "item.element74.foam_launcher": "Espuma desechable",
-  "item.element74.empty_tube": "Tubo vacío",
+  "item.element74.empty_tube": "Tubo gastado",
   "block.element74.napalm_fire": "Napalm",
   "block.element74.foam": "Espuma endurecida",
   "entity.element74.harpoon": "Arpón tóxico",
@@ -227,8 +227,8 @@
   "tooltip.element74.napalm_launcher": "Un tiro: fuego pegajoso que no quema bloques",
   "tooltip.element74.foam_launcher": "Un tiro: espuma que se endurece y atrapa",
   "tooltip.element74.disposable.fire": "Mantener clic derecho: desplegar. Soltar: disparar",
-  "tooltip.element74.disposable.tube": "Te quedas con el tubo: lánzalo o recárgalo",
-  "tooltip.element74.empty_tube": "Clic derecho: a la cabeza",
+  "tooltip.element74.disposable.tube": "Al gastarse, tíraselo a alguien",
+  "tooltip.element74.empty_tube": "Clic derecho: a la cabeza. Si aciertas, se le queda puesto",
   "death.attack.element74.harpoon": "%1$s acabó ensartado",
   "death.attack.element74.harpoon.player": "%2$s ensartó a %1$s",
   "death.attack.element74.gas": "%1$s respiró lo que no debía",
@@ -250,5 +250,10 @@
   "subtitles.element74.rocket_shoot": "Cohete sale",
   "subtitles.element74.napalm_burst": "Napalm revienta",
   "subtitles.element74.foam_burst": "Espuma se hincha",
-  "subtitles.element74.tube_bonk": "Tubazo"
+  "subtitles.element74.tube_bonk": "Tubazo",
+  "item.element74.tube_part": "Pieza de tubo",
+  "effect.element74.tubed": "Entubado",
+  "subtitles.element74.tube_pop": "Tubo se suelta",
+  "advancement.element74.new_hat": "Sombrero nuevo",
+  "advancement.element74.new_hat.desc": "Encájale un tubo gastado a alguien en la cabeza"
 }

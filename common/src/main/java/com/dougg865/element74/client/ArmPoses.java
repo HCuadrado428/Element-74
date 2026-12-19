@@ -1,5 +1,6 @@
 package com.dougg865.element74.client;
 
+import com.dougg865.element74.item.EmptyTubeItem;
 import net.minecraft.world.phys.Vec3;
 import com.dougg865.element74.item.DisposableLauncherItem;
 import com.dougg865.element74.item.HarpoonGunItem;
@@ -37,6 +38,7 @@ public final class ArmPoses {
             boolean right = rightHanded == (hand == InteractionHand.MAIN_HAND);
             if (item instanceof NailGunItem) nailGun(model, right);
             else if (item instanceof DisposableLauncherItem) shoulder(model, right, entity.getUsedItemHand() == hand ? deployed : 0);
+            else if (item instanceof EmptyTubeItem) shoulder(model, right, 0);
             else if (item instanceof GauntletItem && entity.isUsingItem() && entity.getUsedItemHand() == hand) Fists.windUp(model, right, GauntletItem.charge(entity, age - (float) Math.floor(age)), age);
         }
         Fists.pose(model, entity, age);

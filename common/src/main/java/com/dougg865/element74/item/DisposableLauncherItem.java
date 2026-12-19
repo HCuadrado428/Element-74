@@ -57,12 +57,9 @@ public class DisposableLauncherItem extends Item {
         level.addFreshEntity(rocket);
         level.playSound(null, player.blockPosition(), ModSounds.ROCKET_SHOOT, SoundSource.PLAYERS, 1.5F, 1);
         ImpactPayload.send(player, 0.35F);
-        if (player.getAbilities().instabuild) return;
-        InteractionHand hand = player.getUsedItemHand();
-        stack.shrink(1);
-        ItemStack tube = new ItemStack(ModItems.EMPTY_TUBE);
-        if (stack.isEmpty()) player.setItemInHand(hand, tube);
-        else player.getInventory().placeItemBackInInventory(tube);
+        // También en creativo: lo gracioso es tirarlo después.
+        player.setItemInHand(player.getUsedItemHand(), new ItemStack(ModItems.EMPTY_TUBE));
+        player.getCooldowns().addCooldown(ModItems.EMPTY_TUBE, 6);
     }
 
     @Override

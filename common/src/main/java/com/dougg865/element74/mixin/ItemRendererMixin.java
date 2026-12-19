@@ -43,11 +43,17 @@ public abstract class ItemRendererMixin {
             if (loaded > 0) element74$part(ModItems.HARPOON, 8, 9.5F, 1 - (1 - loaded) * 10, 1, pose, buffers, light, overlay);
             return;
         }
+        if (stack.is(ModItems.EMPTY_TUBE)) {
+            // Gastado se queda desplegado, menos donde no cabe.
+            boolean folded = context == ItemDisplayContext.GUI || context == ItemDisplayContext.HEAD;
+            element74$part(ModItems.TUBE_PART, 8, 8, folded ? 5 : -3, 1, pose, buffers, light, overlay);
+            return;
+        }
         if (stack.getItem() instanceof DisposableLauncherItem) {
             LocalPlayer player = Minecraft.getInstance().player;
             boolean hand = context.firstPerson() && player != null;
             float out = hand ? DisposableLauncherItem.deployed(player, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)) : context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND ? ArmPoses.deployed() : 0;
-            element74$part(ModItems.EMPTY_TUBE, 8, 8, 5 - 8 * out, 1, pose, buffers, light, overlay);
+            element74$part(ModItems.TUBE_PART, 8, 8, 5 - 8 * out, 1, pose, buffers, light, overlay);
             return;
         }
         if (!(stack.getItem() instanceof SawLauncherItem)) return;

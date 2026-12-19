@@ -46,9 +46,11 @@ public final class ModItems {
     public static final Item DRONE = add("drone", new DroneItem(new Item.Properties().durability(DroneItem.DURABILITY)));
     public static final Item HARPOON_GUN = add("harpoon_gun", new HarpoonGunItem(new Item.Properties().durability(300)));
     public static final Item HARPOON = add("harpoon", new Item(new Item.Properties().stacksTo(16)));
-    public static final Item NAPALM_LAUNCHER = add("napalm_launcher", new DisposableLauncherItem(RocketEntity.Load.NAPALM, new Item.Properties().stacksTo(4)));
-    public static final Item FOAM_LAUNCHER = add("foam_launcher", new DisposableLauncherItem(RocketEntity.Load.FOAM, new Item.Properties().stacksTo(4)));
+    public static final Item NAPALM_LAUNCHER = add("napalm_launcher", new DisposableLauncherItem(RocketEntity.Load.NAPALM, new Item.Properties().stacksTo(1)));
+    public static final Item FOAM_LAUNCHER = add("foam_launcher", new DisposableLauncherItem(RocketEntity.Load.FOAM, new Item.Properties().stacksTo(1)));
     public static final Item EMPTY_TUBE = add("empty_tube", new EmptyTubeItem(new Item.Properties().stacksTo(16)));
+    /** La parte que se desliza al desplegar los tubos. Solo existe para dibujarla: no sale en la pestaña. */
+    public static final Item TUBE_PART = add("tube_part", new Item(new Item.Properties()));
     public static final Item WOLFRAM_HELMET = add("wolfram_helmet", new WolframArmorItem(ArmorItem.Type.HELMET));
     public static final Item WOLFRAM_CHESTPLATE = add("wolfram_chestplate", new WolframArmorItem(ArmorItem.Type.CHESTPLATE));
     public static final Item WOLFRAM_LEGGINGS = add("wolfram_leggings", new WolframArmorItem(ArmorItem.Type.LEGGINGS));
@@ -79,7 +81,7 @@ public final class ModItems {
                 .title(Component.translatable("itemGroup.element74"))
                 .icon(() -> new ItemStack(SAW_LAUNCHER))
                 .displayItems((params, out) -> {
-                    ALL.values().forEach(out::accept);
+                    ALL.values().stream().filter(item -> item != TUBE_PART).forEach(out::accept);
                     params.holders().lookupOrThrow(Registries.ENCHANTMENT).listElements()
                             .filter(e -> e.key().location().getNamespace().equals(Element74.MOD_ID))
                             .forEach(e -> out.accept(EnchantedBookItem.createForEnchantment(new EnchantmentInstance(e, e.value().getMaxLevel()))));

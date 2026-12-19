@@ -64,6 +64,7 @@ public final class ModSounds {
     public static final SoundEvent NAPALM_BURST = add("napalm_burst");
     public static final SoundEvent FOAM_BURST = add("foam_burst");
     public static final SoundEvent TUBE_BONK = add("tube_bonk");
+    public static final SoundEvent TUBE_POP = add("tube_pop");
 
     private ModSounds() {}
 

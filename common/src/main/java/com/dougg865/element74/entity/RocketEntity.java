@@ -61,6 +61,16 @@ public class RocketEntity extends OwnedProjectile {
     }
 
     @Override
+    protected boolean isInFlight() {
+        return true;
+    }
+
+    @Override
+    protected void relaunch(Vec3 direction) {
+        launch(direction);
+    }
+
+    @Override
     public void tick() {
         super.tick();
         if (steer()) face();
@@ -72,6 +82,8 @@ public class RocketEntity extends OwnedProjectile {
                 face();
                 return;
             }
+            // Lleva la llama fuera: el gas no espera a que llegue.
+            GasCloudEntity.igniteAlong(server, from, to);
             LivingEntity target = firstHit(from, to);
             if (target != null) {
                 setPos(target.getBoundingBox().getCenter());

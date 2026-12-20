@@ -329,11 +329,12 @@ public class StickyMineEntity extends OwnedProjectile {
 
     /** Solo en el aire: recién lanzada o saltando al detonarla. Una mina puesta no se mueve de su sitio. */
     public boolean canBePunchedBy(Player player) {
-        return isOwnedBy(player.getUUID()) && !punched && !isHidden() && !isAttached() && (isPrimed() || tickCount >= 4);
+        return !punched && !isHidden() && !isAttached() && (isPrimed() || !isOwnedBy(player.getUUID()) || tickCount >= 4);
     }
 
     /** Golpeada en pleno salto hace más daño y explota más fuerte. */
     public void punch(Player player) {
+        setOwner(player);
         if (isPrimed()) power = PARRY_BOOST;
         fall();
         punched = true;

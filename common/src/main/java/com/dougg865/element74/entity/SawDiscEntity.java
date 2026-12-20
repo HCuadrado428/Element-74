@@ -1,5 +1,9 @@
 package com.dougg865.element74.entity;
 
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.sounds.SoundEvents;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.combat.Friendly;
@@ -144,16 +148,20 @@ public class SawDiscEntity extends OwnedProjectile {
         return entityData.get(MODE) == ORBITING;
     }
 
-    /** Al rojo: devuelto de un puñetazo. Más rápido, más daño, quema e ignora las minas. */
+    /** Al rojo: devuelto de un puñetazo o pasado por el fuego. Más rápido, más daño, quema e ignora las minas. */
     public boolean isHot() {
         return entityData.get(HOT);
     }
 
     public boolean canBeParriedBy(Player player) {
-        return !isStuck() && entityData.get(MODE) != HELD && isOwnedBy(player.getUUID()) && tickCount >= 4;
+        // Las de otro, solo al vuelo: las que giran en su mina o rebotan en su bola son suyas.
+        if (!isOwnedBy(player.getUUID())) return canBeCaged();
+        return !isStuck() && entityData.get(MODE) != HELD && tickCount >= 4;
     }
 
     public void parry(Player player) {
+        setOwner(player);
+        seek(null);
         entityData.set(HOT, true);
         entityData.set(MINE, -1);
         setMode(HELD);
@@ -289,6 +297,7 @@ public class SawDiscEntity extends OwnedProjectile {
         // La bola puede estar rodando: si lo ha dejado fuera, lo arrastra con ella.
         Vec3 pos = cage == null ? position() : cage.keepInside(position());
         double remaining = getDeltaMovement().length();
+        if (level() instanceof ServerLevel server) touchFire(server, pos, pos.add(getDeltaMovement()));
         // Varios tramos por tick: en una esquina rebota en las dos caras sin atravesarla.
         for (int i = 0; i < 4 && remaining > 1.0E-3; i++) {
             Vec3 direction = getDeltaMovement().normalize();
@@ -331,6 +340,26 @@ public class SawDiscEntity extends OwnedProjectile {
         }
         setPos(pos);
         if (level().isClientSide && isHot()) level().addParticle(ParticleTypes.FLAME, getX(), getY() + 0.1, getZ(), 0, 0, 0);
+    }
+
+    /** Cruzar fuego o lava la pone al rojo. Ya al rojo, prende el gas por el que pase. */
+    private void touchFire(ServerLevel server, Vec3 from, Vec3 to) {
+        if (!isHot() && crossesFire(server, from, to)) {
+            entityData.set(HOT, true);
+            launch(getDeltaMovement());
+            server.sendParticles(ParticleTypes.FLAME, from.x, from.y, from.z, 12, 0.2, 0.1, 0.2, 0.05);
+            server.playSound(null, from.x, from.y, from.z, SoundEvents.FIRECHARGE_USE, getSoundSource(), 0.8F, 1.2F);
+        }
+        if (isHot()) GasCloudEntity.igniteAlong(server, from, to);
+    }
+
+    private static boolean crossesFire(ServerLevel server, Vec3 from, Vec3 to) {
+        int steps = Math.max(1, (int) Math.ceil(from.distanceTo(to) * 2));
+        for (int i = 0; i <= steps; i++) {
+            BlockState state = server.getBlockState(BlockPos.containing(from.lerp(to, (double) i / steps)));
+            if (state.is(BlockTags.FIRE) || state.getFluidState().is(FluidTags.LAVA)) return true;
+        }
+        return false;
     }
 
     private static boolean isFalling(int ticks) {
@@ -417,6 +446,7 @@ public class SawDiscEntity extends OwnedProjectile {
         setDeltaMovement(next.subtract(from));
         setPos(next);
 
+        if (level() instanceof ServerLevel server) touchFire(server, from, next);
         if (scraping) scrape(wall);
         if (!level().isClientSide) {
             hitAlong(clear ? from : next, next, Config.get().discOrbitDamage);

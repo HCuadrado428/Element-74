@@ -33,7 +33,7 @@
   "tooltip.element74.nail_gun.fire": "Hold right click: fire nails",
   "tooltip.element74.nail_gun.pin": "3 nails in a row pin the enemy",
   "tooltip.element74.hydraulic_gauntlet.punch": "Hold and release right click: punch",
-  "tooltip.element74.hydraulic_gauntlet.parry": "Punch your blades or a projectile to send it back",
+  "tooltip.element74.hydraulic_gauntlet.parry": "Punch whatever is thrown at you to send it back. Works on your own saws too",
   "tooltip.element74.wolfram_token": "Shoot it in mid-air: the shot chases the nearest enemy",
   "death.attack.element74.nail": "%1$s was nailed",
   "death.attack.element74.nail.player": "%1$s was nailed by %2$s",
@@ -276,5 +276,7 @@
   "element74.settings.damage": "Damage",
   "element74.settings.rules": "Limits and timers",
   "element74.settings.display": "My screen",
-  "element74.settings.locked": "Only an operator can change damage and limits"
+  "element74.settings.locked": "Only an operator can change damage and limits",
+  "tooltip.element74.hydraulic_gauntlet.drive": "Drives the harpoon deeper into a pinned enemy",
+  "tooltip.element74.saw_launcher.fire_heat": "Flying through fire makes it red-hot"
 }

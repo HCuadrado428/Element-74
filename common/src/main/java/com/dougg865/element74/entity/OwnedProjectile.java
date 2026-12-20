@@ -23,6 +23,7 @@ import java.util.UUID;
 public abstract class OwnedProjectile extends Entity implements TraceableEntity {
     private static final double PICK_UP_RANGE = 2;
     private static final int SEEK_TICKS = 40;
+    private static final float RETURN_POWER = 1.5F;
 
     private UUID ownerId;
     /** Falso si se lanzó en creativo: no devuelve objeto. */
@@ -48,6 +49,27 @@ public abstract class OwnedProjectile extends Entity implements TraceableEntity 
     public Entity getOwner() {
         return ownerId != null && level() instanceof ServerLevel server ? server.getEntity(ownerId) : null;
     }
+
+    /** Verdadero si va por el aire y un puñetazo de otro lo puede devolver. */
+    protected boolean isInFlight() {
+        return false;
+    }
+
+    public final boolean canBeReturnedBy(Player player) {
+        return isAlive() && isInFlight() && !isOwnedBy(player.getUUID());
+    }
+
+    /** Un puñetazo lo devuelve: pasa a ser de quien lo golpea, sale recto hacia su mira y pega más. */
+    public void returnBy(Player player) {
+        setOwner(player);
+        seek(null);
+        power *= RETURN_POWER;
+        tickCount = 0;
+        setPos(player.getEyePosition().add(player.getLookAngle().scale(0.8)));
+        relaunch(player.getLookAngle());
+    }
+
+    protected void relaunch(Vec3 direction) {}
 
     public void seek(Entity target) {
         seeking = target;

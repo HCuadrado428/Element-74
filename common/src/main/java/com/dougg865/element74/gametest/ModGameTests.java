@@ -191,6 +191,11 @@ public class ModGameTests {
         add(tests, "gas_fills_holes", ModGameTests::gasHoles);
         add(tests, "gas_confuses_mobs", ModGameTests::gasConfuses);
         add(tests, "gas_explodes_with_fire", ModGameTests::gasExplodes);
+        add(tests, "punch_returns_foreign_harpoon", ModGameTests::returnHarpoon);
+        add(tests, "punch_returns_foreign_disc", ModGameTests::returnDisc);
+        add(tests, "fire_heats_discs", ModGameTests::fireHeatsDisc);
+        add(tests, "hot_disc_ignites_gas", ModGameTests::hotDiscGas);
+        add(tests, "punch_drives_harpoon_in", ModGameTests::driveHarpoon);
         add(tests, "gas_respects_shield", ModGameTests::gasShield);
         add(tests, "napalm_burns_people_not_blocks", ModGameTests::napalmBlocks);
         add(tests, "napalm_sticks_and_trails", ModGameTests::napalmTrail);
@@ -1782,6 +1787,102 @@ public class ModGameTests {
         BlockPos center = helper.absolutePos(new BlockPos(5, 4, 5));
         for (BlockPos pos : BlockPos.betweenClosed(center.offset(-7, -5, -7), center.offset(7, 6, 7))) if (helper.getLevel().getBlockState(pos).is(block)) count++;
         return count;
+    }
+
+    private static void returnHarpoon(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 2.5);
+        LivingEntity shooter = dummy(helper, 8.5, 5.5);
+        HarpoonEntity harpoon = new HarpoonEntity(ModEntities.HARPOON, helper.getLevel());
+        harpoon.setOwner(shooter);
+        harpoon.setPos(helper.absoluteVec(new Vec3(4.2, 3.5, 5.5)));
+        harpoon.launch(new Vec3(-1, 0, 0));
+        helper.getLevel().addFreshEntity(harpoon);
+        helper.assertTrue(GauntletItem.hasParryTarget(player), "No avisa");
+        helper.assertTrue(GauntletItem.parry(player), "No lo devuelve");
+        helper.assertTrue(harpoon.isOwnedBy(player.getUUID()) && harpoon.getDeltaMovement().x > 1, "No vuelve: " + harpoon.getDeltaMovement());
+        helper.runAfterDelay(8, () -> {
+            float damage = shooter.getMaxHealth() - shooter.getHealth();
+            helper.assertTrue(damage > Config.get().harpoonDamage, "A quien lo lanzó le hace " + damage);
+            helper.getLevel().getEntitiesOfClass(GasCloudEntity.class, player.getBoundingBox().inflate(12)).forEach(GasCloudEntity::discard);
+            finish(helper, player);
+        });
+    }
+
+    private static void returnDisc(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 2.5);
+        LivingEntity shooter = dummy(helper, 8.5, 5.5);
+        SawDiscEntity disc = disc(helper, shooter.getUUID(), 4.2, 3.5, 5.5, new Vec3(-1, 0, 0));
+        helper.assertTrue(GauntletItem.parry(player), "No la devuelve");
+        helper.runAfterDelay(10, () -> {
+            helper.assertTrue(disc.isOwnedBy(player.getUUID()) && disc.isHot(), "Sigue siendo del otro");
+            helper.assertTrue(shooter.getHealth() < shooter.getMaxHealth(), "No le da");
+            disc.discard();
+            finish(helper, player);
+        });
+    }
+
+    private static void fireHeatsDisc(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = distantPlayer(helper);
+        helper.setBlock(5, 2, 5, Blocks.FIRE);
+        SawDiscEntity disc = disc(helper, player.getUUID(), 2.5, 2.4, 5.5, new Vec3(1, 0, 0));
+        helper.assertFalse(disc.isHot(), "Sale ya al rojo");
+        helper.runAfterDelay(6, () -> {
+            helper.assertTrue(disc.isHot(), "El fuego no la calienta");
+            helper.assertTrue(disc.getDeltaMovement().length() > SawDiscEntity.SPEED * 1.5, "No acelera");
+            disc.discard();
+            helper.setBlock(5, 2, 5, Blocks.AIR);
+            finish(helper, player);
+        });
+    }
+
+    private static void hotDiscGas(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = distantPlayer(helper);
+        GasCloudEntity.release(helper.getLevel(), helper.absoluteVec(new Vec3(6.5, 2.5, 5.5)), player);
+        GasCloudEntity[] cloud = new GasCloudEntity[1];
+        SawDiscEntity[] cold = new SawDiscEntity[1];
+        helper.runAfterDelay(15, () -> {
+            cloud[0] = helper.getLevel().getEntitiesOfClass(GasCloudEntity.class, new AABB(helper.absolutePos(new BlockPos(6, 2, 5))).inflate(3)).get(0);
+            cold[0] = disc(helper, player.getUUID(), 2.5, 2.5, 5.5, new Vec3(1, 0, 0));
+        });
+        helper.runAfterDelay(20, () -> {
+            helper.assertFalse(cloud[0].isBurning(), "Prende con una fría");
+            cold[0].discard();
+            helper.setBlock(3, 5, 5, Blocks.FIRE);
+            disc(helper, player.getUUID(), 3.5, 6.5, 5.5, new Vec3(0.35, -1, 0));
+        });
+        helper.runAfterDelay(26, () -> {
+            helper.assertTrue(cloud[0].isRemoved() || cloud[0].isBurning(), "No prende con una al rojo");
+            helper.getLevel().getEntities(ModEntities.SAW_DISC, d -> d.isOwnedBy(player.getUUID())).forEach(SawDiscEntity::discard);
+            helper.setBlock(3, 5, 5, Blocks.AIR);
+            finish(helper, player);
+        });
+    }
+
+    private static void driveHarpoon(GameTestHelper helper) {
+        floor(helper);
+        wall(helper, 7);
+        ServerPlayer player = boxer(helper, 3.5);
+        Mob target = mob(helper, EntityType.HUSK, 5.5, 5.5);
+        HarpoonEntity harpoon = new HarpoonEntity(ModEntities.HARPOON, helper.getLevel());
+        harpoon.shootFrom(player, true);
+        helper.getLevel().addFreshEntity(harpoon);
+        float[] health = new float[1];
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(HarpoonEntity.holding(target) == harpoon, "No lo tiene clavado");
+            target.heal(20);
+            target.clearFire();
+            health[0] = target.getHealth();
+            helper.assertTrue(harpoon.drive(1), "No entra");
+            float hurt = health[0] - target.getHealth();
+            helper.assertTrue(hurt > Config.get().harpoonWallDamage * 0.8, "Hundirlo hace " + hurt);
+            target.heal(20);
+            helper.assertTrue(harpoon.drive(1) && harpoon.drive(0) && !harpoon.drive(1), "Entra sin fin");
+            helper.getLevel().getEntitiesOfClass(GasCloudEntity.class, player.getBoundingBox().inflate(12)).forEach(GasCloudEntity::discard);
+            harpoon.discard();
+            finish(helper, player);
+        });
     }
 
     private static void harpoonWall(GameTestHelper helper) {

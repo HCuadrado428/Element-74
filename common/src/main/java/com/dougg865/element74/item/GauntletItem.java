@@ -1,5 +1,7 @@
 package com.dougg865.element74.item;
 
+import com.dougg865.element74.entity.OwnedProjectile;
+import com.dougg865.element74.entity.HarpoonEntity;
 import com.dougg865.element74.client.Fists;
 import com.dougg865.element74.network.FistPayload;
 import com.dougg865.element74.registry.ModSounds;
@@ -144,6 +146,11 @@ public class GauntletItem extends Item {
         Config config = Config.get();
         float damage = config.gauntletMinDamage + (config.gauntletMaxDamage - config.gauntletMinDamage) * charge;
         if (!target.hurt(ModDamage.source(player.level(), ModDamage.GAUNTLET, player, player), damage)) return false;
+        HarpoonEntity harpoon = HarpoonEntity.holding(target);
+        if (harpoon != null && harpoon.drive(charge)) {
+            ImpactPayload.send(player, 0.6F);
+            return true;
+        }
         double resistance = target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
         Vec3 look = player.getLookAngle();
         Vec3 flat = new Vec3(look.x, 0, look.z).normalize();
@@ -157,7 +164,7 @@ public class GauntletItem extends Item {
         return true;
     }
 
-    /** Devuelve el disco propio o el proyectil ajeno que venga de frente. */
+    /** Devuelve el disco propio o lo que otro te haya lanzado, si viene de frente. */
     public static boolean parry(ServerPlayer player) {
         AABB area = reachBox(player, parryReach(player));
         Vec3 look = player.getLookAngle();
@@ -172,6 +179,13 @@ public class GauntletItem extends Item {
             if (!inFront(player, mine, parryReach(player))) continue;
             mine.punch(player);
             parried(player, mine);
+            return true;
+        }
+        for (OwnedProjectile shot : player.level().getEntitiesOfClass(OwnedProjectile.class, area, o -> o.canBeReturnedBy(player))) {
+            if (!inFront(player, shot, parryReach(player))) continue;
+            shot.returnBy(player);
+            parried(player, shot);
+            Feats.award(player, Feats.RETURN_TO_SENDER);
             return true;
         }
         for (Projectile shot : player.level().getEntitiesOfClass(Projectile.class, area, p -> !(p instanceof FishingHook) && p.getOwner() != player)) {
@@ -192,6 +206,7 @@ public class GauntletItem extends Item {
         return !player.level().getEntities(player, reachBox(player, parryReach(player)), e -> {
             boolean target = e instanceof SawDiscEntity disc ? disc.canBeParriedBy(player)
                     : e instanceof StickyMineEntity mine ? mine.isPrimed() && mine.canBePunchedBy(player)
+                    : e instanceof OwnedProjectile own ? own.canBeReturnedBy(player)
                     : e instanceof Projectile shot && !(e instanceof FishingHook) && shot.getOwner() != player && e.getDeltaMovement().lengthSqr() > 0.01 && !e.onGround();
             return target && inFront(player, e, parryReach(player));
         }).isEmpty();
@@ -274,6 +289,7 @@ public class GauntletItem extends Item {
         ItemTooltip.append(lines, "hydraulic_gauntlet",
                 ItemTooltip.line("hydraulic_gauntlet", "punch"),
                 ItemTooltip.line("hydraulic_gauntlet", "key", Component.keybind("key.element74.punch")),
-                ItemTooltip.line("hydraulic_gauntlet", "parry"));
+                ItemTooltip.line("hydraulic_gauntlet", "parry"),
+                ItemTooltip.line("hydraulic_gauntlet", "drive"));
     }
 }

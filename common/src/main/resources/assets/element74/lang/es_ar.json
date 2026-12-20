@@ -33,7 +33,7 @@
   "tooltip.element74.nail_gun.fire": "Mantener clic derecho: dispara clavos",
   "tooltip.element74.nail_gun.pin": "3 clavos seguidos clavan al enemigo",
   "tooltip.element74.hydraulic_gauntlet.punch": "Mantener y soltar clic derecho: puñetazo",
-  "tooltip.element74.hydraulic_gauntlet.parry": "Golpea tus discos o un proyectil para devolverlo",
+  "tooltip.element74.hydraulic_gauntlet.parry": "Golpea a tiempo lo que te lancen: se lo devuelves. También vale con tus sierras",
   "tooltip.element74.wolfram_token": "Dispárale en el aire: el tiro va a por el enemigo más cercano",
   "death.attack.element74.nail": "%1$s acabó como un colador",
   "death.attack.element74.nail.player": "%2$s dejó a %1$s como un colador",
@@ -276,5 +276,7 @@
   "element74.settings.damage": "Daño",
   "element74.settings.rules": "Límites y tiempos",
   "element74.settings.display": "Mi pantalla",
-  "element74.settings.locked": "Solo un operador puede cambiar el daño y los límites"
+  "element74.settings.locked": "Solo un operador puede cambiar el daño y los límites",
+  "tooltip.element74.hydraulic_gauntlet.drive": "A un ensartado en la pared, le hunde el arpón",
+  "tooltip.element74.saw_launcher.fire_heat": "Si cruza fuego, se pone al rojo"
 }

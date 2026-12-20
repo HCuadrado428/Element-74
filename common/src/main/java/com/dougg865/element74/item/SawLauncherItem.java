@@ -136,6 +136,7 @@ public class SawLauncherItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         ItemTooltip.append(lines, "saw_launcher",
                 ItemTooltip.line("saw_launcher", "fire"),
+                ItemTooltip.line("saw_launcher", "fire_heat"),
                 ItemTooltip.line("saw_launcher", "grind"),
                 ItemTooltip.line("saw_launcher", "tree"));
     }

@@ -42,7 +42,13 @@ public class HarpoonEntity extends OwnedProjectile {
     private static final byte FLYING = 0, CARRYING = 1, STUCK = 2;
     private static final EntityDataAccessor<Byte> STATE = SynchedEntityData.defineId(HarpoonEntity.class, EntityDataSerializers.BYTE);
 
+    /** Golpes que admite antes de no dar más de sí. */
+    private static final int MAX_DRIVES = 3;
+    private static final double DRIVE_DEPTH = 0.12;
     private LivingEntity carried;
+    /** A quien tiene clavado en la pared. */
+    private LivingEntity pinned;
+    private int drives;
     private Vec3 heading = Vec3.ZERO;
     private int carryTicks;
     private BlockPos stuckIn;
@@ -88,6 +94,16 @@ public class HarpoonEntity extends OwnedProjectile {
 
     public boolean isCarrying() {
         return entityData.get(STATE) == CARRYING;
+    }
+
+    @Override
+    protected boolean isInFlight() {
+        return !isStuck() && !isCarrying();
+    }
+
+    @Override
+    protected void relaunch(Vec3 direction) {
+        launch(direction);
     }
 
     @Override
@@ -219,7 +235,30 @@ public class HarpoonEntity extends OwnedProjectile {
             dropAsItem();
         } else {
             stick(wall);
+            pinned = carried;
         }
+    }
+
+    /** El arpón que tiene a alguien clavado, o null. */
+    public static HarpoonEntity holding(LivingEntity target) {
+        if (!target.hasEffect(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(ModEffects.HUNG))) return null;
+        for (HarpoonEntity harpoon : target.level().getEntitiesOfClass(HarpoonEntity.class, target.getBoundingBox().inflate(2), h -> h.isStuck() && h.pinned == target)) return harpoon;
+        return null;
+    }
+
+    /** Un puñetazo al ensartado se lo hunde más: más daño y más rato colgado. Falso si ya no entra más. */
+    public boolean drive(float charge) {
+        if (drives >= MAX_DRIVES || !(level() instanceof ServerLevel server)) return false;
+        drives++;
+        setPos(position().add(Vec3.directionFromRotation(-getXRot(), -getYRot()).scale(DRIVE_DEPTH)));
+        pinned.hurt(ModDamage.source(server, ModDamage.HARPOON, this, getOwner()), Config.get().harpoonWallDamage * (0.5F + 0.5F * charge));
+        Vec3 at = pinned.getBoundingBox().getCenter();
+        server.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 16, 0.2, 0.3, 0.2, 0.5);
+        playSound(ModSounds.HARPOON_PIN, 1.3F, 0.8F - drives * 0.1F);
+        if (!pinned.isAlive()) return true;
+        pinned.addEffect(new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(ModEffects.NAILED), PIN_TICKS));
+        pinned.addEffect(new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(ModEffects.HUNG), PIN_TICKS));
+        return true;
     }
 
     @Override

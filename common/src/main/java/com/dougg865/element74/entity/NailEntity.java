@@ -82,6 +82,16 @@ public class NailEntity extends OwnedProjectile {
     }
 
     @Override
+    protected boolean isInFlight() {
+        return !isStuck();
+    }
+
+    @Override
+    protected void relaunch(Vec3 direction) {
+        launch(direction);
+    }
+
+    @Override
     public void tick() {
         super.tick();
         if (isStuck()) {

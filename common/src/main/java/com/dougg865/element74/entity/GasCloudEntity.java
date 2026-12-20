@@ -92,6 +92,20 @@ public class GasCloudEntity extends OwnedProjectile {
         }
     }
 
+    /** Algo ardiendo cruza de un punto a otro. */
+    static void igniteAlong(ServerLevel level, Vec3 from, Vec3 to) {
+        List<? extends GasCloudEntity> clouds = level.getEntities(ModEntities.GAS_CLOUD, c -> c.isAlive() && !c.isBurning() && c.position().closerThan(from, RANGE + DEPTH + from.distanceTo(to)));
+        int steps = Math.max(1, (int) Math.ceil(from.distanceTo(to) * 2));
+        for (GasCloudEntity cloud : clouds) {
+            for (int i = 0; i <= steps; i++) {
+                Vec3 at = from.lerp(to, (double) i / steps);
+                if (!cloud.cells.contains(BlockPos.containing(at))) continue;
+                cloud.ignite(at);
+                break;
+            }
+        }
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(BURNING, false);

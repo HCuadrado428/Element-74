@@ -21,6 +21,8 @@ import java.util.UUID;
 
 /** Proyectil que recuerda a su dueño aunque esté lejos y que puede volver a ser objeto. */
 public abstract class OwnedProjectile extends Entity implements TraceableEntity {
+    private static final double PICK_UP_RANGE = 2;
+
     private UUID ownerId;
     /** Falso si se lanzó en creativo: no devuelve objeto. */
     protected boolean recoverable = true;
@@ -99,5 +101,11 @@ public abstract class OwnedProjectile extends Entity implements TraceableEntity 
     protected void readAdditionalSaveData(CompoundTag tag) {
         ownerId = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         recoverable = tag.getBoolean("Recoverable");
+    }
+
+    /** Clavado, lo recoge su dueño con pasar cerca: no hace falta pisarlo justo. */
+    protected void pickUpNearby() {
+        if (tickCount % 4 != 0 || !(getOwner() instanceof Player owner) || owner.isSpectator() || !owner.isAlive()) return;
+        if (owner.getBoundingBox().inflate(PICK_UP_RANGE).contains(position())) playerTouch(owner);
     }
 }

@@ -36,7 +36,6 @@ import java.util.WeakHashMap;
 
 public class SawLauncherItem extends Item {
     public static final int FIRE_COOLDOWN = 20;
-    private static final int RECALL_COOLDOWN = 10;
     public static final int GRIND_INTERVAL = 10;
     private static final double GRIND_REACH = 2.5;
     private static final Map<ServerPlayer, Long> LAST_GRIND = new WeakHashMap<>();
@@ -48,10 +47,6 @@ public class SawLauncherItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (player.isShiftKeyDown() && recallDiscs(level, player)) {
-            player.getCooldowns().addCooldown(this, RECALL_COOLDOWN);
-            return InteractionResultHolder.consume(stack);
-        }
         ItemStack ammo = findAmmo(player);
         boolean free = player.getAbilities().instabuild;
         boolean big = ModEnchantments.has(level, ModEnchantments.BFS, stack);
@@ -76,14 +71,6 @@ public class SawLauncherItem extends Item {
         ShotPayload.fired(player, big ? ShotPayload.BIG_SAW : ShotPayload.SAW, hand);
         player.getCooldowns().addCooldown(this, big ? FIRE_COOLDOWN * 2 : FIRE_COOLDOWN);
         return InteractionResultHolder.consume(stack);
-    }
-
-    /** Falso si no hay discos clavados cerca: entonces agachado se dispara como siempre. */
-    private static boolean recallDiscs(Level level, Player player) {
-        List<SawDiscEntity> discs = level.getEntitiesOfClass(SawDiscEntity.class, player.getBoundingBox().inflate(SawDiscEntity.RECALL_RANGE),
-                d -> d.isStuck() && d.isOwnedBy(player.getUUID()));
-        if (!level.isClientSide) discs.forEach(SawDiscEntity::recall);
-        return !discs.isEmpty();
     }
 
     /** Los de la BFS cuentan por dos. */
@@ -149,7 +136,6 @@ public class SawLauncherItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         ItemTooltip.append(lines, "saw_launcher",
                 ItemTooltip.line("saw_launcher", "fire"),
-                ItemTooltip.line("saw_launcher", "recall"),
                 ItemTooltip.line("saw_launcher", "grind"),
                 ItemTooltip.line("saw_launcher", "tree"));
     }

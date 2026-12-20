@@ -1,5 +1,7 @@
 package com.dougg865.element74.fabric;
 
+import com.dougg865.element74.item.HarpoonGunItem;
+import com.dougg865.element74.network.HarpoonPayload;
 import com.dougg865.element74.network.ShotPayload;
 import com.dougg865.element74.registry.ModParticles;
 import com.dougg865.element74.network.FistPayload;
@@ -51,7 +53,9 @@ public class Element74Fabric implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(JetpackPayload.TYPE, (payload, context) -> payload.handle(context.player()));
         ServerPlayNetworking.registerGlobalReceiver(DronePayload.TYPE, (payload, context) -> DronePayload.handle(context.player()));
         PayloadTypeRegistry.playC2S().register(GrindPayload.TYPE, GrindPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(HarpoonPayload.TYPE, HarpoonPayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(DetonatePayload.TYPE, (payload, context) -> payload.handle(context.player()));
         ServerPlayNetworking.registerGlobalReceiver(GrindPayload.TYPE, (payload, context) -> SawLauncherItem.grind(context.player()));
+        ServerPlayNetworking.registerGlobalReceiver(HarpoonPayload.TYPE, (payload, context) -> HarpoonGunItem.shoot(context.player()));
     }
 }

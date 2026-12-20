@@ -1,5 +1,7 @@
 package com.dougg865.element74.neoforge;
 
+import com.dougg865.element74.item.HarpoonGunItem;
+import com.dougg865.element74.network.HarpoonPayload;
 import com.dougg865.element74.network.ShotPayload;
 import com.dougg865.element74.registry.ModParticles;
 import com.dougg865.element74.network.FistPayload;
@@ -59,5 +61,6 @@ public class Element74NeoForge {
         registrar.playToServer(JetpackPayload.TYPE, JetpackPayload.CODEC, (payload, context) -> payload.handle((ServerPlayer) context.player()));
         registrar.playToServer(DronePayload.TYPE, DronePayload.CODEC, (payload, context) -> DronePayload.handle((ServerPlayer) context.player()));
         registrar.playToServer(GrindPayload.TYPE, GrindPayload.CODEC, (payload, context) -> SawLauncherItem.grind((ServerPlayer) context.player()));
+        registrar.playToServer(HarpoonPayload.TYPE, HarpoonPayload.CODEC, (payload, context) -> HarpoonGunItem.shoot((ServerPlayer) context.player()));
     }
 }

@@ -129,14 +129,12 @@
   "key.element74.punch": "Punch",
   "tooltip.element74.hydraulic_gauntlet.key": "%s: punch without holding it",
   "tooltip.element74.sticky_mine.chain": "Hold %s: detonate one by one",
-  "tooltip.element74.saw_launcher.recall": "Sneak + right click: recall stuck blades",
   "subtitles.element74.saw_shoot": "Saw Launcher fires",
   "subtitles.element74.saw_shoot_big": "BFS fires",
   "subtitles.element74.saw_grind": "Saw grinds",
   "subtitles.element74.saw_cut": "Blade cuts",
   "subtitles.element74.saw_bounce": "Blade bounces",
   "subtitles.element74.saw_stick": "Blade sticks",
-  "subtitles.element74.saw_return": "Blade returns",
   "subtitles.element74.saw_clash": "Blades clash",
   "subtitles.element74.saw_break": "Blade breaks",
   "subtitles.element74.nail_shoot": "Nail Gun fires",
@@ -219,7 +217,7 @@
   "effect.element74.napalm": "Sticky Napalm",
   "message.element74.no_harpoons": "No harpoons",
   "tooltip.element74.harpoon_gun": "Skewers an enemy and releases gas where it lands",
-  "tooltip.element74.harpoon_gun.fire": "Right click: fire a harpoon",
+  "tooltip.element74.harpoon_gun.fire": "Left click: fire",
   "tooltip.element74.harpoon_gun.gas": "The gas confuses, and sinks into holes",
   "tooltip.element74.harpoon_gun.spark": "If the gas touches fire, it explodes",
   "tooltip.element74.napalm_launcher": "One shot: sticky fire that never burns blocks",
@@ -252,5 +250,6 @@
   "item.element74.foam_rocket": "Foam Rocket",
   "item.element74.mine_legs": "Mine Legs",
   "item.element74.emitter_prongs": "Emitter Prongs",
-  "item.element74.emitter_core": "Emitter Core"
+  "item.element74.emitter_core": "Emitter Core",
+  "tooltip.element74.harpoon_gun.aim": "Right click: aim down the scope"
 }

@@ -1,5 +1,6 @@
 package com.dougg865.element74.gametest;
 
+import com.dougg865.element74.item.HarpoonGunItem;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
@@ -136,7 +137,8 @@ public class ModGameTests {
         add(tests, "mine_is_lobbed_out_of_reach", ModGameTests::mineLobbed);
         add(tests, "quick_punch_from_inventory", ModGameTests::quickPunch);
         add(tests, "mines_detonate_one_by_one", ModGameTests::chainDetonation);
-        add(tests, "stuck_discs_come_back", ModGameTests::recall);
+        add(tests, "stuck_discs_stay_and_are_picked_up", ModGameTests::stuckDiscPickup);
+        add(tests, "harpoon_aims_and_fires", ModGameTests::harpoonAim);
         add(tests, "missed_disc_comes_back", ModGameTests::missedDisc);
         add(tests, "shield_stops_arrow", ModGameTests::shieldArrow);
         add(tests, "shield_lets_own_nail_out", ModGameTests::shieldNail);
@@ -686,9 +688,10 @@ public class ModGameTests {
         });
     }
 
-    private static void recall(GameTestHelper helper) {
+    private static void stuckDiscPickup(GameTestHelper helper) {
         wall(helper, 9);
         ServerPlayer player = boxer(helper, 2.5);
+        player.setGameMode(GameType.SURVIVAL);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.SAW_LAUNCHER));
         SawDiscEntity disc = disc(helper, player.getUUID(), 6.5, 2.5, 5.5, new Vec3(1, 0, 0));
         disc.setBouncesLeft(0);
@@ -696,13 +699,37 @@ public class ModGameTests {
             helper.assertTrue(disc.isStuck(), "No está clavado");
             player.setShiftKeyDown(true);
             player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-            helper.assertFalse(disc.isStuck(), "No se desclava");
+            helper.assertTrue(disc.isStuck(), "Vuelve solo");
+            player.setShiftKeyDown(false);
         });
         helper.runAfterDelay(20, () -> {
-            helper.assertTrue(disc.isRemoved(), "No llega");
-            helper.assertTrue(player.getInventory().countItem(ModItems.SAW_BLADE) == 1, "No vuelve al inventario");
+            helper.assertTrue(disc.isStuck() && player.getInventory().countItem(ModItems.SAW_BLADE) == 0, "Se recoge de lejos");
+            player.moveTo(helper.absoluteVec(new Vec3(7.2, 2, 5.5)));
+        });
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(disc.isRemoved() && player.getInventory().countItem(ModItems.SAW_BLADE) == 1, "No se recoge al pasar cerca");
             finish(helper, player);
         });
+    }
+
+    private static void harpoonAim(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 2.5);
+        player.setGameMode(GameType.SURVIVAL);
+        player.setXRot(-80);
+        ItemStack gun = new ItemStack(ModItems.HARPOON_GUN);
+        player.setItemInHand(InteractionHand.MAIN_HAND, gun);
+        player.getInventory().add(new ItemStack(ModItems.HARPOON, 2));
+        gun.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(player.isScoping(), "No apunta");
+        AABB around = player.getBoundingBox().inflate(6);
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(HarpoonEntity.class, around).isEmpty(), "Dispara al apuntar");
+        helper.assertTrue(HarpoonGunItem.shoot(player), "No dispara apuntando");
+        helper.assertFalse(HarpoonGunItem.shoot(player), "Dispara sin recargar");
+        List<HarpoonEntity> harpoons = helper.getLevel().getEntitiesOfClass(HarpoonEntity.class, around);
+        helper.assertTrue(harpoons.size() == 1 && player.getInventory().countItem(ModItems.HARPOON) == 1, "Arpones: " + harpoons.size());
+        helper.assertTrue(player.isScoping(), "Disparar le quita la mira");
+        harpoons.forEach(HarpoonEntity::discard);
+        finish(helper, player);
     }
 
     // --- Escudo, mochila y dron

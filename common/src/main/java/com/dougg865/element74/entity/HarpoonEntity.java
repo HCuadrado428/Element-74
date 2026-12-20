@@ -126,6 +126,7 @@ public class HarpoonEntity extends OwnedProjectile {
     private void stayStuck() {
         boolean gone = stuckIn == null || level().getBlockState(stuckIn).getCollisionShape(level(), stuckIn).isEmpty();
         if (gone || ++stuckTicks > STUCK_TICKS) dropAsItem();
+        else pickUpNearby();
     }
 
     private void stick(BlockHitResult hit) {

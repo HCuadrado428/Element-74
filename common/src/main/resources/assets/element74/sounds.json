@@ -56,13 +56,6 @@
       "element74:saw_stick3"
     ]
   },
-  "saw_return": {
-    "subtitle": "subtitles.element74.saw_return",
-    "sounds": [
-      "element74:saw_return1",
-      "element74:saw_return2"
-    ]
-  },
   "saw_clash": {
     "subtitle": "subtitles.element74.saw_clash",
     "sounds": [

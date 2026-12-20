@@ -16,7 +16,6 @@ public final class ModSounds {
     public static final SoundEvent SAW_CUT = add("saw_cut");
     public static final SoundEvent SAW_BOUNCE = add("saw_bounce");
     public static final SoundEvent SAW_STICK = add("saw_stick");
-    public static final SoundEvent SAW_RETURN = add("saw_return");
     public static final SoundEvent SAW_CLASH = add("saw_clash");
     public static final SoundEvent SAW_BREAK = add("saw_break");
     public static final SoundEvent NAIL_SHOOT = add("nail_shoot");

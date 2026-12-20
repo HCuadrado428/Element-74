@@ -1,5 +1,6 @@
 package com.dougg865.element74.devtools;
 
+import net.minecraft.client.KeyMapping;
 import com.dougg865.element74.network.ShotPayload;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.Pose;
@@ -622,7 +623,11 @@ public class ScreenshotBot {
                 command("tp @p 0.5 -60 0.5 0 -8");
                 command("item replace entity @p weapon.mainhand with element74:" + name);
             });
-            step(45, () -> mc.options.keyUse.setDown(true));
+            boolean harpoon = guns[i] == ModItems.HARPOON_GUN;
+            step(45, () -> {
+                if (harpoon) KeyMapping.click(mc.options.keyAttack.getDefaultKey());
+                else mc.options.keyUse.setDown(true);
+            });
             step(1, () -> mc.options.keyUse.setDown(false));
             for (int k = 0; k < 4; k++) shot(when[i][k], "90_" + name + "_" + k);
         }
@@ -724,7 +729,9 @@ public class ScreenshotBot {
             command("tp @p 0.5 -59 -4.5 0 14");
         });
         step(15, () -> mc.options.keyUse.setDown(true));
-        step(1, () -> mc.options.keyUse.setDown(false));
+        shot(12, "69b_arpon_mira");
+        step(2, () -> KeyMapping.click(mc.options.keyAttack.getDefaultKey()));
+        step(2, () -> mc.options.keyUse.setDown(false));
         shot(14, "70_arpon_clava");
         shot(40, "71_gas");
         step(2, () -> command("setblock 0 -60 5 element74:napalm_fire"));

@@ -209,7 +209,7 @@ public final class Hums {
 
         @Override
         float tone(double speed) {
-            return (disc.isBig() ? 0.65F : 1) * (disc.isReturning() ? 1.2F : 1);
+            return disc.isBig() ? 0.65F : 1;
         }
     }
 

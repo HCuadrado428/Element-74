@@ -129,14 +129,12 @@
   "key.element74.punch": "Puñetazo",
   "tooltip.element74.hydraulic_gauntlet.key": "%s: golpea sin tenerlo en la mano",
   "tooltip.element74.sticky_mine.chain": "Mantener %s: detonar de una en una",
-  "tooltip.element74.saw_launcher.recall": "Agachado + clic derecho: recupera los discos clavados",
   "subtitles.element74.saw_shoot": "Lanzasierras dispara",
   "subtitles.element74.saw_shoot_big": "BFS dispara",
   "subtitles.element74.saw_grind": "Sierra corta",
   "subtitles.element74.saw_cut": "Disco corta",
   "subtitles.element74.saw_bounce": "Disco rebota",
   "subtitles.element74.saw_stick": "Disco se clava",
-  "subtitles.element74.saw_return": "Disco vuelve",
   "subtitles.element74.saw_clash": "Discos chocan",
   "subtitles.element74.saw_break": "Disco se parte",
   "subtitles.element74.nail_shoot": "Pistola de clavos dispara",
@@ -219,7 +217,7 @@
   "effect.element74.napalm": "Napalm pegado",
   "message.element74.no_harpoons": "Sin arpones",
   "tooltip.element74.harpoon_gun": "Ensarta a un enemigo y suelta gas donde se clava",
-  "tooltip.element74.harpoon_gun.fire": "Clic derecho: dispara un arpón",
+  "tooltip.element74.harpoon_gun.fire": "Clic izquierdo: disparar",
   "tooltip.element74.harpoon_gun.gas": "El gas confunde, y baja a los agujeros",
   "tooltip.element74.harpoon_gun.spark": "Si el gas toca fuego, explota",
   "tooltip.element74.napalm_launcher": "Un tiro: fuego pegajoso que no quema bloques",
@@ -252,5 +250,6 @@
   "item.element74.foam_rocket": "Cohete de espuma",
   "item.element74.mine_legs": "Patas de mina",
   "item.element74.emitter_prongs": "Garras del emisor",
-  "item.element74.emitter_core": "Núcleo del emisor"
+  "item.element74.emitter_core": "Núcleo del emisor",
+  "tooltip.element74.harpoon_gun.aim": "Clic derecho: apuntar con la mira"
 }

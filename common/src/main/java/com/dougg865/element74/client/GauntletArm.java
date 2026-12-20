@@ -26,7 +26,7 @@ public final class GauntletArm {
         float side = right ? 1 : -1;
         float pull = Recoil.smooth(charge);
         // Al cargar, el codo va hacia atrás; al golpear, el brazo sale hacia la mira.
-        pose.translate(side * (0.12F * pull - 0.26F * punch) + shake, -0.08F * pull + 0.2F * punch + shake, 0.28F * pull - 0.42F * punch);
+        pose.translate(side * (0.06F * pull - 0.26F * punch) + shake, 0.02F * pull + 0.2F * punch + shake, 0.24F * pull - 0.42F * punch);
         pose.mulPose(Axis.YP.rotationDegrees(side * 10 * punch));
         // Desde aquí, la postura de la mano vacía del juego.
         pose.translate(side * 0.64F, -0.6F - 0.6F * equip, -0.72F);

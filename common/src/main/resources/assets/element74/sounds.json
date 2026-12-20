@@ -254,38 +254,6 @@
       "element74:slam_land2"
     ]
   },
-  "drone_on": {
-    "subtitle": "subtitles.element74.drone_on",
-    "sounds": [
-      "element74:drone_on"
-    ]
-  },
-  "drone_off": {
-    "subtitle": "subtitles.element74.drone_off",
-    "sounds": [
-      "element74:drone_off"
-    ]
-  },
-  "drone_order": {
-    "subtitle": "subtitles.element74.drone_order",
-    "sounds": [
-      "element74:drone_order1",
-      "element74:drone_order2"
-    ]
-  },
-  "drone_hurt": {
-    "subtitle": "subtitles.element74.drone_hurt",
-    "sounds": [
-      "element74:drone_hurt1",
-      "element74:drone_hurt2"
-    ]
-  },
-  "drone_break": {
-    "subtitle": "subtitles.element74.drone_break",
-    "sounds": [
-      "element74:drone_break"
-    ]
-  },
   "saw_fly": {
     "subtitle": "subtitles.element74.saw_fly",
     "sounds": [

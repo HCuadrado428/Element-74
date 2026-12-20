@@ -20,7 +20,6 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.Connection;
 import com.mojang.authlib.GameProfile;
-import com.dougg865.element74.entity.DroneEntity;
 import com.dougg865.element74.entity.ShieldEntity;
 import com.dougg865.element74.Element74;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
@@ -33,6 +32,7 @@ import com.dougg865.element74.entity.NailEntity;
 import com.dougg865.element74.entity.SawDiscEntity;
 import com.dougg865.element74.entity.StickyMineEntity;
 import com.dougg865.element74.entity.TokenEntity;
+import com.dougg865.element74.client.ConfigScreen;
 import com.dougg865.element74.registry.ModEntities;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -265,27 +265,7 @@ public class ScreenshotBot {
             camera(CameraType.THIRD_PERSON_BACK);
         });
         shot(15, "20_mochila");
-        step(2, () -> {
-            firstPerson();
-            command("tp @p 0.5 -60 0.5 0 0");
-            command("item replace entity @p weapon.mainhand with element74:drone");
-            server((level, player) -> {
-                DroneEntity drone = new DroneEntity(ModEntities.DRONE, level);
-                drone.deploy(player, 20, false);
-                level.addFreshEntity(drone);
-            });
-        });
-        step(20, () -> {
-            mc.options.fov().set(40);
-            camera(CameraType.THIRD_PERSON_FRONT);
-        });
-        shot(15, "21_dron");
-        step(2, () -> {
-            firstPerson();
-            command("item replace entity @p weapon.mainhand with element74:wolfram_token");
-        });
-        step(10, () -> server((level, player) -> DroneEntity.command(player)));
-        shot(30, "22_dron_ficha");
+        step(2, this::firstPerson);
         step(2, () -> {
             command("kill @e[type=!player]");
             command("tp @p 0.5 -60 -9.5 0 5");
@@ -588,7 +568,7 @@ public class ScreenshotBot {
             command("tp @p[name=!Amigo] 0.5 -60 -0.7 0 8");
         });
         Item[] held = {ModItems.HARPOON_GUN, ModItems.NAPALM_LAUNCHER, ModItems.SAW_LAUNCHER, ModItems.NAIL_GUN, ModItems.HYDRAULIC_GAUNTLET,
-                ModItems.STICKY_MINE, ModItems.SHIELD_EMITTER, ModItems.DRONE, ModItems.HARPOON, ModItems.JETPACK};
+                ModItems.STICKY_MINE, ModItems.SHIELD_EMITTER, ModItems.HARPOON, ModItems.JETPACK};
         for (Item item : held) {
             String name = BuiltInRegistries.ITEM.getKey(item).getPath();
             for (int yaw : new int[]{90, 145, 270}) {
@@ -687,11 +667,11 @@ public class ScreenshotBot {
         step(1, () -> mc.options.keyUse.setDown(false));
         for (int k = 3; k < 6; k++) shot(k == 3 ? 1 : 2, "92_guantelete_" + k);
         // Cómo se despliegan, fotograma a fotograma.
-        String[] gadgets = {"sticky_mine", "shield_emitter", "drone"};
+        String[] gadgets = {"sticky_mine", "shield_emitter"};
         for (String name : gadgets) {
             step(4, () -> {
                 command("kill @e[type=!player]");
-                command("tp @p 0.5 -60 0.5 0 " + (name.equals("drone") ? 0 : 50));
+                command("tp @p 0.5 -60 0.5 0 " + 50);
                 command("item replace entity @p weapon.mainhand with element74:" + name);
             });
             step(25, () -> mc.options.keyUse.setDown(true));
@@ -709,6 +689,25 @@ public class ScreenshotBot {
             command("kill @e[type=!player]");
             command("tp @p 0.5 -60 0.5 0 10");
             command("item replace entity @p weapon.mainhand with element74:harpoon_gun");
+        });
+        step(5, () -> mc.setScreen(new ConfigScreen(null)));
+        shot(5, "95_ajustes");
+        step(2, () -> mc.setScreen(ConfigScreen.damage(mc.screen)));
+        shot(5, "96_ajustes_dano");
+        step(2, () -> mc.setScreen(ConfigScreen.rules(null)));
+        shot(5, "97_ajustes_reglas");
+        step(2, () -> mc.setScreen(ConfigScreen.display(null)));
+        shot(5, "98_ajustes_pantalla");
+        step(2, () -> mc.setScreen(null));
+        step(2, () -> {
+            command("tp @p 0.5 -60 -9.5 0 5");
+            command("item replace entity @p weapon.mainhand with minecraft:air");
+            command("summon element74:shield 0.5 -60 0.5 {Health:0.25f}");
+        });
+        shot(25, "99_escudo_tocado");
+        step(2, () -> {
+            command("kill @e[type=!player]");
+            command("tp @p 0.5 -60 0.5 0 10");
         });
         motion();
         step(5, () -> {

@@ -1,5 +1,8 @@
 package com.dougg865.element74.neoforge;
 
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import net.neoforged.fml.ModContainer;
+import com.dougg865.element74.client.ConfigScreen;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import com.dougg865.element74.client.GasParticle;
 import com.dougg865.element74.registry.ModParticles;
@@ -23,7 +26,8 @@ import net.neoforged.neoforge.common.NeoForge;
 
 @Mod(value = Element74.MOD_ID, dist = Dist.CLIENT)
 public class Element74NeoForgeClient {
-    public Element74NeoForgeClient(IEventBus bus) {
+    public Element74NeoForgeClient(IEventBus bus, ModContainer container) {
+        container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) -> new ConfigScreen(parent));
         bus.addListener((RegisterKeyMappingsEvent event) -> {
             for (KeyMapping key : ClientHooks.KEYS) event.register(key);
         });

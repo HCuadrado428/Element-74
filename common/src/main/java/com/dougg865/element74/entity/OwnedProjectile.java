@@ -30,9 +30,6 @@ public abstract class OwnedProjectile extends Entity implements TraceableEntity 
     /** Multiplicador de daño; sube al rebotar en monedas. */
     public float power = 1;
     public int tokenHits;
-    /** Último rebote, para no repetirlo nada más salir de él. */
-    public Relay lastRelay;
-    public int lastRelayTick;
 
     /** Desviado por una moneda: persigue a su objetivo, se mueva lo que se mueva. */
     private Entity seeking;

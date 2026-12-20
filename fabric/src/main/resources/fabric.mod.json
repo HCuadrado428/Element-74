@@ -15,6 +15,7 @@
   "entrypoints": {
     "main": ["com.dougg865.element74.fabric.Element74Fabric"],
     "client": ["com.dougg865.element74.fabric.Element74FabricClient"],
+    "modmenu": ["com.dougg865.element74.fabric.ModMenuPage"],
     "fabric-gametest": ["com.dougg865.element74.gametest.ModGameTests"]
   },
   "mixins": ["${mod_id}.mixins.json"],

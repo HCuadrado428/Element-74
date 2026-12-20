@@ -5,7 +5,6 @@ import net.minecraft.world.entity.animal.AbstractGolem;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.particles.ParticleTypes;
-import com.dougg865.element74.entity.Relay;
 import com.dougg865.element74.Feats;
 import com.dougg865.element74.entity.OwnedProjectile;
 import com.dougg865.element74.entity.TokenEntity;
@@ -25,21 +24,16 @@ public final class Ricochet {
     private static final double RANGE = 24;
     private static final float BOOST = 2;
     private static final float MAX_POWER = 8;
-    private static final int REPEAT_DELAY = 10;
 
     private Ricochet() {}
 
     public static boolean redirect(OwnedProjectile shot, Vec3 from, Vec3 to) {
         if (shot.ownerId() == null) return false;
-        for (Entity e : shot.level().getEntities(shot, new AABB(from, to).inflate(1), e -> e instanceof Relay relay && relay.relays(shot))) {
-            Relay relay = (Relay) e;
-            if (relay == shot.lastRelay && shot.tickCount - shot.lastRelayTick < REPEAT_DELAY) continue;
-            AABB box = relay.relayBox().inflate(0.6);
+        for (TokenEntity token : shot.level().getEntitiesOfClass(TokenEntity.class, new AABB(from, to).inflate(1), t -> t.relays(shot))) {
+            AABB box = token.getBoundingBox().inflate(0.6);
             if (!box.contains(from) && box.clip(from, to).isEmpty()) continue;
-            Vec3 center = relay.relayBox().getCenter();
-            Entity target = nextTarget(shot, e, center);
-            // Un dron no la gasta: sin nadie a quien dar, el tiro sigue su camino.
-            if (target == null && !(e instanceof TokenEntity)) continue;
+            Vec3 center = token.getBoundingBox().getCenter();
+            Entity target = nextTarget(shot, token, center);
             Vec3 way = target == null ? stray(shot) : target.getBoundingBox().getCenter().subtract(center).normalize();
 
             double speed = shot.getDeltaMovement().length();
@@ -47,11 +41,9 @@ public final class Ricochet {
             shot.setDeltaMovement(way.scale(speed));
             shot.hasImpulse = true;
             shot.power = Math.min(MAX_POWER, shot.power * BOOST);
-            shot.lastRelay = relay;
-            shot.lastRelayTick = shot.tickCount;
             shot.tokenHits++;
             shot.seek(target);
-            relay.onRelay(shot);
+            token.onRelay(shot);
             if (target != null) trail(shot, center, target.getBoundingBox().getCenter());
             if (shot.tokenHits >= 3) Feats.award(shot.getOwner(), Feats.CAROM);
             return true;
@@ -61,7 +53,7 @@ public final class Ricochet {
 
     private static Entity nextTarget(OwnedProjectile shot, Entity used, Vec3 center) {
         AABB area = new AABB(center, center).inflate(RANGE);
-        // Primero otra moneda en el aire, para encadenar. Un relevo fijo no cuenta: el disparo se quedaría yendo y viniendo.
+        // Primero otra moneda en el aire, para encadenar.
         Entity token = nearest(shot, center, shot.level().getEntitiesOfClass(TokenEntity.class, area, t -> t != used && t.relays(shot)).stream());
         if (token != null) return token;
         Entity enemy = nearestEnemy(shot, center);

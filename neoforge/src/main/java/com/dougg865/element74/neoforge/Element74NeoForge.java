@@ -1,5 +1,9 @@
 package com.dougg865.element74.neoforge;
 
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import com.dougg865.element74.network.ConfigEditPayload;
+import com.dougg865.element74.network.ConfigPayload;
 import com.dougg865.element74.item.LeftClick;
 import com.dougg865.element74.network.TriggerPayload;
 import com.dougg865.element74.network.ShotPayload;
@@ -8,7 +12,6 @@ import com.dougg865.element74.network.FistPayload;
 import com.dougg865.element74.item.JetChestplateRecipe;
 import com.dougg865.element74.network.GlidePayload;
 import com.dougg865.element74.registry.ModSounds;
-import com.dougg865.element74.network.DronePayload;
 import com.dougg865.element74.network.JetpackPayload;
 import com.dougg865.element74.item.GauntletItem;
 import com.dougg865.element74.network.PunchPayload;
@@ -37,6 +40,9 @@ public class Element74NeoForge {
         Config.load();
         bus.addListener(Element74NeoForge::register);
         bus.addListener(Element74NeoForge::registerPayloads);
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) ConfigPayload.send(player);
+        });
     }
 
     private static void register(RegisterEvent event) {
@@ -56,10 +62,11 @@ public class Element74NeoForge {
         registrar.playToClient(GlidePayload.TYPE, GlidePayload.CODEC, (payload, context) -> payload.handle());
         registrar.playToClient(ShotPayload.TYPE, ShotPayload.CODEC, (payload, context) -> payload.handle());
         registrar.playToClient(FistPayload.TYPE, FistPayload.CODEC, (payload, context) -> payload.handle());
+        registrar.playToClient(ConfigPayload.TYPE, ConfigPayload.CODEC, (payload, context) -> payload.handle());
+        registrar.playToServer(ConfigEditPayload.TYPE, ConfigEditPayload.CODEC, (payload, context) -> payload.handle((ServerPlayer) context.player()));
         registrar.playToServer(DetonatePayload.TYPE, DetonatePayload.CODEC, (payload, context) -> payload.handle((ServerPlayer) context.player()));
         registrar.playToServer(PunchPayload.TYPE, PunchPayload.CODEC, (payload, context) -> GauntletItem.quickPunch((ServerPlayer) context.player(), payload.pressed()));
         registrar.playToServer(JetpackPayload.TYPE, JetpackPayload.CODEC, (payload, context) -> payload.handle((ServerPlayer) context.player()));
-        registrar.playToServer(DronePayload.TYPE, DronePayload.CODEC, (payload, context) -> DronePayload.handle((ServerPlayer) context.player()));
         registrar.playToServer(GrindPayload.TYPE, GrindPayload.CODEC, (payload, context) -> SawLauncherItem.grind((ServerPlayer) context.player()));
         registrar.playToServer(TriggerPayload.TYPE, TriggerPayload.CODEC, (payload, context) -> LeftClick.press((ServerPlayer) context.player()));
     }

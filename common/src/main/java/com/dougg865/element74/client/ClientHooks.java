@@ -1,12 +1,11 @@
 package com.dougg865.element74.client;
 
+import com.dougg865.element74.Config;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.item.GauntletItem;
 import net.minecraft.client.player.LocalPlayer;
-import com.dougg865.element74.entity.DroneEntity;
-import com.dougg865.element74.network.DronePayload;
 import com.dougg865.element74.item.SawLauncherItem;
 import com.dougg865.element74.network.DetonatePayload;
 import com.dougg865.element74.network.GrindPayload;
@@ -22,8 +21,8 @@ import org.lwjgl.glfw.GLFW;
 public final class ClientHooks {
     public static final KeyMapping DETONATE = new KeyMapping("key.element74.detonate", GLFW.GLFW_KEY_V, "key.categories.element74");
     public static final KeyMapping PUNCH = new KeyMapping("key.element74.punch", GLFW.GLFW_KEY_R, "key.categories.element74");
-    public static final KeyMapping DRONE = new KeyMapping("key.element74.drone", GLFW.GLFW_KEY_G, "key.categories.element74");
-    public static final KeyMapping[] KEYS = {PUNCH, DETONATE, DRONE};
+    public static final KeyMapping SETTINGS = new KeyMapping("key.element74.settings", GLFW.GLFW_KEY_K, "key.categories.element74");
+    public static final KeyMapping[] KEYS = {PUNCH, DETONATE, SETTINGS};
     /** Pulsación corta: todas a la vez. Mantener: una a una. */
     private static final int CHAIN_START = 6;
     private static final int CHAIN_INTERVAL = 6;
@@ -48,7 +47,6 @@ public final class ClientHooks {
         r.register(ModEntities.NAIL, NailRenderer::new);
         r.register(ModEntities.TOKEN, TokenRenderer::new);
         r.register(ModEntities.SHIELD, ShieldRenderer::new);
-        r.register(ModEntities.DRONE, DroneRenderer::new);
         r.register(ModEntities.HARPOON, HarpoonRenderer::new);
         r.register(ModEntities.ROCKET, RocketRenderer::new);
         r.register(ModEntities.NAPALM_GLOB, context -> new ThrownItemRenderer<>(context, 0.8F, true));
@@ -86,7 +84,11 @@ public final class ClientHooks {
 
     public static void tick(Minecraft mc) {
         ScreenShake.tick();
-        if (mc.player == null) return;
+        if (mc.player == null) {
+            if (mc.getConnection() == null) Config.leaveServer();
+            return;
+        }
+        while (SETTINGS.consumeClick()) mc.setScreen(new ConfigScreen(null));
         QuickPunch.tick(mc, PUNCH);
         tickDetonator(mc);
         tickChargeClick(mc.player);
@@ -94,8 +96,6 @@ public final class ClientHooks {
         Outlines.tick(mc.player);
         JetpackControls.tick(mc.player);
         if (!mc.isPaused()) Hums.tick(mc);
-        DroneEntity.clientCanPick = mc.player.isShiftKeyDown();
-        while (DRONE.consumeClick()) Platform.INSTANCE.sendToServer(new DronePayload());
 
         boolean grinding = mc.screen == null && mc.options.keyAttack.isDown() && SawLauncherItem.canGrind(mc.player);
         BladeSpin.tick(grinding);

@@ -13,6 +13,8 @@ import java.nio.file.Path;
 public final class Config {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static Config instance = new Config();
+    /** Los de este ordenador, mientras se usan los de un servidor. */
+    private static Config own;
 
     /** No tocar: sirve para actualizar los valores por defecto que cambian entre versiones. */
     public int version = 0;
@@ -30,17 +32,16 @@ public final class Config {
     public float gauntletBowlingDamage = 6;
     public float mineDamage = 20;
     public float mineRadius = 4;
-    public int maxMinesPerPlayer = 3;
+    public int maxMinesPerPlayer = 5;
     /** Parte del daño que te hace tu propia mina al saltar con ella. */
     public float mineSelfDamageFactor = 0.2F;
     /** Un árbol con más troncos que estos gasta un disco. */
     public int logsPerDisc = 32;
     public int maxTreeLogs = 256;
     public float shieldHealth = 60;
-    public int shieldSeconds = 10;
-    public int shieldCooldownSeconds = 45;
+    public int shieldSeconds = 15;
+    public int shieldCooldownSeconds = 30;
     public float shieldRollDamage = 8;
-    public float droneHealth = 20;
     /** Tus armas no dañan a tus mascotas ni a tu montura. */
     public boolean protectPets = true;
     public float slamMinDamage = 6;
@@ -92,21 +93,72 @@ public final class Config {
             if (napalmDamage == 6) napalmDamage = 10;
             if (maxDiscsPerPlayer == 5) maxDiscsPerPlayer = 12;
         }
-        version = 3;
+        if (version < 4) {
+            if (maxMinesPerPlayer == 3) maxMinesPerPlayer = 5;
+            if (shieldSeconds == 10) shieldSeconds = 15;
+            if (shieldCooldownSeconds == 45) shieldCooldownSeconds = 30;
+        }
+        version = 4;
+    }
+
+    private static Path file() {
+        return Platform.INSTANCE.configDir().resolve("element74.json");
     }
 
     public static void load() {
-        Path file = Platform.INSTANCE.configDir().resolve("element74.json");
         try {
-            if (Files.exists(file)) {
-                Config read = GSON.fromJson(Files.readString(file), Config.class);
+            if (Files.exists(file())) {
+                Config read = GSON.fromJson(Files.readString(file()), Config.class);
                 if (read != null) instance = read;
             }
             instance.update();
-            Files.createDirectories(file.getParent());
-            Files.writeString(file, GSON.toJson(instance));
+            instance.save();
         } catch (IOException | JsonParseException e) {
-            Element74.LOG.error("No se pudo leer {}; se usan los valores por defecto", file, e);
+            Element74.LOG.error("No se pudo leer {}; se usan los valores por defecto", file(), e);
         }
+    }
+
+    private void save() throws IOException {
+        Files.createDirectories(file().getParent());
+        Files.writeString(file(), GSON.toJson(this));
+    }
+
+    public String toJson() {
+        return GSON.toJson(this);
+    }
+
+    /** Null si no se entiende. Los valores fuera de rango se recortan. */
+    public static Config parse(String json) {
+        try {
+            Config read = GSON.fromJson(json, Config.class);
+            if (read == null) return null;
+            read.version = instance.version;
+            for (Setting setting : Setting.SERVER) setting.set(read, setting.get(read));
+            return read;
+        } catch (JsonParseException e) {
+            return null;
+        }
+    }
+
+    /** Cambia los ajustes de esta partida y los guarda. */
+    public static void change(Config next) {
+        instance = next;
+        try {
+            next.save();
+        } catch (IOException e) {
+            Element74.LOG.error("No se pudo guardar {}", file(), e);
+        }
+    }
+
+    /** En un servidor mandan los suyos: así el cliente no calcula con otros números. */
+    public static void useServer(Config server) {
+        if (own == null) own = instance;
+        instance = server;
+    }
+
+    public static void leaveServer() {
+        if (own == null) return;
+        instance = own;
+        own = null;
     }
 }

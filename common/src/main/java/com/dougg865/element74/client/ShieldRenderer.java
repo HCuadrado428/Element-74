@@ -64,9 +64,14 @@ public class ShieldRenderer extends EntityRenderer<ShieldEntity> {
         pose.translate(0, 1, 0);
         pose.mulPose(rollAxis(shield, partialTick));
         pose.mulPose(Axis.YP.rotationDegrees(time * 0.6F % 360));
-        sphere(pose.last(), buffers.getBuffer(RenderType.entityTranslucentEmissive(TEXTURE)), radius, FastColor.ARGB32.color(alpha, 255, 255, 255));
+        sphere(pose.last(), buffers.getBuffer(RenderType.entityTranslucentEmissive(TEXTURE)), radius, tint(shield.health(), alpha));
         pose.popPose();
         super.render(shield, yaw, partialTick, pose, buffers, light);
+    }
+
+    /** Cuanto menos aguante le queda, más rojo. */
+    private static int tint(float health, int alpha) {
+        return FastColor.ARGB32.color(alpha, 255, (int) (255 * Mth.clamp(0.25F + health, 0, 1)), (int) (255 * Mth.clamp(health * 1.2F, 0, 1)));
     }
 
     /** Al rodar gira sobre el eje perpendicular al avance, según lo recorrido. */

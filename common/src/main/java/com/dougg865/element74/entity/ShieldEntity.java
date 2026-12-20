@@ -39,6 +39,8 @@ public class ShieldEntity extends InterpolatedEntity {
     private static final int ROLL_TICKS = 50;
     private static final double ROLL_SPEED = 0.75;
     private static final float PROJECTILE_COST = 4;
+    /** Por debajo de esto echa chispas. */
+    private static final float WEAK = 0.35F;
     private static final EntityDataAccessor<Float> HEALTH = SynchedEntityData.defineId(ShieldEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> ENDING = SynchedEntityData.defineId(ShieldEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> ROLLING = SynchedEntityData.defineId(ShieldEntity.class, EntityDataSerializers.BOOLEAN);
@@ -110,6 +112,7 @@ public class ShieldEntity extends InterpolatedEntity {
         if (level().isClientSide) {
             interpolate();
             if (flash > 0) flash--;
+            if (health() <= WEAK) leak();
             if (health() < lastHealth) flash = 6;
             lastHealth = health();
             return;
@@ -125,6 +128,12 @@ public class ShieldEntity extends InterpolatedEntity {
         catchDiscs();
         if (isRolling()) roll();
         repelMobs();
+    }
+
+    private void leak() {
+        Vec3 out = new Vec3(random.nextGaussian(), Math.abs(random.nextGaussian()), random.nextGaussian()).normalize();
+        Vec3 at = center().add(out.scale(RADIUS));
+        level().addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, out.x * 0.3, out.y * 0.3, out.z * 0.3);
     }
 
     private void stopProjectiles() {
@@ -178,7 +187,10 @@ public class ShieldEntity extends InterpolatedEntity {
     }
 
     private void absorb(float amount, Vec3 at) {
-        entityData.set(HEALTH, Math.max(0, health() - amount / Config.get().shieldHealth));
+        float before = health();
+        entityData.set(HEALTH, Math.max(0, before - amount / Config.get().shieldHealth));
+        // Avisa una vez de que está a punto de romperse.
+        if (before > WEAK && health() <= WEAK) playSound(ModSounds.SHIELD_WARN, 1.5F, 0.7F);
         ((ServerLevel) level()).sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 8, 0.1, 0.1, 0.1, 0.3);
         level().playSound(null, at.x, at.y, at.z, ModSounds.SHIELD_HIT, getSoundSource(), 1, 0.9F + random.nextFloat() * 0.2F);
     }

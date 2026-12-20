@@ -11,8 +11,6 @@ import net.minecraft.world.item.Item;
 import com.dougg865.element74.item.DisposableLauncherItem;
 import com.dougg865.element74.item.HarpoonGunItem;
 import com.dougg865.element74.registry.ModEnchantments;
-import com.dougg865.element74.client.DroneRenderer;
-import com.dougg865.element74.item.DroneItem;
 import com.dougg865.element74.client.BladeSpin;
 import com.dougg865.element74.item.SawLauncherItem;
 import com.dougg865.element74.registry.ModItems;
@@ -29,7 +27,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** El disco del lanzasierras y las hélices del dron van aparte del modelo, para que puedan girar. */
+/** Las piezas que se mueven van aparte del modelo de cada arma. */
 @Mixin(ItemRenderer.class)
 public abstract class ItemRendererMixin {
     /** Apuntando, el brazo está más alto: el arma baja el cañón para seguir recta. */
@@ -54,13 +52,6 @@ public abstract class ItemRendererMixin {
     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;popPose()V"))
     private void element74$blade(ItemStack stack, ItemDisplayContext context, boolean leftHand, PoseStack pose, MultiBufferSource buffers,
                                  int light, int overlay, BakedModel model, CallbackInfo ci) {
-        if (stack.getItem() instanceof DroneItem) {
-            Minecraft mc = Minecraft.getInstance();
-            boolean flying = context == ItemDisplayContext.NONE && mc.level != null;
-            float time = flying ? mc.level.getGameTime() % 360000 + mc.getTimer().getGameTimeDeltaPartialTick(false) : 0;
-            DroneRenderer.propellers(pose, buffers, light, overlay, time);
-            return;
-        }
         boolean held = context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
         if (stack.getItem() instanceof StickyMineItem) {
             // Plegadas, las patas quedan metidas bajo el cuerpo.

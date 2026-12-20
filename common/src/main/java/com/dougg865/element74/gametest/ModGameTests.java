@@ -1,5 +1,6 @@
 package com.dougg865.element74.gametest;
 
+import com.dougg865.element74.Setting;
 import com.dougg865.element74.item.LeftClick;
 import com.dougg865.element74.item.HarpoonGunItem;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -33,9 +34,7 @@ import net.minecraft.world.item.enchantment.Enchantment;
 import com.dougg865.element74.registry.ModEnchantments;
 import com.dougg865.element74.combat.RocketPunch;
 import net.minecraft.world.entity.EquipmentSlot;
-import com.dougg865.element74.item.DroneItem;
 import com.dougg865.element74.item.JetpackItem;
-import com.dougg865.element74.entity.DroneEntity;
 import com.dougg865.element74.entity.ShieldEntity;
 import com.dougg865.element74.item.TreeFeller;
 import com.dougg865.element74.combat.NailPins;
@@ -84,7 +83,7 @@ import java.util.function.Consumer;
 public class ModGameTests {
     private static final String[] RECIPES = {"wolfram_ingot", "raw_wolfram", "wolfram_ingot_from_smelting", "wolfram_ingot_from_blasting", "wolfram_ingot_from_block",
             "wolfram_ingot_from_nuggets", "wolfram_block", "wolfram_nugget", "wolfram_plate", "wolfram_gear", "energy_core",
-            "saw_blade", "saw_launcher", "sticky_mine", "nail", "nail_gun", "hydraulic_gauntlet", "wolfram_token", "shield_emitter", "jetpack", "drone",
+            "saw_blade", "saw_launcher", "sticky_mine", "nail", "nail_gun", "hydraulic_gauntlet", "wolfram_token", "shield_emitter", "jetpack",
             "wolfram_upgrade_smithing_template", "wolfram_helmet", "wolfram_chestplate", "wolfram_leggings", "wolfram_boots", "jet_chestplate",
             "harpoon_gun", "harpoon", "napalm_launcher"};
 
@@ -108,7 +107,8 @@ public class ModGameTests {
         add(tests, "mine_explosion_keeps_blocks", ModGameTests::mineExplosion);
         add(tests, "mine_falls_when_host_dies", ModGameTests::mineHostDies);
         add(tests, "mine_drops_when_owner_leaves", ModGameTests::mineOwnerLeaves);
-        add(tests, "fourth_mine_drops_oldest", ModGameTests::fourthMine);
+        add(tests, "extra_mine_drops_oldest", ModGameTests::extraMine);
+        add(tests, "settings_are_kept_and_clamped", ModGameTests::settings);
         add(tests, "disc_orbits_own_mine", ModGameTests::discOrbits, SawDiscEntity.ORBIT_TICKS + 100);
         add(tests, "magnet_pulls_stuck_discs", ModGameTests::magnetStuck);
         add(tests, "discs_cut_whoever_wears_the_mine", ModGameTests::discsOnHost);
@@ -154,18 +154,10 @@ public class ModGameTests {
         add(tests, "shield_opens_in_mid_air", ModGameTests::shieldMidAir);
         add(tests, "jetpack_boosts_three_times", ModGameTests::jetpackBoosts);
         add(tests, "jetpack_glide_cancels_fall", ModGameTests::jetpackGlide);
-        add(tests, "drone_brings_items", ModGameTests::droneItems);
-        add(tests, "drone_delivers_mine", ModGameTests::droneMine);
-        add(tests, "broken_drone_can_be_repaired", ModGameTests::droneBreaks);
         add(tests, "slam_hits_around", ModGameTests::slam);
         add(tests, "rocket_punch_carries_enemy", ModGameTests::rocketPunch);
         add(tests, "shield_cages_discs", ModGameTests::cagedDisc);
-        add(tests, "drone_token_relays_twice", ModGameTests::droneToken);
-        add(tests, "drone_ignores_head_turns", ModGameTests::droneStaysPut);
-        add(tests, "drone_clears_the_view", ModGameTests::droneClearsView);
-        add(tests, "drone_waits_when_sneaking", ModGameTests::droneWaits);
         add(tests, "pets_are_safe", ModGameTests::petsSafe);
-        add(tests, "drone_key_releases_it", ModGameTests::droneKey);
         add(tests, "stepped_mine_explodes", ModGameTests::mineStepped);
         add(tests, "stepping_launches_owner", ModGameTests::mineStepJump);
         add(tests, "sneaking_owner_is_safe", ModGameTests::mineSneak);
@@ -383,19 +375,39 @@ public class ModGameTests {
         });
     }
 
-    private static void fourthMine(GameTestHelper helper) {
+    private static void extraMine(GameTestHelper helper) {
         ServerPlayer player = player(helper);
+        int max = Config.get().maxMinesPerPlayer;
         StickyMineEntity first = mineOnFloor(helper, player, 2, 2);
         helper.runAfterDelay(3, () -> {
-            mineOnFloor(helper, player, 4, 2);
-            mineOnFloor(helper, player, 6, 2);
+            for (int i = 1; i < max; i++) mineOnFloor(helper, player, 2 + i % 3 * 2, 2 + i / 3 * 2);
         });
         helper.runAfterDelay(6, () -> {
+            helper.assertTrue(first.isAlive(), "Sobra una antes de tiempo");
             MineManager.makeRoom(player);
             helper.assertTrue(first.isRemoved(), "La más antigua sigue activa");
-            helper.assertTrue(MineManager.minesOf(player).size() == 2, "Quedan " + MineManager.minesOf(player).size());
+            helper.assertTrue(MineManager.minesOf(player).size() == max - 1, "Quedan " + MineManager.minesOf(player).size());
             finish(helper, player);
         });
+    }
+
+    private static void settings(GameTestHelper helper) {
+        Config config = new Config();
+        for (Setting setting : Setting.SERVER) {
+            float value = setting.get(config);
+            helper.assertTrue(value >= setting.min() && value <= setting.max(), setting.name() + " de fábrica se sale: " + value);
+            float steps = (value - setting.min()) / setting.step();
+            helper.assertTrue(Math.abs(steps - Math.round(steps)) < 0.01F, setting.name() + " de fábrica no cae en el deslizador: " + value);
+        }
+        config.discDamage = 11.5F;
+        config.mineDamage = 9999;
+        config.maxMinesPerPlayer = -4;
+        config.protectPets = false;
+        Config read = Config.parse(config.toJson());
+        helper.assertTrue(read.discDamage == 11.5F && !read.protectPets, "No se conserva lo que cambias");
+        helper.assertTrue(read.mineDamage == 40 && read.maxMinesPerPlayer == 1, "No recorta lo absurdo: " + read.mineDamage + " " + read.maxMinesPerPlayer);
+        helper.assertTrue(Config.parse("{") == null && Config.parse("[]") == null, "Se traga cualquier cosa");
+        helper.succeed();
     }
 
     // --- Combo
@@ -808,7 +820,7 @@ public class ModGameTests {
         finish(helper, player);
     }
 
-    // --- Escudo, mochila y dron
+    // --- Escudo y mochila
 
     private static void missedDisc(GameTestHelper helper) {
         ServerPlayer player = boxer(helper, 2.5);
@@ -971,66 +983,6 @@ public class ModGameTests {
         finish(helper, player);
     }
 
-    private static void droneStaysPut(GameTestHelper helper) {
-        ServerPlayer player = boxer(helper, 5.5);
-        DroneEntity drone = drone(helper, player);
-        Vec3[] before = new Vec3[1];
-        double[] farthest = new double[1];
-        helper.onEachTick(() -> farthest[0] = Math.max(farthest[0], drone.position().distanceTo(player.getEyePosition())));
-        // Lo mira fijamente y luego gira un poco, como al ir a cogerlo.
-        helper.runAfterDelay(40, () -> {
-            Vec3 to = drone.position().subtract(player.getEyePosition());
-            player.setYRot((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
-            player.setXRot((float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance())));
-        });
-        helper.runAfterDelay(50, () -> before[0] = drone.position());
-        helper.runAfterDelay(51, () -> player.setYRot(player.getYRot() + 60));
-        helper.runAfterDelay(61, () -> {
-            double moved = drone.position().distanceTo(before[0]);
-            helper.assertTrue(moved < 0.6, "Se aparta al girar la cabeza: " + moved);
-            helper.assertTrue(farthest[0] < 5, "Se aleja demasiado: " + farthest[0]);
-            drone.discard();
-            finish(helper, player);
-        });
-    }
-
-    private static void droneClearsView(GameTestHelper helper) {
-        ServerPlayer player = boxer(helper, 5.5);
-        DroneEntity drone = drone(helper, player);
-        helper.assertTrue(inView(player, drone) < 0.95, "Sale en mitad de la vista");
-        helper.runAfterDelay(20, () -> {
-            Vec3 to = drone.position().subtract(player.getEyePosition());
-            player.setYRot((float) Math.toDegrees(Math.atan2(-to.x, to.z)));
-            player.setXRot((float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance())));
-        });
-        helper.runAfterDelay(90, () -> {
-            helper.assertTrue(inView(player, drone) < 0.95, "Sigue tapando la vista");
-            drone.discard();
-            finish(helper, player);
-        });
-    }
-
-    private static double inView(ServerPlayer player, DroneEntity drone) {
-        return drone.position().subtract(player.getEyePosition()).normalize().dot(player.getLookAngle());
-    }
-
-    private static void droneWaits(GameTestHelper helper) {
-        ServerPlayer player = boxer(helper, 5.5);
-        player.getAbilities().instabuild = false;
-        DroneEntity drone = drone(helper, player);
-        Vec3[] before = new Vec3[1];
-        helper.runAfterDelay(30, () -> player.setShiftKeyDown(true));
-        helper.runAfterDelay(60, () -> before[0] = drone.position());
-        helper.runAfterDelay(61, () -> player.setYRot(player.getYRot() + 120));
-        helper.runAfterDelay(80, () -> {
-            helper.assertTrue(drone.position().distanceTo(player.getEyePosition()) < 3, "No se acerca");
-            helper.assertTrue(drone.position().distanceTo(before[0]) < 0.2, "No se queda quieto");
-            helper.assertTrue(DroneEntity.command(player), "No obedece");
-            helper.assertTrue(drone.isRemoved() && player.getInventory().countItem(ModItems.DRONE) == 1, "No vuelve al inventario");
-            finish(helper, player);
-        });
-    }
-
     private static void petsSafe(GameTestHelper helper) {
         ServerPlayer player = boxer(helper, 1.5);
         Mob wolf = mob(helper, EntityType.WOLF, 4.5, 5.5);
@@ -1043,18 +995,6 @@ public class ModGameTests {
             helper.assertTrue(stray.isDeadOrDying() || stray.getHealth() < stray.getMaxHealth(), "Tampoco daña a un lobo salvaje");
             finish(helper, player);
         });
-    }
-
-    private static void droneKey(GameTestHelper helper) {
-        ServerPlayer player = boxer(helper, 2.5);
-        player.getAbilities().instabuild = false;
-        player.getInventory().setItem(15, DroneItem.withHealth(0));
-        helper.assertFalse(DroneEntity.command(player), "Suelta uno averiado");
-        player.getInventory().setItem(16, DroneItem.withHealth(20));
-        helper.assertTrue(DroneEntity.command(player), "No lo suelta");
-        helper.assertTrue(DroneEntity.of(player) != null && player.getInventory().getItem(16).isEmpty(), "No sale del inventario");
-        DroneEntity.of(player).discard();
-        finish(helper, player);
     }
 
     private static void slam(GameTestHelper helper) {
@@ -1112,95 +1052,6 @@ public class ModGameTests {
         helper.runAfterDelay(53, () -> {
             helper.assertTrue(disc.isRemoved() || disc.cage() == null, "Sigue atrapado sin escudo");
             disc.discard();
-            finish(helper, player);
-        });
-    }
-
-    private static void droneToken(GameTestHelper helper) {
-        wall(helper, 9);
-        ServerPlayer player = boxer(helper, 2.5);
-        player.getAbilities().instabuild = false;
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WOLFRAM_TOKEN));
-        DroneEntity drone = drone(helper, player);
-        Mob husk = mob(helper, EntityType.HUSK, 5.5, 9.5);
-        helper.runAfterDelay(2, () -> helper.assertTrue(DroneEntity.command(player) && drone.holdsToken(), "No coge la moneda"));
-        float[] health = new float[1];
-        helper.runAfterDelay(40, () -> {
-            Vec3 at = drone.relayBox().getCenter();
-            NailEntity nail = new NailEntity(ModEntities.NAIL, helper.getLevel());
-            nail.setOwner(player);
-            nail.setPos(at.subtract(2, 0, 0));
-            nail.launch(new Vec3(1, 0, 0));
-            helper.getLevel().addFreshEntity(nail);
-        });
-        helper.runAfterDelay(50, () -> {
-            health[0] = husk.getHealth();
-            helper.assertTrue(health[0] < husk.getMaxHealth(), "No desvía el primer clavo");
-            helper.assertTrue(drone.holdsToken(), "Gasta la moneda");
-            Vec3 at = drone.relayBox().getCenter();
-            NailEntity nail = new NailEntity(ModEntities.NAIL, helper.getLevel());
-            nail.setOwner(player);
-            nail.setPos(at.subtract(2, 0, 0));
-            nail.launch(new Vec3(1, 0, 0));
-            helper.getLevel().addFreshEntity(nail);
-        });
-        helper.runAfterDelay(60, () -> {
-            helper.assertTrue(husk.getHealth() < health[0], "No desvía el segundo");
-            helper.assertTrue(DroneEntity.command(player) && !drone.holdsToken(), "No la suelta");
-            helper.assertTrue(player.getInventory().countItem(ModItems.WOLFRAM_TOKEN) == 1, "No devuelve la moneda");
-            drone.discard();
-            finish(helper, player);
-        });
-    }
-
-    private static DroneEntity drone(GameTestHelper helper, ServerPlayer owner) {
-        DroneEntity drone = new DroneEntity(ModEntities.DRONE, helper.getLevel());
-        drone.deploy(owner, 20, true);
-        helper.getLevel().addFreshEntity(drone);
-        return drone;
-    }
-
-    private static void droneItems(GameTestHelper helper) {
-        ServerPlayer player = boxer(helper, 2.5);
-        DroneEntity drone = drone(helper, player);
-        helper.spawnItem(Items.DIAMOND, new Vec3(8.5, 2.2, 5.5));
-        helper.succeedWhen(() -> {
-            helper.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 1, "Todavía no lo ha traído");
-            drone.discard();
-            leave(helper, player);
-        });
-    }
-
-    private static void droneMine(GameTestHelper helper) {
-        wall(helper, 9);
-        ServerPlayer player = boxer(helper, 2.5);
-        player.getAbilities().instabuild = false;
-        player.getInventory().setItem(12, new ItemStack(ModItems.STICKY_MINE, 2));
-        DroneEntity drone = drone(helper, player);
-        helper.runAfterDelay(2, () -> helper.assertTrue(DroneEntity.sendWithMine(player), "No sale"));
-        helper.runAfterDelay(50, () -> {
-            List<StickyMineEntity> mines = MineManager.minesOf(player);
-            helper.assertTrue(mines.size() == 1 && mines.get(0).isAttached() && mines.get(0).face() == Direction.WEST, "No la ha pegado en la pared");
-            helper.assertTrue(player.getInventory().countItem(ModItems.STICKY_MINE) == 1, "No gasta la mina");
-            drone.discard();
-            finish(helper, player);
-        });
-    }
-
-    private static void droneBreaks(GameTestHelper helper) {
-        ServerPlayer player = boxer(helper, 2.5);
-        DroneEntity drone = drone(helper, player);
-        helper.runAfterDelay(2, () -> {
-            drone.hurt(helper.getLevel().damageSources().generic(), 50);
-            helper.assertTrue(drone.isRemoved(), "No se rompe");
-            ItemStack broken = DroneItem.withHealth(0);
-            player.setItemInHand(InteractionHand.MAIN_HAND, broken);
-            broken.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-            helper.assertTrue(DroneEntity.of(player) == null, "Averiado y vuela");
-            broken.setDamageValue(0);
-            broken.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-            helper.assertTrue(DroneEntity.of(player) != null, "Reparado y no vuela");
-            DroneEntity.of(player).discard();
             finish(helper, player);
         });
     }

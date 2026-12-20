@@ -12,7 +12,6 @@ Sin dimensiones, mobs ni estructuras nuevas: solo objetos, cada uno con su propi
 | Moneda de wolframio | La lanzas, le disparas y el tiro va al enemigo más cercano |
 | Emisor de escudo | Bola de energía que para proyectiles y explosiones |
 | Mochila propulsora | Impulsos en el aire y planeo |
-| Dron | Recoge objetos y transporta minas |
 | Lanzarpones | Ensarta a un enemigo, lo clava en la pared y suelta gas |
 | Napalm desechable | Un solo tiro: fuego pegajoso que no quema bloques |
 

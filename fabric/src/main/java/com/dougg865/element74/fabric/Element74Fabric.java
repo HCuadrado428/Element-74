@@ -1,5 +1,8 @@
 package com.dougg865.element74.fabric;
 
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import com.dougg865.element74.network.ConfigEditPayload;
+import com.dougg865.element74.network.ConfigPayload;
 import com.dougg865.element74.item.LeftClick;
 import com.dougg865.element74.network.TriggerPayload;
 import com.dougg865.element74.network.ShotPayload;
@@ -8,7 +11,6 @@ import com.dougg865.element74.network.FistPayload;
 import com.dougg865.element74.item.JetChestplateRecipe;
 import com.dougg865.element74.network.GlidePayload;
 import com.dougg865.element74.registry.ModSounds;
-import com.dougg865.element74.network.DronePayload;
 import com.dougg865.element74.network.JetpackPayload;
 import com.dougg865.element74.item.GauntletItem;
 import com.dougg865.element74.network.PunchPayload;
@@ -45,13 +47,15 @@ public class Element74Fabric implements ModInitializer {
         PayloadTypeRegistry.playS2C().register(GlidePayload.TYPE, GlidePayload.CODEC);
         PayloadTypeRegistry.playS2C().register(ShotPayload.TYPE, ShotPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(FistPayload.TYPE, FistPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(ConfigPayload.TYPE, ConfigPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(ConfigEditPayload.TYPE, ConfigEditPayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(ConfigEditPayload.TYPE, (payload, context) -> payload.handle(context.player()));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ConfigPayload.send(handler.player));
         PayloadTypeRegistry.playC2S().register(DetonatePayload.TYPE, DetonatePayload.CODEC);
         PayloadTypeRegistry.playC2S().register(PunchPayload.TYPE, PunchPayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(PunchPayload.TYPE, (payload, context) -> GauntletItem.quickPunch(context.player(), payload.pressed()));
         PayloadTypeRegistry.playC2S().register(JetpackPayload.TYPE, JetpackPayload.CODEC);
-        PayloadTypeRegistry.playC2S().register(DronePayload.TYPE, DronePayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(JetpackPayload.TYPE, (payload, context) -> payload.handle(context.player()));
-        ServerPlayNetworking.registerGlobalReceiver(DronePayload.TYPE, (payload, context) -> DronePayload.handle(context.player()));
         PayloadTypeRegistry.playC2S().register(GrindPayload.TYPE, GrindPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(TriggerPayload.TYPE, TriggerPayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(DetonatePayload.TYPE, (payload, context) -> payload.handle(context.player()));

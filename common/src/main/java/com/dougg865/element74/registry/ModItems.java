@@ -10,7 +10,6 @@ import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.core.registries.Registries;
 import com.dougg865.element74.Element74;
-import com.dougg865.element74.item.DroneItem;
 import com.dougg865.element74.item.JetpackItem;
 import com.dougg865.element74.item.ShieldEmitterItem;
 import com.dougg865.element74.item.GauntletItem;
@@ -42,7 +41,6 @@ public final class ModItems {
     public static final Item STICKY_MINE = add("sticky_mine", new StickyMineItem(new Item.Properties().stacksTo(16)));
     public static final Item SHIELD_EMITTER = add("shield_emitter", new ShieldEmitterItem(new Item.Properties().stacksTo(1)));
     public static final Item JETPACK = add("jetpack", new JetpackItem(new Item.Properties().durability(600)));
-    public static final Item DRONE = add("drone", new DroneItem(new Item.Properties().durability(DroneItem.DURABILITY)));
     public static final Item HARPOON_GUN = add("harpoon_gun", new HarpoonGunItem(new Item.Properties().durability(300)));
     public static final Item HARPOON = add("harpoon", new Item(new Item.Properties().stacksTo(16)));
     public static final Item NAPALM_LAUNCHER = add("napalm_launcher", new DisposableLauncherItem(new Item.Properties().stacksTo(4)));

@@ -1,7 +1,6 @@
 package com.dougg865.element74.entity;
 
 import com.dougg865.element74.registry.ModSounds;
-import net.minecraft.world.phys.AABB;
 import com.dougg865.element74.registry.ModItems;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -15,7 +14,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Moneda en el aire: los disparos de su dueño rebotan en ella hacia un enemigo. */
-public class TokenEntity extends OwnedProjectile implements Relay {
+public class TokenEntity extends OwnedProjectile {
     private static final double GRAVITY = 0.025;
     private static final int MAX_TICKS = 200;
 
@@ -54,18 +53,11 @@ public class TokenEntity extends OwnedProjectile implements Relay {
         setDeltaMovement(motion.x * 0.98, motion.y - GRAVITY, motion.z * 0.98);
     }
 
-    @Override
     public boolean relays(OwnedProjectile shot) {
         return isAlive() && isOwnedBy(shot.ownerId());
     }
 
-    @Override
-    public AABB relayBox() {
-        return getBoundingBox();
-    }
-
     /** Destello y al suelo, para recogerla. */
-    @Override
     public void onRelay(OwnedProjectile shot) {
         if (level() instanceof ServerLevel server) {
             server.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.2, getZ(), 12, 0.1, 0.1, 0.1, 0.4);

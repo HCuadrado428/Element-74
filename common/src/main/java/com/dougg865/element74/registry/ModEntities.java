@@ -4,7 +4,6 @@ import com.dougg865.element74.entity.GasCloudEntity;
 import com.dougg865.element74.entity.NapalmGlobEntity;
 import com.dougg865.element74.entity.RocketEntity;
 import com.dougg865.element74.entity.HarpoonEntity;
-import com.dougg865.element74.entity.DroneEntity;
 import com.dougg865.element74.entity.ShieldEntity;
 import com.dougg865.element74.entity.NailEntity;
 import com.dougg865.element74.entity.SawDiscEntity;
@@ -25,8 +24,6 @@ public final class ModEntities {
             .sized(0.4F, 0.4F).clientTrackingRange(6).updateInterval(10).build("wolfram_token");
     public static final EntityType<ShieldEntity> SHIELD = EntityType.Builder.<ShieldEntity>of(ShieldEntity::new, MobCategory.MISC)
             .sized(0.8F, 0.8F).clientTrackingRange(10).updateInterval(1).build("shield");
-    public static final EntityType<DroneEntity> DRONE = EntityType.Builder.<DroneEntity>of(DroneEntity::new, MobCategory.MISC)
-            .sized(0.6F, 0.4F).clientTrackingRange(8).updateInterval(1).build("drone");
     public static final EntityType<HarpoonEntity> HARPOON = EntityType.Builder.<HarpoonEntity>of(HarpoonEntity::new, MobCategory.MISC)
             .sized(0.4F, 0.4F).clientTrackingRange(8).updateInterval(2).build("harpoon");
     public static final EntityType<RocketEntity> ROCKET = EntityType.Builder.<RocketEntity>of(RocketEntity::new, MobCategory.MISC)
@@ -44,7 +41,6 @@ public final class ModEntities {
         r.register("nail", NAIL);
         r.register("wolfram_token", TOKEN);
         r.register("shield", SHIELD);
-        r.register("drone", DRONE);
         r.register("harpoon", HARPOON);
         r.register("rocket", ROCKET);
         r.register("napalm_glob", NAPALM_GLOB);

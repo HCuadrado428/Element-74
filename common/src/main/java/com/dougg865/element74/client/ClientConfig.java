@@ -20,24 +20,36 @@ public final class ClientConfig {
     public boolean parryCue = true;
     /** Contorno de tus minas ocultas cuando llevas una en la mano. */
     public boolean outlines = true;
-    /** Zumbido de discos, escudo, dron y planeo. */
+    /** Zumbido de discos, escudo y planeo. */
     public boolean hums = true;
 
     static ClientConfig get() {
         return instance;
     }
 
+    private static Path file() {
+        return Platform.INSTANCE.configDir().resolve("element74-client.json");
+    }
+
     public static void load() {
-        Path file = Platform.INSTANCE.configDir().resolve("element74-client.json");
         try {
-            if (Files.exists(file)) {
-                ClientConfig read = GSON.fromJson(Files.readString(file), ClientConfig.class);
+            if (Files.exists(file())) {
+                ClientConfig read = GSON.fromJson(Files.readString(file()), ClientConfig.class);
                 if (read != null) instance = read;
             }
-            Files.createDirectories(file.getParent());
-            Files.writeString(file, GSON.toJson(instance));
         } catch (IOException | JsonParseException e) {
-            Element74.LOG.error("No se pudo leer {}; se usan los valores por defecto", file, e);
+            Element74.LOG.error("No se pudo leer {}; se usan los valores por defecto", file(), e);
+            return;
+        }
+        save();
+    }
+
+    static void save() {
+        try {
+            Files.createDirectories(file().getParent());
+            Files.writeString(file(), GSON.toJson(instance));
+        } catch (IOException e) {
+            Element74.LOG.error("No se pudo guardar {}", file(), e);
         }
     }
 }

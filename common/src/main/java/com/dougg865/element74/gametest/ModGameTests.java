@@ -1849,6 +1849,7 @@ public class ModGameTests {
         helper.runAfterDelay(20, () -> {
             helper.assertFalse(cloud[0].isBurning(), "Prende con una fría");
             cold[0].discard();
+            helper.setBlock(3, 4, 5, Blocks.STONE);
             helper.setBlock(3, 5, 5, Blocks.FIRE);
             disc(helper, player.getUUID(), 3.5, 6.5, 5.5, new Vec3(0.35, -1, 0));
         });
@@ -1856,6 +1857,7 @@ public class ModGameTests {
             helper.assertTrue(cloud[0].isRemoved() || cloud[0].isBurning(), "No prende con una al rojo");
             helper.getLevel().getEntities(ModEntities.SAW_DISC, d -> d.isOwnedBy(player.getUUID())).forEach(SawDiscEntity::discard);
             helper.setBlock(3, 5, 5, Blocks.AIR);
+            helper.setBlock(3, 4, 5, Blocks.AIR);
             finish(helper, player);
         });
     }

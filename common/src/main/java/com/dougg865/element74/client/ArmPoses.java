@@ -21,8 +21,8 @@ public final class ArmPoses {
 
     /** Lo desplegado que lleva el tubo quien se está dibujando: lo que sostiene se dibuja justo después de colocarle los brazos. */
     private static float deployed;
-    /** Lo mismo con el resto de piezas: munición metida, tambor, disco y puño. */
-    public static float loaded = 1, drum, blade, fist;
+    /** Lo mismo con el resto de piezas: munición metida, tambor y disco. */
+    public static float loaded = 1, drum, blade;
 
     private ArmPoses() {}
 
@@ -36,7 +36,6 @@ public final class ArmPoses {
         loaded = Recoil.loadedSeen(entity, partialTick);
         drum = Recoil.drum(entity, partialTick);
         blade = Hums.isSawing(entity) ? age * BladeSpin.SPEED % 360 : 0;
-        fist = 0;
         boolean rightHanded = entity.getMainArm() == HumanoidArm.RIGHT;
         if (entity.getMainHandItem().getItem() instanceof SawLauncherItem || entity.getMainHandItem().getItem() instanceof HarpoonGunItem) hip(model, rightHanded, Recoil.reloadSeen(entity, partialTick));
         for (InteractionHand hand : InteractionHand.values()) {

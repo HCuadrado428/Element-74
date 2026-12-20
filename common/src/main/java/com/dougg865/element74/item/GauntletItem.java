@@ -40,8 +40,6 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 public class GauntletItem extends Item {
-    /** Lo que se desliza el puño en la mano de quien juega, en píxeles del modelo. Solo lo usa el dibujado. */
-    public static float fist;
     public static final int CHARGE_TICKS = 20;
     private static final int USE_TICKS = 72000;
     private static final int HIT_COOLDOWN = 30;

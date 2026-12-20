@@ -635,6 +635,16 @@ public class ScreenshotBot {
             command("fill -12 -60 -12 12 -50 12 minecraft:air replace element74:napalm_fire");
             command("kill @e[type=!player]");
         });
+        step(4, () -> {
+            command("tp @p 0.5 -60 0.5 0 0");
+            command("item replace entity @p weapon.mainhand with element74:hydraulic_gauntlet");
+        });
+        shot(25, "92_guantelete_0");
+        step(1, () -> mc.options.keyUse.setDown(true));
+        shot(8, "92_guantelete_1");
+        shot(16, "92_guantelete_2");
+        step(1, () -> mc.options.keyUse.setDown(false));
+        for (int k = 3; k < 6; k++) shot(k == 3 ? 1 : 2, "92_guantelete_" + k);
         // Cómo se despliegan, fotograma a fotograma.
         String[] gadgets = {"sticky_mine", "shield_emitter", "drone"};
         for (String name : gadgets) {

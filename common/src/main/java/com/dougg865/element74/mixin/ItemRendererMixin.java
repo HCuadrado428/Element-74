@@ -1,5 +1,6 @@
 package com.dougg865.element74.mixin;
 
+import com.dougg865.element74.client.WornArm;
 import com.dougg865.element74.item.ShieldEmitterItem;
 import com.dougg865.element74.item.StickyMineItem;
 import com.dougg865.element74.client.Unfold;
@@ -73,7 +74,7 @@ public abstract class ItemRendererMixin {
             return;
         }
         if (stack.getItem() instanceof GauntletItem) {
-            element74$part(ModItems.GAUNTLET_FIST, 8, 8, 8 + (context.firstPerson() ? GauntletItem.fist : held ? ArmPoses.fist : 0), 1, pose, buffers, light, overlay);
+            if (context.firstPerson()) WornArm.render(context == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, pose, buffers, light);
             return;
         }
         if (stack.getItem() instanceof NailGunItem) {

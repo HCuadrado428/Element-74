@@ -88,9 +88,15 @@ public abstract class ItemInHandRendererMixin {
         float shake = charge >= 1 ? (float) Math.sin((player.tickCount + partialTick) * 2.5F) * 0.006F : 0;
         // Sale rápido y vuelve despacio, hacia el centro de la pantalla.
         float punch = (float) Math.sin(Math.sqrt(element74$punch) * Math.PI);
-        GauntletItem.fist = 3 * charge - 2.5F * punch;
         boolean right = (hand == InteractionHand.MAIN_HAND) == (player.getMainArm() == HumanoidArm.RIGHT);
-        pose.translate(shake + (right ? -0.3F : 0.3F) * punch, shake - 0.05F * charge + 0.15F * punch, 0.3F * charge - 0.7F * punch);
+        // Al cargar, el codo se va hacia atrás y hacia fuera: se mueve el brazo entero.
+        float side = right ? 1 : -1;
+        float pull = Recoil.smooth(charge);
+        pose.translate(shake + side * (0.06F * pull - 0.3F * punch), shake - 0.04F * pull + 0.15F * punch, 0.42F * pull - 0.7F * punch);
+        pose.translate(side * 0.56F, -0.52F, -0.4F);
+        pose.mulPose(Axis.XP.rotationDegrees(10 * pull - 6 * punch));
+        pose.mulPose(Axis.YP.rotationDegrees(side * (8 * punch - 6 * pull)));
+        pose.translate(side * -0.56F, 0.52F, 0.4F);
     }
 
     /** Retroceso, recarga, vibración de la sierra y tubo al hombro, girando siempre por la empuñadura. */

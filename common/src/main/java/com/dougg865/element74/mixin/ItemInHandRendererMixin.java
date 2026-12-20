@@ -1,5 +1,6 @@
 package com.dougg865.element74.mixin;
 
+import com.dougg865.element74.client.WornArm;
 import org.spongepowered.asm.mixin.Shadow;
 import net.minecraft.client.Minecraft;
 import com.mojang.math.Axis;
@@ -89,6 +90,7 @@ public abstract class ItemInHandRendererMixin {
         // Sale rápido y vuelve despacio, hacia el centro de la pantalla.
         float punch = (float) Math.sin(Math.sqrt(element74$punch) * Math.PI);
         boolean right = (hand == InteractionHand.MAIN_HAND) == (player.getMainArm() == HumanoidArm.RIGHT);
+        WornArm.punch = punch;
         // Al cargar, el codo se va hacia atrás y hacia fuera: se mueve el brazo entero.
         float side = right ? 1 : -1;
         float pull = Recoil.smooth(charge);

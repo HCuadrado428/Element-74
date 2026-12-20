@@ -16,10 +16,14 @@ import net.minecraft.world.entity.player.PlayerModelPart;
 /** En primera persona, el brazo del jugador metido en el guantelete. */
 public final class WornArm {
     private static final float THICKNESS = 1.5F;
-    /** Estirado, para que al dar el puñetazo no se vea dónde acaba. */
     private static final float LENGTH = 2.6F;
+    /** Lo que se alarga con el brazo estirado del todo, para que no se vea dónde acaba. */
+    private static final float REACH = 2.6F;
     /** Hasta dónde llega la mano por dentro, en el modelo del guantelete. */
     private static final float HAND = 9 / 16F;
+
+    /** De 0 a 1: lo estirado que va el puñetazo. */
+    public static float punch;
 
     private WornArm() {}
 
@@ -28,10 +32,11 @@ public final class WornArm {
         LocalPlayer player = mc.player;
         if (player == null || player.isInvisible() || !(mc.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer)) return;
         PlayerModel<?> model = renderer.getModel();
+        float length = LENGTH + REACH * punch;
         pose.pushPose();
-        pose.translate(0.5F, 0.5F, HAND + 10 / 16F * LENGTH);
+        pose.translate(0.5F, 0.5F, HAND + 10 / 16F * length);
         pose.mulPose(Axis.XP.rotationDegrees(-90));
-        pose.scale(THICKNESS, LENGTH, THICKNESS);
+        pose.scale(THICKNESS, length, THICKNESS);
         pose.translate((right ? 1 : -1) / 16F, 0, 0);
         var skin = player.getSkin().texture();
         part(right ? model.rightArm : model.leftArm, pose, buffers, RenderType.entitySolid(skin), light);

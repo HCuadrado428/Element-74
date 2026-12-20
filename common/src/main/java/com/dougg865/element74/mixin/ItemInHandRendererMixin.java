@@ -1,6 +1,6 @@
 package com.dougg865.element74.mixin;
 
-import com.dougg865.element74.client.WornArm;
+import com.dougg865.element74.client.GauntletArm;
 import org.spongepowered.asm.mixin.Shadow;
 import net.minecraft.client.Minecraft;
 import com.mojang.math.Axis;
@@ -75,7 +75,7 @@ public abstract class ItemInHandRendererMixin {
         return hand == InteractionHand.OFF_HAND && QuickPunch.visible();
     }
 
-    @Inject(method = "renderArmWithItem", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", ordinal = 0, shift = At.Shift.AFTER))
+    @Inject(method = "renderArmWithItem", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V", ordinal = 0, shift = At.Shift.AFTER), cancellable = true)
     private void element74$chargeGauntlet(AbstractClientPlayer player, float partialTick, float pitch, InteractionHand hand, float swing,
                                           ItemStack stack, float equip, PoseStack pose, MultiBufferSource buffers, int light, CallbackInfo ci) {
         boolean quick = element74$quick(hand);
@@ -90,15 +90,9 @@ public abstract class ItemInHandRendererMixin {
         // Sale rápido y vuelve despacio, hacia el centro de la pantalla.
         float punch = (float) Math.sin(Math.sqrt(element74$punch) * Math.PI);
         boolean right = (hand == InteractionHand.MAIN_HAND) == (player.getMainArm() == HumanoidArm.RIGHT);
-        WornArm.punch = punch;
-        // Al cargar, el codo se va hacia atrás y hacia fuera: se mueve el brazo entero.
-        float side = right ? 1 : -1;
-        float pull = Recoil.smooth(charge);
-        pose.translate(shake + side * (0.06F * pull - 0.3F * punch), shake - 0.04F * pull + 0.15F * punch, 0.42F * pull - 0.7F * punch);
-        pose.translate(side * 0.56F, -0.52F, -0.4F);
-        pose.mulPose(Axis.XP.rotationDegrees(10 * pull - 6 * punch));
-        pose.mulPose(Axis.YP.rotationDegrees(side * (8 * punch - 6 * pull)));
-        pose.translate(side * -0.56F, 0.52F, 0.4F);
+        GauntletArm.render(player, stack, right, charge, punch, equip, shake, pose, buffers, light);
+        pose.popPose();
+        ci.cancel();
     }
 
     /** Retroceso, recarga, vibración de la sierra y tubo al hombro, girando siempre por la empuñadura. */

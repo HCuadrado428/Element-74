@@ -1,11 +1,9 @@
 package com.dougg865.element74.mixin;
 
-import com.dougg865.element74.client.WornArm;
 import com.dougg865.element74.item.ShieldEmitterItem;
 import com.dougg865.element74.item.StickyMineItem;
 import com.dougg865.element74.client.Unfold;
 import com.dougg865.element74.item.NailGunItem;
-import com.dougg865.element74.item.GauntletItem;
 import com.dougg865.element74.client.Recoil;
 import com.dougg865.element74.client.ArmPoses;
 import net.minecraft.client.player.LocalPlayer;
@@ -71,10 +69,6 @@ public abstract class ItemRendererMixin {
             pose.translate(-0.5F, -9 / 16F, -0.5F);
             element74$part(ModItems.EMITTER_CORE, 8, 8, 8, 1, pose, buffers, light, overlay);
             pose.popPose();
-            return;
-        }
-        if (stack.getItem() instanceof GauntletItem) {
-            if (context.firstPerson()) WornArm.render(context == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, pose, buffers, light);
             return;
         }
         if (stack.getItem() instanceof NailGunItem) {

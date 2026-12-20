@@ -65,7 +65,7 @@ public final class ArmPoses {
         trigger.xRot = -Mth.PI / 3 - Mth.PI / 6 * aimed + model.head.xRot - 0.35F * reload;
         trigger.yRot = model.head.yRot - (right ? 0.12F + 0.4F * reload : -0.12F - 0.4F * reload);
         trigger.zRot = 0;
-        support(model, right, Mth.PI / 6 * (1 - aimed), 5 + 4 * reload, 0.5F + 2 * reload);
+        support(model, right, Mth.PI / 6 * (1 - aimed), 6.5F + 5 * reload, 0.5F + 2 * reload);
     }
 
     /** Tubo al hombro: plegado va un poco bajo, y al desplegarlo sube a la altura de los ojos. */
@@ -74,7 +74,7 @@ public final class ArmPoses {
         trigger.xRot = -Mth.HALF_PI + model.head.xRot + 0.3F * (1 - deployed);
         trigger.yRot = model.head.yRot;
         trigger.zRot = 0;
-        support(model, right, 0, 4, 0);
+        support(model, right, 0, 4.5F, 0);
     }
 
     /**

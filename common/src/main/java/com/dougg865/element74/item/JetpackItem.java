@@ -32,6 +32,7 @@ public class JetpackItem extends Item implements Equipable {
     public static final int BOOSTS = 3;
     private static final int PUNCH_WINDOW = 10;
     private static final int GLIDE_NOTICE = 10;
+    private static final double DIVE_HEIGHT = 2.5;
 
     private static final class Flight {
         int used;
@@ -87,6 +88,11 @@ public class JetpackItem extends Item implements Equipable {
     public static boolean boostedRecently(ServerPlayer player) {
         Flight flight = FLIGHTS.get(player);
         return flight != null && player.level().getGameTime() - flight.boostedAt <= PUNCH_WINDOW;
+    }
+
+    /** Agacharse en un salto normal no es lanzarse en picado: hace falta aire debajo. */
+    public static boolean canDive(Player player) {
+        return player.level().noCollision(player, player.getBoundingBox().expandTowards(0, -DIVE_HEIGHT, 0));
     }
 
     public static void slam(ServerPlayer player) {

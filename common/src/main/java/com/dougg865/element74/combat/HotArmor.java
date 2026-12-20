@@ -1,5 +1,6 @@
 package com.dougg865.element74.combat;
 
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.tags.FluidTags;
 import java.util.Map;
@@ -99,6 +100,10 @@ public final class HotArmor {
         if (!wasHot && isHot(wearer) && wearer.level() instanceof ServerLevel level) {
             level.playSound(null, wearer.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.7F, 0.6F);
         }
+        // En el agua ya suena el vapor.
+        if (wasHot && !isHot(wearer) && !wearer.isInWater() && wearer.level() instanceof ServerLevel level) {
+            level.playSound(null, wearer.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.35F, 0.7F);
+        }
     }
 
     /** Lo llama cada pieza puesta; solo cuenta la que guarda el calor. */
@@ -127,7 +132,7 @@ public final class HotArmor {
 
     /** Con las cuatro piezas, ni la lava. */
     public static boolean isFireproof(LivingEntity victim) {
-        return victim instanceof ServerPlayer && pieces(victim) >= SLOTS.length;
+        return victim instanceof Player && pieces(victim) >= SLOTS.length;
     }
 
     /** Devuelve el daño que pasa: cada pieza se queda con parte del fuego. */

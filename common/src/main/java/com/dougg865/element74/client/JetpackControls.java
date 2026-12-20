@@ -48,7 +48,7 @@ final class JetpackControls {
             boost(player);
         }
         boolean sneak = player.input.shiftKeyDown;
-        if (canFly && airTicks > 4 && sneak && !sneakBefore && !slamming) {
+        if (canFly && airTicks > 4 && sneak && !sneakBefore && !slamming && JetpackItem.canDive(player)) {
             slamming = true;
             Platform.INSTANCE.sendToServer(new JetpackPayload(JetpackPayload.SLAM));
         }

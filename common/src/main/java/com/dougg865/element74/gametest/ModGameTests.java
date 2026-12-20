@@ -183,6 +183,7 @@ public class ModGameTests {
         add(tests, "conductor_shocks_pair", ModGameTests::conductor);
         add(tests, "conductor_gun_shocks_pair", ModGameTests::conductorGun);
         add(tests, "conductor_zaps_loose_enemy", ModGameTests::conductorTower);
+        add(tests, "dive_needs_height", ModGameTests::diveHeight);
         add(tests, "slam_and_rocket_spare_team", ModGameTests::teamSpared);
         add(tests, "aftershock_hits_behind", ModGameTests::aftershock);
         add(tests, "reservoir_adds_boosts", ModGameTests::reservoir);
@@ -1227,6 +1228,16 @@ public class ModGameTests {
             helper.assertTrue(cow.getHealth() == cow.getMaxHealth(), "Alcanza a una vaca");
             finish(helper, player);
         });
+    }
+
+    private static void diveHeight(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = boxer(helper, 5.5);
+        player.moveTo(helper.absoluteVec(new Vec3(5.5, 3.2, 5.5)));
+        helper.assertFalse(JetpackItem.canDive(player), "Agacharse en un salto te lanza en picado");
+        player.moveTo(helper.absoluteVec(new Vec3(5.5, 5.5, 5.5)));
+        helper.assertTrue(JetpackItem.canDive(player), "No deja caer en picado desde arriba");
+        finish(helper, player);
     }
 
     private static void teamSpared(GameTestHelper helper) {

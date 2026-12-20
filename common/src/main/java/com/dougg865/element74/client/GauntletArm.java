@@ -19,7 +19,7 @@ public final class GauntletArm {
         float side = right ? 1 : -1;
         float pull = Recoil.smooth(charge);
         // Al cargar, recto hacia atrás; al golpear, recto hacia la mira.
-        pose.translate(side * (0.5F - 0.22F * punch) + shake, -0.46F - 0.6F * equip + 0.06F * punch + shake, -0.7F + 0.2F * pull - 0.32F * punch);
+        pose.translate(side * (0.5F - 0.22F * punch) + shake, -0.46F - 0.6F * equip - 0.12F * punch + shake, -0.7F + 0.2F * pull - 0.3F * punch);
         pose.scale(SCALE, SCALE, SCALE);
         Minecraft.getInstance().getItemRenderer().renderStatic(player, stack, ItemDisplayContext.NONE, !right, pose, buffers, player.level(), light, OverlayTexture.NO_OVERLAY, player.getId());
     }

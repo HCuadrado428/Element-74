@@ -32,6 +32,25 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** El disco del lanzasierras y las hélices del dron van aparte del modelo, para que puedan girar. */
 @Mixin(ItemRenderer.class)
 public abstract class ItemRendererMixin {
+    /** Apuntando, el brazo está más alto: el arma baja el cañón para seguir recta. */
+    @Inject(method = "render", at = @At("HEAD"))
+    private void element74$aim(ItemStack stack, ItemDisplayContext context, boolean leftHand, PoseStack pose, MultiBufferSource buffers,
+                               int light, int overlay, BakedModel model, CallbackInfo ci) {
+        if (!element74$isAimed(stack, context)) return;
+        pose.pushPose();
+        pose.mulPose(Axis.XP.rotationDegrees(-30 * ArmPoses.aimed));
+    }
+
+    @Inject(method = "render", at = @At("RETURN"))
+    private void element74$aimed(ItemStack stack, ItemDisplayContext context, boolean leftHand, PoseStack pose, MultiBufferSource buffers,
+                                 int light, int overlay, BakedModel model, CallbackInfo ci) {
+        if (element74$isAimed(stack, context)) pose.popPose();
+    }
+
+    private static boolean element74$isAimed(ItemStack stack, ItemDisplayContext context) {
+        return ArmPoses.aimed > 0 && stack.getItem() instanceof HarpoonGunItem && (context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND);
+    }
+
     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;popPose()V"))
     private void element74$blade(ItemStack stack, ItemDisplayContext context, boolean leftHand, PoseStack pose, MultiBufferSource buffers,
                                  int light, int overlay, BakedModel model, CallbackInfo ci) {

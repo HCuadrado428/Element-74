@@ -7,7 +7,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 
-/** Tecla del dron: lleva una mina o sujeta una ficha donde mira el jugador. */
+/** Tecla del dron: lleva una mina o sujeta una moneda donde mira el jugador. */
 public record DronePayload() implements CustomPacketPayload {
     public static final Type<DronePayload> TYPE = new Type<>(Element74.id("drone"));
     public static final StreamCodec<RegistryFriendlyByteBuf, DronePayload> CODEC = StreamCodec.unit(new DronePayload());

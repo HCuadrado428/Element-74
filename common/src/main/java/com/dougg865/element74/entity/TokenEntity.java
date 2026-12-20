@@ -14,9 +14,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Ficha en el aire: los clavos y discos de su dueño rebotan en ella hacia un enemigo. */
+/** Moneda en el aire: los disparos de su dueño rebotan en ella hacia un enemigo. */
 public class TokenEntity extends OwnedProjectile implements Relay {
-    private static final double GRAVITY = 0.04;
+    private static final double GRAVITY = 0.03;
     private static final int MAX_TICKS = 200;
 
     public TokenEntity(EntityType<? extends TokenEntity> type, Level level) {
@@ -36,7 +36,9 @@ public class TokenEntity extends OwnedProjectile implements Relay {
         this.recoverable = recoverable;
         Vec3 look = player.getLookAngle();
         setPos(player.getX() + look.x * 0.5, player.getEyeY() - 0.2, player.getZ() + look.z * 0.5);
-        setDeltaMovement(look.x * 0.3, 0.42 + Math.max(0, look.y) * 0.3, look.z * 0.3);
+        // Sube poco y se queda delante, cerca de la mira. Lleva tu velocidad: corriendo no la adelantas.
+        Vec3 own = player.getKnownMovement();
+        setDeltaMovement(look.scale(0.35).add(own.x, 0.3 + Math.max(0, own.y) * 0.5, own.z));
     }
 
     @Override
@@ -64,10 +66,11 @@ public class TokenEntity extends OwnedProjectile implements Relay {
 
     /** Destello y al suelo, para recogerla. */
     @Override
-    public void onRelay() {
+    public void onRelay(OwnedProjectile shot) {
         if (level() instanceof ServerLevel server) {
             server.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.2, getZ(), 12, 0.1, 0.1, 0.1, 0.4);
-            playSound(ModSounds.RELAY, 1.2F, 1);
+            // Cada rebote de la cadena suena más agudo.
+            playSound(ModSounds.RELAY, 1.2F, Math.min(1.8F, 1 + shot.tokenHits * 0.2F));
         }
         dropAsItem();
     }

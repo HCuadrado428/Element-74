@@ -26,7 +26,7 @@ import java.util.Map;
 public final class Recoil {
     /** Cuánto empuja, cuántos ticks tarda en volver a su sitio y cuántos en recargar. */
     public enum Shot {
-        NAIL(0.4F, 4, 0), SAW(0.75F, 8, 20), HARPOON(1.1F, 12, 50), ROCKET(1.3F, 14, 0), BIG_SAW(1, 10, 40);
+        NAIL(0.4F, 4, 0), SAW(0.75F, 6, 12), HARPOON(1.1F, 12, 50), ROCKET(1.3F, 14, 0), BIG_SAW(1, 10, 24);
 
         private final float strength;
         private final int ticks;

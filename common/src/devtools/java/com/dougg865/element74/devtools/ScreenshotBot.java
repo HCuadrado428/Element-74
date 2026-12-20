@@ -201,6 +201,23 @@ public class ScreenshotBot {
             });
         });
         shot(6, "12_fichas_y_clavos");
+        step(20, () -> {
+            command("kill @e[type=!player]");
+            command("tp @p 0.5 -60 -3.5 0 0");
+            command("item replace entity @p weapon.mainhand with element74:nail_gun");
+            command("summon minecraft:husk 4.5 -60 4.5 {NoAI:1b,Silent:1b}");
+        });
+        step(30, () -> KeyMapping.click(mc.options.keyAttack.getDefaultKey()));
+        shot(5, "12b_moneda_0");
+        shot(5, "12b_moneda_1");
+        step(1, () -> mc.options.keyUse.setDown(true));
+        step(2, () -> mc.options.keyUse.setDown(false));
+        shot(1, "12b_moneda_2");
+        shot(3, "12b_moneda_3");
+        step(5, () -> {
+            command("kill @e[type=!player]");
+            command("item replace entity @p weapon.mainhand with minecraft:air");
+        });
         step(40, () -> {
             command("kill @e[type=!player]");
             command("item replace entity @p weapon.mainhand with element74:hydraulic_gauntlet");
@@ -582,7 +599,7 @@ public class ScreenshotBot {
                     friend.setYHeadRot(yaw);
                 }));
                 shot(22, "80_" + name + "_" + yaw);
-                if (item != ModItems.NAPALM_LAUNCHER && item != ModItems.HYDRAULIC_GAUNTLET) continue;
+                if (item != ModItems.NAPALM_LAUNCHER && item != ModItems.HYDRAULIC_GAUNTLET && item != ModItems.HARPOON_GUN) continue;
                 step(1, () -> server((level, player) -> friend.startUsingItem(InteractionHand.MAIN_HAND)));
                 shot(24, "80_" + name + "_usando_" + yaw);
                 step(1, () -> server((level, player) -> friend.stopUsingItem()));
@@ -730,18 +747,6 @@ public class ScreenshotBot {
         step(2, () -> {
             command("fill -12 -60 -12 12 -50 6 minecraft:air");
             command("kill @e[type=!player]");
-            command("item replace entity @p weapon.mainhand with element74:foam_launcher");
-            command("summon minecraft:pig 0.5 -60 3.5 {NoAI:1b}");
-            command("tp @p 0.5 -59 -3.5 0 18");
-        });
-        step(20, () -> mc.options.keyUse.setDown(true));
-        shot(20, "67_espuma_lista");
-        step(2, () -> mc.options.keyUse.setDown(false));
-        shot(9, "68_espuma_crece");
-        shot(30, "69_espuma_dura");
-        step(2, () -> {
-            command("fill -12 -60 -12 12 -50 6 minecraft:air");
-            command("kill @e[type=!player]");
             command("item replace entity @p weapon.mainhand with element74:harpoon_gun");
             command("summon minecraft:pig 0.5 -60 2.5");
             command("tp @p 0.5 -59 -4.5 0 14");
@@ -759,7 +764,7 @@ public class ScreenshotBot {
             command("fill -12 -60 -12 12 -50 6 minecraft:air");
             command("kill @e[type=!player]");
             command("gamemode survival @p");
-            command("item replace entity @p weapon.mainhand with element74:foam_launcher");
+            command("item replace entity @p weapon.mainhand with element74:napalm_launcher");
             command("tp @p 0.5 -60 -5.5 0 0");
         });
         step(20, () -> mc.options.keyUse.setDown(true));

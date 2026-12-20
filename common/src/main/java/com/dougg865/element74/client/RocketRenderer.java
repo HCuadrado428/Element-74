@@ -18,7 +18,6 @@ import net.minecraft.world.item.ItemStack;
 public class RocketRenderer extends EntityRenderer<RocketEntity> {
     private final ItemRenderer items;
     private final ItemStack napalm = new ItemStack(ModItems.NAPALM_ROCKET);
-    private final ItemStack foam = new ItemStack(ModItems.FOAM_ROCKET);
 
     public RocketRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -36,7 +35,7 @@ public class RocketRenderer extends EntityRenderer<RocketEntity> {
         // Va girando sobre sí mismo.
         pose.mulPose(Axis.ZP.rotationDegrees((entity.tickCount + partialTick) * 25));
         pose.scale(0.8F, 0.8F, 0.8F);
-        items.renderStatic(entity.load() == RocketEntity.Load.NAPALM ? napalm : foam, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, entity.level(), entity.getId());
+        items.renderStatic(napalm, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, entity.level(), entity.getId());
         pose.popPose();
         super.render(entity, yaw, partialTick, pose, buffers, light);
     }

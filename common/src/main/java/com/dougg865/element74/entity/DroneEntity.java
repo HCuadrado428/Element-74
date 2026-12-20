@@ -57,7 +57,7 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
     public static boolean clientCanPick;
     private static final EntityDataAccessor<Boolean> CARRIES_MINE = SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> HOLDS_TOKEN = SynchedEntityData.defineId(DroneEntity.class, EntityDataSerializers.BOOLEAN);
-    /** Sin nada a lo que apuntar, sujeta la ficha a esta distancia. */
+    /** Sin nada a lo que apuntar, sujeta la moneda a esta distancia. */
     private static final double TOKEN_DISTANCE = 10;
 
     private float health = Config.get().droneHealth;
@@ -272,7 +272,7 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
         owner.level().addFreshEntity(next);
     }
 
-    // --- Ficha
+    // --- Moneda
 
     public boolean holdsToken() {
         return entityData.get(HOLDS_TOKEN);
@@ -289,7 +289,7 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
     }
 
     @Override
-    public void onRelay() {
+    public void onRelay(OwnedProjectile shot) {
         ((ServerLevel) level()).sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.2, getZ(), 12, 0.1, 0.1, 0.1, 0.4);
         playSound(ModSounds.RELAY, 1.2F, 0.9F);
     }
@@ -300,7 +300,7 @@ public class DroneEntity extends InterpolatedEntity implements Relay {
         if (tokenRecoverable) owner.getInventory().placeItemBackInInventory(new ItemStack(ModItems.WOLFRAM_TOKEN));
     }
 
-    /** Tecla del dron: agachado, lo guarda. Con una ficha en la mano la sujeta donde apuntes; sin ella, devuelve la que tenga o lleva una mina. */
+    /** Tecla del dron: agachado, lo guarda. Con una moneda en la mano la sujeta donde apuntes; sin ella, devuelve la que tenga o lleva una mina. */
     public static boolean command(ServerPlayer player) {
         DroneEntity drone = of(player);
         // Guardado en el inventario: la tecla lo suelta.

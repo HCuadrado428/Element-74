@@ -23,6 +23,9 @@ public final class ArmPoses {
     private static float deployed;
     /** Lo mismo con el resto de piezas: munición metida, tambor y disco. */
     public static float loaded = 1, drum, blade;
+    /** De 0, a la cadera, a 1, apuntando con el lanzarpones. */
+    public static float aimed;
+    private static final float AIM_TICKS = 5;
 
     private ArmPoses() {}
 
@@ -36,6 +39,7 @@ public final class ArmPoses {
         loaded = Recoil.loadedSeen(entity, partialTick);
         drum = Recoil.drum(entity, partialTick);
         blade = Hums.isSawing(entity) ? age * BladeSpin.SPEED % 360 : 0;
+        aimed = HarpoonGunItem.isAiming(entity) && entity.getUsedItemHand() == InteractionHand.MAIN_HAND ? Recoil.smooth((entity.getTicksUsingItem() + partialTick) / AIM_TICKS) : 0;
         boolean rightHanded = entity.getMainArm() == HumanoidArm.RIGHT;
         if (entity.getMainHandItem().getItem() instanceof SawLauncherItem || entity.getMainHandItem().getItem() instanceof HarpoonGunItem) hip(model, rightHanded, Recoil.reloadSeen(entity, partialTick));
         for (InteractionHand hand : InteractionHand.values()) {
@@ -57,10 +61,11 @@ public final class ArmPoses {
     private static void hip(HumanoidModel<?> model, boolean right, float reload) {
         ModelPart trigger = right ? model.rightArm : model.leftArm;
         // Recargando, levanta el cañón hacia dentro y la otra mano va a la punta.
-        trigger.xRot = -Mth.PI / 3 + model.head.xRot - 0.35F * reload;
+        // Apuntando, el brazo se levanta hasta el hombro y el arma se endereza lo mismo.
+        trigger.xRot = -Mth.PI / 3 - Mth.PI / 6 * aimed + model.head.xRot - 0.35F * reload;
         trigger.yRot = model.head.yRot - (right ? 0.12F + 0.4F * reload : -0.12F - 0.4F * reload);
         trigger.zRot = 0;
-        support(model, right, Mth.PI / 6, 5 + 4 * reload, 0.5F + 2 * reload);
+        support(model, right, Mth.PI / 6 * (1 - aimed), 5 + 4 * reload, 0.5F + 2 * reload);
     }
 
     /** Tubo al hombro: plegado va un poco bajo, y al desplegarlo sube a la altura de los ojos. */

@@ -92,6 +92,7 @@ public class NailEntity extends OwnedProjectile {
             else pickUpNearby();
             return;
         }
+        if (steer()) faceMotion();
         Vec3 from = position();
         BlockHitResult hit = clip(from, from.add(getDeltaMovement()));
         boolean blocked = hit.getType() != HitResult.Type.MISS;

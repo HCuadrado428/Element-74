@@ -35,9 +35,9 @@ import java.util.UUID;
 /** Disco de sierra: vuela recto, atraviesa, rebota, se clava y orbita las minas de su dueño. */
 public class SawDiscEntity extends OwnedProjectile {
     public static final double SPEED = 1.4;
-    public static final double ATTRACT_RANGE = 6;
-    public static final double ORBIT_RADIUS = 2.5;
-    public static final int ORBIT_TICKS = 160;
+    public static final double ATTRACT_RANGE = 10;
+    public static final double ORBIT_RADIUS = 3;
+    public static final int ORBIT_TICKS = 400;
     private static final int FLY_TICKS = 200;
     /** Sin chocar con nada en este tiempo, empieza a caer y se clava en el suelo. */
     private static final int MISS_TICKS = 25;
@@ -50,7 +50,11 @@ public class SawDiscEntity extends OwnedProjectile {
     private static final int HELD_TICKS = 3;
     private static final int CLASH_COOLDOWN = 20;
     private static final int FLING_BOUNCES = 2;
-    private static final double ORBIT_SPEED = 0.45;
+    private static final double ORBIT_SPEED = 0.42;
+    /** La órbita se cierra y se abre: no queda un hueco seguro en medio. */
+    private static final double PULSE_SPEED = 0.07;
+    private static final double PULSE = 0.3;
+    private static final int MAGNET_CHECK = 10;
     /** Distancia del centro del disco a la pared cuando la roza. */
     private static final double SCRAPE_MARGIN = 0.45;
 
@@ -115,8 +119,12 @@ public class SawDiscEntity extends OwnedProjectile {
         return entityData.get(BIG);
     }
 
-    private double orbitRadius() {
-        return isBig() ? ORBIT_RADIUS + 0.7 : ORBIT_RADIUS;
+    /** Pegada a alguien, la mina los lleva tan cerca que lo cortan en cada vuelta. */
+    private double orbitRadius(StickyMineEntity mine) {
+        LivingEntity host = mine.host();
+        if (host != null) return host.getBbWidth() / 2 + (isBig() ? 0.8 : 0.3);
+        double open = 1 - PULSE * (0.5 + 0.5 * Math.sin(level().getGameTime() * PULSE_SPEED));
+        return (isBig() ? ORBIT_RADIUS + 0.7 : ORBIT_RADIUS) * open;
     }
 
     private double scrapeMargin() {
@@ -272,12 +280,11 @@ public class SawDiscEntity extends OwnedProjectile {
             }
             StickyMineEntity mine = isHot() || entityData.get(CAGE) >= 0 ? null : findMine();
             if (mine != null) {
-                entityData.set(MINE, mine.getId());
-                setMode(ORBITING);
-                tickOrbit();
+                orbit(mine);
                 return;
             }
         }
+        if (!level().isClientSide) steer();
         ShieldEntity cage = cage();
         // La bola puede estar rodando: si lo ha dejado fuera, lo arrastra con ella.
         Vec3 pos = cage == null ? position() : cage.keepInside(position());
@@ -348,8 +355,24 @@ public class SawDiscEntity extends OwnedProjectile {
     private void tickStuck() {
         if (level().isClientSide) return;
         boolean gone = stuckIn == null || level().getBlockState(stuckIn).getCollisionShape(level(), stuckIn).isEmpty();
+        StickyMineEntity mine = !gone && modeTicks % MAGNET_CHECK == 0 ? findMine() : null;
+        if (mine != null) {
+            // El imán también arranca los que estaban clavados.
+            stuckIn = null;
+            orbit(mine);
+            playSound(ModSounds.SAW_BOUNCE, 0.8F, 1.3F);
+            return;
+        }
         if (gone || modeTicks > STUCK_TICKS) dropAsItem();
         else pickUpNearby();
+    }
+
+    private void orbit(StickyMineEntity mine) {
+        lastHit.clear();
+        seek(null);
+        entityData.set(MINE, mine.getId());
+        setMode(ORBITING);
+        tickOrbit();
     }
 
     private StickyMineEntity findMine() {
@@ -379,9 +402,10 @@ public class SawDiscEntity extends OwnedProjectile {
         double angle = level().getGameTime() * ORBIT_SPEED + phase;
         Vec3 spoke = u.scale(Math.cos(angle)).add(w.scale(Math.sin(angle)));
         Vec3 center = orbitCenter(mine);
-        Vec3 target = center.add(spoke.scale(orbitRadius()));
+        double radius = orbitRadius(mine);
+        Vec3 target = center.add(spoke.scale(radius));
         // Si hay un bloque en medio, la órbita se aplasta y el disco recorre la pared.
-        BlockHitResult wall = clip(center, center.add(spoke.scale(orbitRadius() + scrapeMargin())));
+        BlockHitResult wall = clip(center, center.add(spoke.scale(radius + scrapeMargin())));
         boolean scraping = wall.getType() != HitResult.Type.MISS;
         if (scraping) target = center.add(spoke.scale(Math.max(0, center.distanceTo(wall.getLocation()) - scrapeMargin())));
 
@@ -428,6 +452,8 @@ public class SawDiscEntity extends OwnedProjectile {
     }
 
     private static Vec3 orbitCenter(StickyMineEntity mine) {
+        LivingEntity host = mine.host();
+        if (host != null) return host.getBoundingBox().getCenter();
         return mine.center().add(Vec3.atLowerCornerOf(mine.face().getNormal()).scale(0.35));
     }
 
@@ -456,6 +482,7 @@ public class SawDiscEntity extends OwnedProjectile {
             float amount = self ? damage * Config.get().discSelfDamageFactor : damage * power;
             if (amount <= 0) continue;
             lastHit.put(target.getUUID(), tickCount);
+            if (target == seeking()) seek(null);
             if (target.hurt(ModDamage.source(level(), ModDamage.SAW, this, owner), amount)) {
                 playSound(ModSounds.SAW_CUT, 0.7F, 0.9F + random.nextFloat() * 0.2F);
                 if (isHot()) target.igniteForSeconds(4);

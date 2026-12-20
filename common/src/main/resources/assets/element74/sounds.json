@@ -401,15 +401,5 @@
         "pitch": 0.6
       }
     ]
-  },
-  "foam_burst": {
-    "subtitle": "subtitles.element74.foam_burst",
-    "sounds": [
-      {
-        "name": "minecraft:entity.slime.squish",
-        "type": "event",
-        "pitch": 0.6
-      }
-    ]
   }
 }

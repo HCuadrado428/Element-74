@@ -25,11 +25,9 @@ import java.util.List;
 public class DisposableLauncherItem extends Item {
     public static final int DEPLOY_TICKS = 10;
     private static final int USE_TICKS = 72000;
-    private final RocketEntity.Load load;
 
-    public DisposableLauncherItem(RocketEntity.Load load, Properties properties) {
+    public DisposableLauncherItem(Properties properties) {
         super(properties);
-        this.load = load;
     }
 
     /** De 0, plegado, a 1, listo. */
@@ -56,7 +54,7 @@ public class DisposableLauncherItem extends Item {
         ShotPayload.fired(shooter, ShotPayload.ROCKET, entity.getUsedItemHand());
         if (!(entity instanceof ServerPlayer player)) return;
         RocketEntity rocket = new RocketEntity(ModEntities.ROCKET, level);
-        rocket.shootFrom(player, load);
+        rocket.shootFrom(player);
         level.addFreshEntity(rocket);
         level.playSound(null, player.blockPosition(), ModSounds.ROCKET_SHOOT, SoundSource.PLAYERS, 1.5F, 1);
         ImpactPayload.send(player, 0.35F);

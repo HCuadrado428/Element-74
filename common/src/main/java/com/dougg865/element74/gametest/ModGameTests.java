@@ -1,5 +1,6 @@
 package com.dougg865.element74.gametest;
 
+import com.dougg865.element74.item.LeftClick;
 import com.dougg865.element74.item.HarpoonGunItem;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.Block;
@@ -85,7 +86,7 @@ public class ModGameTests {
             "wolfram_ingot_from_nuggets", "wolfram_block", "wolfram_nugget", "wolfram_plate", "wolfram_gear", "energy_core",
             "saw_blade", "saw_launcher", "sticky_mine", "nail", "nail_gun", "hydraulic_gauntlet", "wolfram_token", "shield_emitter", "jetpack", "drone",
             "wolfram_upgrade_smithing_template", "wolfram_helmet", "wolfram_chestplate", "wolfram_leggings", "wolfram_boots", "jet_chestplate",
-            "harpoon_gun", "harpoon", "napalm_launcher", "foam_launcher"};
+            "harpoon_gun", "harpoon", "napalm_launcher"};
 
     /** Ticks que pasan con seguridad desde la orden hasta la explosión. */
     private static final int BLAST = StickyMineEntity.FUSE_TICKS + 2;
@@ -108,7 +109,9 @@ public class ModGameTests {
         add(tests, "mine_falls_when_host_dies", ModGameTests::mineHostDies);
         add(tests, "mine_drops_when_owner_leaves", ModGameTests::mineOwnerLeaves);
         add(tests, "fourth_mine_drops_oldest", ModGameTests::fourthMine);
-        add(tests, "disc_orbits_own_mine", ModGameTests::discOrbits);
+        add(tests, "disc_orbits_own_mine", ModGameTests::discOrbits, SawDiscEntity.ORBIT_TICKS + 100);
+        add(tests, "magnet_pulls_stuck_discs", ModGameTests::magnetStuck);
+        add(tests, "discs_cut_whoever_wears_the_mine", ModGameTests::discsOnHost);
         add(tests, "disc_ignores_other_mine", ModGameTests::discIgnoresOther);
         add(tests, "orbit_stays_out_of_wall", ModGameTests::orbitNearWall);
         add(tests, "mine_does_not_attract_through_wall", ModGameTests::attractThroughWall);
@@ -116,7 +119,9 @@ public class ModGameTests {
         add(tests, "nail_sticks_in_block", ModGameTests::nailSticks);
         add(tests, "token_redirects_to_enemy", ModGameTests::tokenRedirects);
         add(tests, "tokens_chain", ModGameTests::tokensChain);
-        add(tests, "token_ignores_pets", ModGameTests::tokenIgnoresAnimals);
+        add(tests, "token_spares_friends", ModGameTests::tokenSparesFriends);
+        add(tests, "token_follows_moving_target", ModGameTests::tokenFollows);
+        add(tests, "nail_gun_tosses_token", ModGameTests::nailGunToken);
         add(tests, "gauntlet_slams_into_wall", ModGameTests::gauntletWall);
         add(tests, "gauntlet_bowling", ModGameTests::gauntletBowling);
         add(tests, "gauntlet_parries_disc", ModGameTests::gauntletDisc);
@@ -197,14 +202,16 @@ public class ModGameTests {
         add(tests, "gas_respects_shield", ModGameTests::gasShield);
         add(tests, "napalm_burns_people_not_blocks", ModGameTests::napalmBlocks);
         add(tests, "napalm_sticks_and_trails", ModGameTests::napalmTrail);
-        add(tests, "foam_traps_without_hurting", ModGameTests::foamTraps);
-        add(tests, "foam_keeps_blocks", ModGameTests::foamBlocks);
         add(tests, "disposable_breaks_after_shot", ModGameTests::disposable);
         return tests;
     }
 
     private static void add(List<TestFunction> tests, String name, Consumer<GameTestHelper> test) {
-        tests.add(new TestFunction("defaultBatch", Element74.MOD_ID + "." + name, Element74.MOD_ID + ":empty", Rotation.NONE, 200, 0L, true, test));
+        add(tests, name, test, 200);
+    }
+
+    private static void add(List<TestFunction> tests, String name, Consumer<GameTestHelper> test, int timeout) {
+        tests.add(new TestFunction("defaultBatch", Element74.MOD_ID + "." + name, Element74.MOD_ID + ":empty", Rotation.NONE, timeout, 0L, true, test));
     }
 
     // --- Material
@@ -410,6 +417,40 @@ public class ModGameTests {
         });
     }
 
+    private static void magnetStuck(GameTestHelper helper) {
+        wall(helper, 9);
+        ServerPlayer player = distantPlayer(helper);
+        SawDiscEntity disc = disc(helper, player.getUUID(), 6.5, 2.5, 5.5, new Vec3(1, 0, 0));
+        disc.setBouncesLeft(0);
+        StickyMineEntity[] mine = new StickyMineEntity[1];
+        helper.runAfterDelay(6, () -> {
+            helper.assertTrue(disc.isStuck(), "No está clavado");
+            mine[0] = mineOnFloor(helper, player, 5, 5);
+        });
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(disc.orbitedMine() == mine[0], "El imán no lo arranca");
+            disc.discard();
+            finish(helper, player);
+        });
+    }
+
+    private static void discsOnHost(GameTestHelper helper) {
+        ServerPlayer player = distantPlayer(helper);
+        LivingEntity host = dummy(helper, 5.5, 5.5);
+        StickyMineEntity mine = new StickyMineEntity(ModEntities.STICKY_MINE, helper.getLevel());
+        mine.setOwner(player);
+        mine.attachTo(host);
+        helper.getLevel().addFreshEntity(mine);
+        SawDiscEntity disc = disc(helper, player.getUUID(), 1.5, 5.5, 5.5, new Vec3(0, 0, 1));
+        helper.runAfterDelay(60, () -> {
+            helper.assertTrue(disc.orbitedMine() == mine, "No orbita");
+            float damage = host.getMaxHealth() - host.getHealth();
+            helper.assertTrue(damage >= Config.get().discOrbitDamage * 3, "Da vueltas sin cortarlo: " + damage);
+            disc.discard();
+            finish(helper, player);
+        });
+    }
+
     private static void discIgnoresOther(GameTestHelper helper) {
         ServerPlayer owner = player(helper);
         mineOnFloor(helper, owner, 5, 5);
@@ -457,7 +498,7 @@ public class ModGameTests {
         });
     }
 
-    // --- Clavos y fichas
+    // --- Clavos y monedas
 
     private static Mob mob(GameTestHelper helper, EntityType<? extends Mob> type, double x, double z) {
         helper.setBlock(BlockPos.containing(x, 1, z), Blocks.STONE);
@@ -536,21 +577,56 @@ public class ModGameTests {
         nail(helper, player, 1.5, 4.2, 2.5, new Vec3(1, 0, 0));
         helper.runAfterDelay(10, () -> {
             float damage = target.getMaxHealth() - target.getHealth();
-            helper.assertTrue(damage > Config.get().nailDamage * 2, "No encadena las dos fichas, daño " + damage);
+            helper.assertTrue(damage > Config.get().nailDamage * 2, "No encadena las dos monedas, daño " + damage);
             finish(helper, player);
         });
     }
 
-    private static void tokenIgnoresAnimals(GameTestHelper helper) {
+    private static void tokenSparesFriends(GameTestHelper helper) {
         ServerPlayer player = distantPlayer(helper);
-        Mob cow = mob(helper, EntityType.COW, 5.5, 8.5);
+        Mob villager = mob(helper, EntityType.VILLAGER, 5.5, 6.5);
+        Mob cow = mob(helper, EntityType.COW, 5.5, 9.5);
         TokenEntity token = token(helper, player, 5.5, 4, 2.5);
         nail(helper, player, 1.5, 4.2, 2.5, new Vec3(1, 0, 0));
-        helper.runAfterDelay(6, () -> {
-            helper.assertTrue(token.isAlive(), "Gasta la ficha sin enemigos");
-            helper.assertTrue(cow.getHealth() == cow.getMaxHealth(), "Dispara a una vaca");
+        helper.runAfterDelay(8, () -> {
+            helper.assertTrue(token.isRemoved(), "El tiro atraviesa la moneda");
+            helper.assertTrue(villager.getHealth() == villager.getMaxHealth(), "Dispara a un aldeano");
+            helper.assertTrue(cow.isDeadOrDying() || cow.getHealth() < cow.getMaxHealth(), "Sin enemigos no va a nadie");
             finish(helper, player);
         });
+    }
+
+    private static void tokenFollows(GameTestHelper helper) {
+        ServerPlayer player = distantPlayer(helper);
+        Mob target = mob(helper, EntityType.HUSK, 8.5, 9.5);
+        target.setNoGravity(true);
+        token(helper, player, 5.5, 4, 1.5);
+        nail(helper, player, 3.5, 4.1, 1.5, new Vec3(1, 0, 0));
+        // De lado y deprisa: apuntando a donde estaba, fallaría.
+        helper.onEachTick(() -> {
+            if (helper.getTick() <= 6) target.setPos(target.position().subtract(0.8, 0, 0));
+        });
+        helper.runAfterDelay(14, () -> {
+            helper.assertTrue(target.getHealth() < target.getMaxHealth(), "Falla a quien se mueve");
+            finish(helper, player);
+        });
+    }
+
+    private static void nailGunToken(GameTestHelper helper) {
+        ServerPlayer player = boxer(helper, 2.5);
+        player.setGameMode(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.NAIL_GUN));
+        helper.assertTrue(LeftClick.isOwned(player), "El clic izquierdo sigue pegando");
+        LeftClick.press(player);
+        AABB around = player.getBoundingBox().inflate(4);
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(TokenEntity.class, around).isEmpty(), "Lanza sin tener");
+        player.getCooldowns().removeCooldown(ModItems.WOLFRAM_TOKEN);
+        player.getInventory().add(new ItemStack(ModItems.WOLFRAM_TOKEN, 2));
+        helper.assertTrue(LeftClick.press(player), "No la lanza");
+        List<TokenEntity> tokens = helper.getLevel().getEntitiesOfClass(TokenEntity.class, around);
+        helper.assertTrue(tokens.size() == 1 && player.getInventory().countItem(ModItems.WOLFRAM_TOKEN) == 1, "Monedas: " + tokens.size());
+        tokens.forEach(TokenEntity::discard);
+        finish(helper, player);
     }
 
     // --- Guantelete
@@ -1047,7 +1123,7 @@ public class ModGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WOLFRAM_TOKEN));
         DroneEntity drone = drone(helper, player);
         Mob husk = mob(helper, EntityType.HUSK, 5.5, 9.5);
-        helper.runAfterDelay(2, () -> helper.assertTrue(DroneEntity.command(player) && drone.holdsToken(), "No coge la ficha"));
+        helper.runAfterDelay(2, () -> helper.assertTrue(DroneEntity.command(player) && drone.holdsToken(), "No coge la moneda"));
         float[] health = new float[1];
         helper.runAfterDelay(40, () -> {
             Vec3 at = drone.relayBox().getCenter();
@@ -1060,7 +1136,7 @@ public class ModGameTests {
         helper.runAfterDelay(50, () -> {
             health[0] = husk.getHealth();
             helper.assertTrue(health[0] < husk.getMaxHealth(), "No desvía el primer clavo");
-            helper.assertTrue(drone.holdsToken(), "Gasta la ficha");
+            helper.assertTrue(drone.holdsToken(), "Gasta la moneda");
             Vec3 at = drone.relayBox().getCenter();
             NailEntity nail = new NailEntity(ModEntities.NAIL, helper.getLevel());
             nail.setOwner(player);
@@ -1071,7 +1147,7 @@ public class ModGameTests {
         helper.runAfterDelay(60, () -> {
             helper.assertTrue(husk.getHealth() < health[0], "No desvía el segundo");
             helper.assertTrue(DroneEntity.command(player) && !drone.holdsToken(), "No la suelta");
-            helper.assertTrue(player.getInventory().countItem(ModItems.WOLFRAM_TOKEN) == 1, "No devuelve la ficha");
+            helper.assertTrue(player.getInventory().countItem(ModItems.WOLFRAM_TOKEN) == 1, "No devuelve la moneda");
             drone.discard();
             finish(helper, player);
         });
@@ -1185,7 +1261,7 @@ public class ModGameTests {
         helper.runAfterDelay(80, () -> {
             helper.assertTrue(first.orbitedMine() == mine && second.orbitedMine() == mine, "No orbitan los dos");
             double apart = first.position().distanceTo(second.position());
-            helper.assertTrue(apart > SawDiscEntity.ORBIT_RADIUS * 1.8, "Van pegados: " + apart);
+            helper.assertTrue(apart > SawDiscEntity.ORBIT_RADIUS * 1.2, "Van pegados: " + apart);
             finish(helper, player);
         });
     }
@@ -1831,7 +1907,7 @@ public class ModGameTests {
         });
     }
 
-    // --- Arpón, napalm y espuma
+    // --- Arpón y napalm
 
     private static void floor(GameTestHelper helper) {
         for (int x = 1; x <= 9; x++) for (int z = 1; z <= 9; z++) helper.setBlock(x, 1, z, Blocks.STONE);
@@ -1841,9 +1917,9 @@ public class ModGameTests {
         return helper.getLevel().getEntitiesOfClass(GasCloudEntity.class, new AABB(helper.absolutePos(new BlockPos(5, 3, 5))).inflate(7));
     }
 
-    private static RocketEntity rocket(GameTestHelper helper, ServerPlayer player, RocketEntity.Load load, Vec3 from, Vec3 direction) {
+    private static RocketEntity rocket(GameTestHelper helper, ServerPlayer player, Vec3 from, Vec3 direction) {
         RocketEntity rocket = new RocketEntity(ModEntities.ROCKET, helper.getLevel());
-        rocket.shootFrom(player, load);
+        rocket.shootFrom(player);
         rocket.setPos(helper.absoluteVec(from));
         rocket.launch(direction);
         helper.getLevel().addFreshEntity(rocket);
@@ -1941,7 +2017,7 @@ public class ModGameTests {
         int wood = count(helper, Blocks.OAK_PLANKS);
         ServerPlayer player = player(helper);
         player.moveTo(helper.absoluteVec(new Vec3(1.5, 30, 1.5)));
-        rocket(helper, player, RocketEntity.Load.NAPALM, new Vec3(3.5, 3, 5.5), new Vec3(1, -0.1, 0));
+        rocket(helper, player, new Vec3(3.5, 3, 5.5), new Vec3(1, -0.1, 0));
         helper.runAfterDelay(40, () -> helper.assertTrue(count(helper, ModBlocks.NAPALM_FIRE) >= 5, "Poco fuego: " + count(helper, ModBlocks.NAPALM_FIRE)));
         helper.runAfterDelay(150, () -> {
             helper.assertTrue(count(helper, Blocks.OAK_PLANKS) == wood, "Ha quemado madera");
@@ -1959,7 +2035,7 @@ public class ModGameTests {
         ServerPlayer player = player(helper);
         player.moveTo(helper.absoluteVec(new Vec3(1.5, 30, 1.5)));
         LivingEntity target = dummy(helper, 5.5, 5.5);
-        rocket(helper, player, RocketEntity.Load.NAPALM, new Vec3(2.5, 3, 5.5), new Vec3(1, 0, 0));
+        rocket(helper, player, new Vec3(2.5, 3, 5.5), new Vec3(1, 0, 0));
         helper.runAfterDelay(15, () -> {
             helper.assertTrue(target.isOnFire(), "No arde");
             helper.assertTrue(target.hasEffect(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(ModEffects.NAPALM)), "No se le pega");
@@ -1968,55 +2044,17 @@ public class ModGameTests {
         });
     }
 
-    private static void foamTraps(GameTestHelper helper) {
-        floor(helper);
-        ServerPlayer player = player(helper);
-        player.moveTo(helper.absoluteVec(new Vec3(1.5, 30, 1.5)));
-        Mob target = mob(helper, EntityType.HUSK, 5.5, 5.5);
-        rocket(helper, player, RocketEntity.Load.FOAM, new Vec3(2.5, 3, 5.5), new Vec3(1, 0, 0));
-        Vec3[] at = new Vec3[1];
-        float[] health = new float[1];
-        helper.runAfterDelay(30, () -> {
-            helper.assertTrue(helper.getLevel().getBlockState(target.blockPosition()).is(ModBlocks.FOAM), "No queda dentro");
-            at[0] = target.position();
-            health[0] = target.getHealth();
-            target.setDeltaMovement(1, 0.5, 0);
-        });
-        helper.runAfterDelay(80, () -> {
-            helper.assertTrue(target.position().distanceTo(at[0]) < 0.6, "Se escapa: " + target.position().distanceTo(at[0]));
-            helper.assertTrue(target.getHealth() == health[0], "Se ahoga");
-            finish(helper, player);
-        });
-    }
-
-    private static void foamBlocks(GameTestHelper helper) {
-        floor(helper);
-        wall(helper, 7);
-        helper.setBlock(5, 2, 5, Blocks.CHEST);
-        ServerPlayer player = player(helper);
-        player.moveTo(helper.absoluteVec(new Vec3(1.5, 30, 1.5)));
-        rocket(helper, player, RocketEntity.Load.FOAM, new Vec3(2.5, 3.5, 5.5), new Vec3(1, 0, 0));
-        helper.runAfterDelay(30, () -> {
-            int foam = count(helper, ModBlocks.FOAM);
-            helper.assertTrue(foam > 25 && foam <= Config.get().foamBlocks, "Espuma: " + foam);
-            helper.assertBlockPresent(Blocks.CHEST, new BlockPos(5, 2, 5));
-            helper.assertBlockPresent(Blocks.STONE, new BlockPos(7, 3, 5));
-            helper.assertBlockNotPresent(ModBlocks.FOAM, new BlockPos(8, 3, 5));
-            finish(helper, player);
-        });
-    }
-
     private static void disposable(GameTestHelper helper) {
         ServerPlayer player = boxer(helper, 2.5);
         player.setGameMode(GameType.SURVIVAL);
         player.setXRot(-80);
-        ItemStack stack = new ItemStack(ModItems.FOAM_LAUNCHER, 2);
+        ItemStack stack = new ItemStack(ModItems.NAPALM_LAUNCHER, 2);
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         player.startUsingItem(InteractionHand.MAIN_HAND);
         stack.getItem().releaseUsing(stack, helper.getLevel(), player, 72000 - 4);
-        helper.assertTrue(player.getMainHandItem().is(ModItems.FOAM_LAUNCHER), "Dispara sin desplegar");
+        helper.assertTrue(player.getMainHandItem().is(ModItems.NAPALM_LAUNCHER), "Dispara sin desplegar");
         stack.getItem().releaseUsing(stack, helper.getLevel(), player, 72000 - 20);
-        helper.assertTrue(player.getMainHandItem().is(ModItems.FOAM_LAUNCHER) && player.getMainHandItem().getCount() == 1, "No gasta uno: " + player.getMainHandItem());
+        helper.assertTrue(player.getMainHandItem().is(ModItems.NAPALM_LAUNCHER) && player.getMainHandItem().getCount() == 1, "No gasta uno: " + player.getMainHandItem());
         stack.getItem().releaseUsing(stack, helper.getLevel(), player, 72000 - 20);
         helper.assertTrue(player.getMainHandItem().isEmpty(), "No se rompe: " + player.getMainHandItem());
         List<RocketEntity> rockets = helper.getLevel().getEntitiesOfClass(RocketEntity.class, player.getBoundingBox().inflate(4));

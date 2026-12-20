@@ -63,6 +63,7 @@ public class NailGunItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         ItemTooltip.append(lines, "nail_gun",
                 ItemTooltip.line("nail_gun", "fire"),
+                ItemTooltip.line("nail_gun", "token"),
                 ItemTooltip.line("nail_gun", "pin"));
     }
 }

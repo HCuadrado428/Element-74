@@ -233,8 +233,18 @@ public final class HotArmor {
     private static void steam(ServerPlayer player, float strength, double radius) {
         ServerLevel level = player.serverLevel();
         Vec3 center = player.getBoundingBox().getCenter();
-        level.sendParticles(ParticleTypes.CLOUD, center.x, center.y, center.z, 90, radius * 0.3, 0.7, radius * 0.3, 0.12);
-        level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, center.x, center.y + 0.5, center.z, 14, radius * 0.25, 0.4, radius * 0.25, 0.02);
+        for (ServerPlayer viewer : level.players()) {
+            if (viewer == player) {
+                // A ti no te ciega: solo lo ves salir alrededor de los pies.
+                for (int i = 0; i < 32; i++) {
+                    double angle = i * Math.PI / 16;
+                    level.sendParticles(viewer, ParticleTypes.CLOUD, false, center.x + Math.cos(angle) * 2, player.getY() + 0.2, center.z + Math.sin(angle) * 2, 0, Math.cos(angle), 0.1, Math.sin(angle), 0.25);
+                }
+                continue;
+            }
+            level.sendParticles(viewer, ParticleTypes.CLOUD, false, center.x, center.y, center.z, 90, radius * 0.3, 0.7, radius * 0.3, 0.12);
+            level.sendParticles(viewer, ParticleTypes.CAMPFIRE_COSY_SMOKE, false, center.x, center.y + 0.5, center.z, 14, radius * 0.25, 0.4, radius * 0.25, 0.02);
+        }
         level.playSound(null, player.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 1.6F, 0.6F);
         int hit = 0;
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius), e -> Rivals.isFighting(player, e))) {

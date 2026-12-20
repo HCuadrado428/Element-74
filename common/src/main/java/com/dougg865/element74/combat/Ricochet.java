@@ -1,5 +1,10 @@
 package com.dougg865.element74.combat;
 
+import net.minecraft.world.entity.npc.AbstractVillager;
+import net.minecraft.world.entity.animal.AbstractGolem;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.particles.ParticleTypes;
 import com.dougg865.element74.entity.Relay;
 import com.dougg865.element74.Feats;
 import com.dougg865.element74.entity.OwnedProjectile;
@@ -15,11 +20,11 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Comparator;
 import java.util.stream.Stream;
 
-/** Disparo que toca una ficha: salta a otra ficha o al enemigo más cercano, con más fuerza. */
+/** Disparo que toca una moneda: salta a otra moneda o al enemigo más cercano, con más fuerza. */
 public final class Ricochet {
     private static final double RANGE = 24;
-    private static final float BOOST = 1.5F;
-    private static final float MAX_POWER = 4;
+    private static final float BOOST = 2;
+    private static final float MAX_POWER = 8;
     private static final int REPEAT_DELAY = 10;
 
     private Ricochet() {}
@@ -29,21 +34,26 @@ public final class Ricochet {
         for (Entity e : shot.level().getEntities(shot, new AABB(from, to).inflate(1), e -> e instanceof Relay relay && relay.relays(shot))) {
             Relay relay = (Relay) e;
             if (relay == shot.lastRelay && shot.tickCount - shot.lastRelayTick < REPEAT_DELAY) continue;
-            AABB box = relay.relayBox().inflate(0.35);
+            AABB box = relay.relayBox().inflate(0.6);
             if (!box.contains(from) && box.clip(from, to).isEmpty()) continue;
             Vec3 center = relay.relayBox().getCenter();
             Entity target = nextTarget(shot, e, center);
-            if (target == null) continue;
+            // Un dron no la gasta: sin nadie a quien dar, el tiro sigue su camino.
+            if (target == null && !(e instanceof TokenEntity)) continue;
+            Vec3 way = target == null ? stray(shot) : target.getBoundingBox().getCenter().subtract(center).normalize();
 
             double speed = shot.getDeltaMovement().length();
             shot.setPos(center);
-            shot.setDeltaMovement(target.getBoundingBox().getCenter().subtract(center).normalize().scale(speed));
+            shot.setDeltaMovement(way.scale(speed));
             shot.hasImpulse = true;
             shot.power = Math.min(MAX_POWER, shot.power * BOOST);
             shot.lastRelay = relay;
             shot.lastRelayTick = shot.tickCount;
-            relay.onRelay();
-            if (++shot.tokenHits >= 3) Feats.award(shot.getOwner(), Feats.CAROM);
+            shot.tokenHits++;
+            shot.seek(target);
+            relay.onRelay(shot);
+            if (target != null) trail(shot, center, target.getBoundingBox().getCenter());
+            if (shot.tokenHits >= 3) Feats.award(shot.getOwner(), Feats.CAROM);
             return true;
         }
         return false;
@@ -51,9 +61,13 @@ public final class Ricochet {
 
     private static Entity nextTarget(OwnedProjectile shot, Entity used, Vec3 center) {
         AABB area = new AABB(center, center).inflate(RANGE);
-        // Primero otra ficha en el aire, para encadenar. Un relevo fijo no cuenta: el disparo se quedaría yendo y viniendo.
+        // Primero otra moneda en el aire, para encadenar. Un relevo fijo no cuenta: el disparo se quedaría yendo y viniendo.
         Entity token = nearest(shot, center, shot.level().getEntitiesOfClass(TokenEntity.class, area, t -> t != used && t.relays(shot)).stream());
-        return token != null ? token : nearestEnemy(shot, center);
+        if (token != null) return token;
+        Entity enemy = nearestEnemy(shot, center);
+        if (enemy != null) return enemy;
+        // Sin enemigos vale cualquier bicho que no sea de nadie.
+        return nearest(shot, center, shot.level().getEntitiesOfClass(Mob.class, area, e -> isFairGame(shot, e)).stream());
     }
 
     public static LivingEntity nearestEnemy(OwnedProjectile shot, Vec3 center) {
@@ -64,6 +78,26 @@ public final class Ricochet {
     private static Entity nearest(OwnedProjectile shot, Vec3 center, Stream<? extends Entity> options) {
         return options.filter(e -> e.distanceToSqr(center) <= RANGE * RANGE && shot.isClear(center, e.getBoundingBox().getCenter()))
                 .min(Comparator.comparingDouble(e -> e.distanceToSqr(center))).orElse(null);
+    }
+
+    private static boolean isFairGame(OwnedProjectile shot, Mob e) {
+        return e.isAlive() && e.isPickable() && !e.hasCustomName() && !e.isLeashed() && !(e instanceof AbstractVillager) && !(e instanceof AbstractGolem)
+                && !(e instanceof OwnableEntity pet && pet.getOwnerUUID() != null) && !Friendly.isPetOf(shot.ownerId(), e);
+    }
+
+    /** Sin nadie a quien dar, sale disparado hacia arriba, a cualquier lado. */
+    private static Vec3 stray(OwnedProjectile shot) {
+        double angle = shot.level().random.nextDouble() * Math.PI * 2;
+        return new Vec3(Math.cos(angle) * 0.6, 0.8, Math.sin(angle) * 0.6);
+    }
+
+    private static void trail(OwnedProjectile shot, Vec3 from, Vec3 to) {
+        if (!(shot.level() instanceof ServerLevel server)) return;
+        int steps = (int) Math.min(40, from.distanceTo(to) * 2);
+        for (int i = 1; i < steps; i++) {
+            Vec3 at = from.lerp(to, (double) i / steps);
+            server.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        }
     }
 
     /** No apunta a mascotas, aldeanos ni animales: solo a lo hostil y a jugadores con PvP. */

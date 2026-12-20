@@ -35,7 +35,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 public class SawLauncherItem extends Item {
-    public static final int FIRE_COOLDOWN = 20;
+    public static final int FIRE_COOLDOWN = 12;
     public static final int GRIND_INTERVAL = 10;
     private static final double GRIND_REACH = 2.5;
     private static final Map<ServerPlayer, Long> LAST_GRIND = new WeakHashMap<>();

@@ -69,7 +69,7 @@ public class NapalmGlobEntity extends OwnedProjectile implements ItemSupplier {
             }
             if (tickCount > GRACE) {
                 for (LivingEntity target : server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().expandTowards(motion).inflate(0.15), e -> e.isAlive() && !e.isSpectator() && !Friendly.isPetOf(ownerId(), e))) {
-                    target.hurt(ModDamage.source(server, ModDamage.NAPALM, this, getOwner()), 1);
+                    target.hurt(ModDamage.source(server, ModDamage.NAPALM, this, getOwner()), 2);
                     stickTo(target);
                     discard();
                     return;

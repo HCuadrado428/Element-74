@@ -1,6 +1,5 @@
 package com.dougg865.element74.registry;
 
-import com.dougg865.element74.entity.FoamBlobEntity;
 import com.dougg865.element74.entity.GasCloudEntity;
 import com.dougg865.element74.entity.NapalmGlobEntity;
 import com.dougg865.element74.entity.RocketEntity;
@@ -36,8 +35,6 @@ public final class ModEntities {
             .sized(0.25F, 0.25F).clientTrackingRange(8).updateInterval(20).noSave().build("napalm_glob");
     public static final EntityType<GasCloudEntity> GAS_CLOUD = EntityType.Builder.<GasCloudEntity>of(GasCloudEntity::new, MobCategory.MISC)
             .sized(0.5F, 0.5F).clientTrackingRange(8).updateInterval(20).noSave().build("gas_cloud");
-    public static final EntityType<FoamBlobEntity> FOAM_BLOB = EntityType.Builder.<FoamBlobEntity>of(FoamBlobEntity::new, MobCategory.MISC)
-            .sized(0.5F, 0.5F).clientTrackingRange(8).updateInterval(20).noSave().build("foam_blob");
 
     private ModEntities() {}
 
@@ -52,6 +49,5 @@ public final class ModEntities {
         r.register("rocket", ROCKET);
         r.register("napalm_glob", NAPALM_GLOB);
         r.register("gas_cloud", GAS_CLOUD);
-        r.register("foam_blob", FOAM_BLOB);
     }
 }

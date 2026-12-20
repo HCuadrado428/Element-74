@@ -21,7 +21,6 @@ public final class ModDamage {
     public static final ResourceKey<DamageType> GAS = ResourceKey.create(Registries.DAMAGE_TYPE, Element74.id("gas"));
     public static final ResourceKey<DamageType> GAS_BLAST = ResourceKey.create(Registries.DAMAGE_TYPE, Element74.id("gas_blast"));
     public static final ResourceKey<DamageType> NAPALM = ResourceKey.create(Registries.DAMAGE_TYPE, Element74.id("napalm"));
-    public static final ResourceKey<DamageType> FOAM = ResourceKey.create(Registries.DAMAGE_TYPE, Element74.id("foam"));
 
     private ModDamage() {}
 

@@ -1,5 +1,6 @@
 package com.dougg865.element74.entity;
 
+import com.dougg865.element74.combat.Ricochet;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.combat.Friendly;
 import com.dougg865.element74.combat.NailPins;
@@ -100,6 +101,7 @@ public class HarpoonEntity extends OwnedProjectile {
             if (!level().isClientSide) carry();
             return;
         }
+        if (steer()) face(getDeltaMovement());
         Vec3 from = position();
         BlockHitResult hit = clip(from, from.add(getDeltaMovement()));
         Vec3 to = hit.getLocation();
@@ -111,6 +113,10 @@ public class HarpoonEntity extends OwnedProjectile {
                 dropAsItem();
                 return;
             }
+            if (Ricochet.redirect(this, from, to)) {
+                face(getDeltaMovement());
+                return;
+            }
             if (hitEntity(from, to)) return;
         }
         setPos(to);
@@ -119,7 +125,7 @@ public class HarpoonEntity extends OwnedProjectile {
             setDeltaMovement(Vec3.ZERO);
             return;
         }
-        setDeltaMovement(getDeltaMovement().add(0, -GRAVITY, 0));
+        if (power == 1) setDeltaMovement(getDeltaMovement().add(0, -GRAVITY, 0));
         face(getDeltaMovement());
     }
 

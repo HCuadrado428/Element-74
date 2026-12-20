@@ -3,11 +3,10 @@ package com.dougg865.element74.mixin;
 import org.spongepowered.asm.mixin.Final;
 import net.minecraft.client.Options;
 import com.dougg865.element74.platform.Platform;
-import com.dougg865.element74.network.HarpoonPayload;
-import com.dougg865.element74.item.HarpoonGunItem;
+import com.dougg865.element74.network.TriggerPayload;
+import com.dougg865.element74.item.LeftClick;
 import net.minecraft.world.entity.Entity;
 import com.dougg865.element74.client.Outlines;
-import com.dougg865.element74.item.SawLauncherItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** El clic izquierdo es la sierra del lanzasierras o el gatillo del lanzarpones: ni golpea ni pica. */
+/** Con algunas armas el clic izquierdo es suyo: ni golpea ni pica. */
 @Mixin(Minecraft.class)
 public abstract class MinecraftMixin {
     @Shadow
@@ -29,11 +28,11 @@ public abstract class MinecraftMixin {
 
     /** Antes que el juego: mientras se apunta, él descarta los clics izquierdos. */
     @Inject(method = "handleKeybinds", at = @At("HEAD"))
-    private void element74$fireHarpoon(CallbackInfo ci) {
-        if (player == null || HarpoonGunItem.triggerHand(player) == null) return;
+    private void element74$trigger(CallbackInfo ci) {
+        if (player == null || !LeftClick.isTrigger(player)) return;
         boolean clicked = false;
         while (options.keyAttack.consumeClick()) clicked = true;
-        if (clicked && HarpoonGunItem.shoot(player)) Platform.INSTANCE.sendToServer(new HarpoonPayload());
+        if (clicked && LeftClick.press(player)) Platform.INSTANCE.sendToServer(new TriggerPayload());
     }
 
     @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
@@ -52,6 +51,6 @@ public abstract class MinecraftMixin {
     }
 
     private boolean element74$ownsLeftClick() {
-        return player != null && (player.getMainHandItem().getItem() instanceof SawLauncherItem || HarpoonGunItem.triggerHand(player) != null);
+        return player != null && LeftClick.isOwned(player);
     }
 }

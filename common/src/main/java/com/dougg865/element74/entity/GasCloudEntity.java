@@ -193,7 +193,7 @@ public class GasCloudEntity extends OwnedProjectile {
     private void poison(LivingEntity target) {
         if (target instanceof Player player && player.getAbilities().invulnerable || Friendly.isPetOf(ownerId(), target)) return;
         target.addEffect(new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(ModEffects.GASSED), 30));
-        if (target instanceof Player) target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0, false, false));
+        if (target instanceof Player && !isOwnedBy(target.getUUID())) target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0, false, false));
     }
 
     private boolean checkFire() {

@@ -1,5 +1,6 @@
 package com.dougg865.element74.entity;
 
+import com.dougg865.element74.combat.Ricochet;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.combat.Friendly;
 import com.dougg865.element74.network.ImpactPayload;
@@ -8,8 +9,6 @@ import com.dougg865.element74.registry.ModEntities;
 import com.dougg865.element74.registry.ModItems;
 import com.dougg865.element74.registry.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,14 +22,11 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** El cohete de los lanzadores desechables. Lo que hace al llegar depende de la carga. */
+/** El cohete del napalm desechable: al llegar, lo salpica todo. */
 public class RocketEntity extends OwnedProjectile {
-    public enum Load {NAPALM, FOAM}
-
     private static final double SPEED = 1.7;
     private static final double GRAVITY = 0.02;
     private static final int FLY_TICKS = 80;
-    private static final EntityDataAccessor<Byte> LOAD = SynchedEntityData.defineId(RocketEntity.class, EntityDataSerializers.BYTE);
 
     public RocketEntity(EntityType<? extends RocketEntity> type, Level level) {
         super(type, level);
@@ -38,22 +34,15 @@ public class RocketEntity extends OwnedProjectile {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(LOAD, (byte) 0);
-    }
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {}
 
     @Override
     protected Item asItem() {
         return ModItems.TUBE_PART;
     }
 
-    public Load load() {
-        return Load.values()[entityData.get(LOAD)];
-    }
-
-    public void shootFrom(Player player, Load load) {
+    public void shootFrom(Player player) {
         setOwner(player);
-        entityData.set(LOAD, (byte) load.ordinal());
         Vec3 look = player.getLookAngle();
         setPos(player.getEyePosition().add(look.scale(0.8)).subtract(0, 0.15, 0));
         launch(look);
@@ -74,15 +63,20 @@ public class RocketEntity extends OwnedProjectile {
     @Override
     public void tick() {
         super.tick();
+        if (steer()) face();
         Vec3 from = position();
         BlockHitResult hit = clip(from, from.add(getDeltaMovement()));
         Vec3 to = hit.getLocation();
         if (level() instanceof ServerLevel server) {
+            if (Ricochet.redirect(this, from, to)) {
+                face();
+                return;
+            }
             LivingEntity target = firstHit(from, to);
             if (target != null) {
                 setPos(target.getBoundingBox().getCenter());
-                target.hurt(ModDamage.source(server, load() == Load.NAPALM ? ModDamage.NAPALM : ModDamage.FOAM, this, getOwner()), load() == Load.NAPALM ? Config.get().napalmDamage : Config.get().foamDamage);
-                if (load() == Load.NAPALM) NapalmGlobEntity.stickTo(target);
+                target.hurt(ModDamage.source(server, ModDamage.NAPALM, this, getOwner()), Config.get().napalmDamage * power);
+                NapalmGlobEntity.stickTo(target);
                 burst(server, getDeltaMovement().normalize().scale(-1), position());
                 return;
             }
@@ -94,12 +88,12 @@ public class RocketEntity extends OwnedProjectile {
         } else if (tickCount > 2) {
             for (int i = 0; i < 3; i++) {
                 Vec3 at = from.lerp(to, i / 3.0);
-                level().addParticle(load() == Load.NAPALM ? ParticleTypes.FLAME : ParticleTypes.CLOUD, at.x, at.y, at.z, 0, 0, 0);
+                level().addParticle(ParticleTypes.FLAME, at.x, at.y, at.z, 0, 0, 0);
                 level().addParticle(ParticleTypes.SMOKE, at.x, at.y, at.z, 0, 0.02, 0);
             }
         }
         setPos(to);
-        setDeltaMovement(getDeltaMovement().add(0, -GRAVITY, 0));
+        if (power == 1) setDeltaMovement(getDeltaMovement().add(0, -GRAVITY, 0));
         face();
     }
 
@@ -119,10 +113,6 @@ public class RocketEntity extends OwnedProjectile {
 
     private void burst(ServerLevel server, Vec3 normal, Vec3 at) {
         discard();
-        if (load() == Load.FOAM) {
-            FoamBlobEntity.burst(server, at.add(normal.scale(0.9)), at, getOwner());
-            return;
-        }
         server.sendParticles(ParticleTypes.LAVA, at.x, at.y, at.z, 30, 0.4, 0.4, 0.4, 0);
         server.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 3, 0.6, 0.6, 0.6, 0);
         server.playSound(null, at.x, at.y, at.z, ModSounds.NAPALM_BURST, getSoundSource(), 3, 1);

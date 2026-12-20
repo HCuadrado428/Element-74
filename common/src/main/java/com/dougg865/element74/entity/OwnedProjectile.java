@@ -22,16 +22,21 @@ import java.util.UUID;
 /** Proyectil que recuerda a su dueño aunque esté lejos y que puede volver a ser objeto. */
 public abstract class OwnedProjectile extends Entity implements TraceableEntity {
     private static final double PICK_UP_RANGE = 2;
+    private static final int SEEK_TICKS = 40;
 
     private UUID ownerId;
     /** Falso si se lanzó en creativo: no devuelve objeto. */
     protected boolean recoverable = true;
-    /** Multiplicador de daño; sube al rebotar en fichas. */
+    /** Multiplicador de daño; sube al rebotar en monedas. */
     public float power = 1;
     public int tokenHits;
     /** Último rebote, para no repetirlo nada más salir de él. */
     public Relay lastRelay;
     public int lastRelayTick;
+
+    /** Desviado por una moneda: persigue a su objetivo, se mueva lo que se mueva. */
+    private Entity seeking;
+    private int seekTicks;
 
     protected OwnedProjectile(EntityType<? extends OwnedProjectile> type, Level level) {
         super(type, level);
@@ -45,6 +50,29 @@ public abstract class OwnedProjectile extends Entity implements TraceableEntity 
     @Override
     public Entity getOwner() {
         return ownerId != null && level() instanceof ServerLevel server ? server.getEntity(ownerId) : null;
+    }
+
+    public void seek(Entity target) {
+        seeking = target;
+        seekTicks = SEEK_TICKS;
+    }
+
+    protected Entity seeking() {
+        return seeking;
+    }
+
+    /** Corrige el rumbo hacia el objetivo. Falso si no persigue a nadie. */
+    protected boolean steer() {
+        if (seeking == null) return false;
+        if (!seeking.isAlive() || seeking.level() != level() || --seekTicks < 0) {
+            seeking = null;
+            return false;
+        }
+        Vec3 path = seeking.getBoundingBox().getCenter().subtract(position());
+        if (path.lengthSqr() < 0.01) return false;
+        setDeltaMovement(path.normalize().scale(getDeltaMovement().length()));
+        hasImpulse = true;
+        return true;
     }
 
     public UUID ownerId() {

@@ -15,6 +15,8 @@ import net.minecraft.world.item.Item;
 /** Información mínima alrededor de la mira, solo cuando sirve de algo. */
 public final class Hud {
     private static final int ORANGE = 0xFFF08A32;
+    /** Gris hasta que el arpón vuelve a estar metido: desde la mira no se ve el arma. */
+    private static final int RELOADING = 0xFF7A8494;
     private static final int DARK = 0x90181A21;
     private static final int RED = 0xFFE0483A;
     private static final int PALE = 0xFFDFE5EA;
@@ -43,7 +45,7 @@ public final class Hud {
         pose.pushPose();
         pose.translate(x + 9, y + 3, 0);
         pose.scale(0.75F, 0.75F, 1);
-        gui.drawString(mc.font, Integer.toString(count), 0, 0, count <= low ? RED : PALE, true);
+        gui.drawString(mc.font, Integer.toString(count), 0, 0, player.getCooldowns().isOnCooldown(held) && held instanceof HarpoonGunItem ? RELOADING : count <= low ? RED : PALE, true);
         pose.popPose();
     }
 

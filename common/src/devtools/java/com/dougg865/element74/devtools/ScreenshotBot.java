@@ -391,6 +391,24 @@ public class ScreenshotBot {
         shot(30, "35_armadura_fria");
         step(2, () -> camera(CameraType.THIRD_PERSON_BACK));
         shot(8, "36_armadura_detras");
+        for (int i = 0; i < 3; i++) {
+            int n = i;
+            step(2, () -> {
+                command("tp @p 0.5 -60 -9.5 0 " + (n == 1 ? 45 : 8));
+                camera(n == 2 ? CameraType.THIRD_PERSON_FRONT : CameraType.THIRD_PERSON_BACK);
+            });
+            step(3, () -> {
+                mc.options.keyUp.setDown(true);
+                mc.options.keySprint.setDown(true);
+            });
+            shot(13, "36b_andando_" + i + "a");
+            shot(3, "36b_andando_" + i + "b");
+            step(1, () -> {
+                mc.options.keyUp.setDown(false);
+                mc.options.keySprint.setDown(false);
+            });
+        }
+        step(2, () -> command("tp @p 0.5 -60 0.5 0 8"));
         step(2, () -> {
             camera(CameraType.THIRD_PERSON_FRONT);
             server((level, player) -> HotArmor.setHeat(player, HotArmor.max()));
@@ -731,6 +749,7 @@ public class ScreenshotBot {
         step(15, () -> mc.options.keyUse.setDown(true));
         shot(12, "69b_arpon_mira");
         step(2, () -> KeyMapping.click(mc.options.keyAttack.getDefaultKey()));
+        shot(1, "69c_arpon_mira_tiro");
         step(2, () -> mc.options.keyUse.setDown(false));
         shot(14, "70_arpon_clava");
         shot(40, "71_gas");

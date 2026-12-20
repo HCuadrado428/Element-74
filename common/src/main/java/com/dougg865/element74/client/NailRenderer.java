@@ -26,6 +26,8 @@ public class NailRenderer extends EntityRenderer<NailEntity> {
 
     @Override
     public void render(NailEntity nail, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        // Recién salido de la pistola taparía la pantalla.
+        if (!nail.isStuck() && nail.tickCount < 2 && entityRenderDispatcher.camera.getEntity().distanceToSqr(nail) < 12) return;
         int glow = nail.isStuck() ? light : LightTexture.FULL_BRIGHT;
         VertexConsumer out = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
         pose.pushPose();

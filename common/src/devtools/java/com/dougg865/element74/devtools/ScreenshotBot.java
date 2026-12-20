@@ -415,16 +415,16 @@ public class ScreenshotBot {
         shot(10, "37_armadura_al_rojo");
         step(2, () -> {
             camera(CameraType.FIRST_PERSON);
-            command("gamemode survival");
-            server((level, player) -> player.setRemainingFireTicks(200));
+            command("gamemode survival @p");
         });
+        step(3, () -> server((level, player) -> player.setRemainingFireTicks(200)));
         shot(8, "37b_ardiendo_completa");
         step(1, () -> command("item replace entity @p armor.feet with minecraft:air"));
         shot(5, "37c_ardiendo_sin_botas");
         step(2, () -> {
             command("item replace entity @p armor.feet with element74:wolfram_boots");
             server((level, player) -> player.clearFire());
-            command("gamemode creative");
+            command("gamemode creative @p");
             camera(CameraType.THIRD_PERSON_FRONT);
         });
         step(3, () -> server((level, player) -> HotArmor.setHeat(player, HotArmor.max())));

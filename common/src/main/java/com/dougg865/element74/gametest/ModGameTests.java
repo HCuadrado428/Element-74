@@ -1234,12 +1234,13 @@ public class ModGameTests {
         player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModItems.JETPACK));
         Mob friend = mob(helper, EntityType.HUSK, 7.5, 5.5);
         Mob enemy = mob(helper, EntityType.HUSK, 3.5, 5.5);
-        var board = helper.getLevel().getScoreboard();
-        var team = board.addPlayerTeam("e74_equipo");
-        board.addPlayerToTeam(player.getScoreboardName(), team);
-        board.addPlayerToTeam(friend.getScoreboardName(), team);
         ItemStack pack = player.getItemBySlot(EquipmentSlot.CHEST);
         helper.runAfterDelay(3, () -> {
+            // Aquí y no antes: todos los jugadores de prueba se llaman igual, y otra prueba se lo podría llevar a su equipo.
+            var board = helper.getLevel().getScoreboard();
+            var team = board.addPlayerTeam("e74_equipo");
+            board.addPlayerToTeam(player.getScoreboardName(), team);
+            board.addPlayerToTeam(friend.getScoreboardName(), team);
             dive(player, 15);
             player.setOnGround(true);
             pack.getItem().inventoryTick(pack, helper.getLevel(), player, 38, false);

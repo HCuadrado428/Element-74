@@ -21,6 +21,7 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.Connection;
 import com.mojang.authlib.GameProfile;
 import com.dougg865.element74.entity.ShieldEntity;
+import com.dougg865.element74.Config;
 import com.dougg865.element74.Element74;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -694,6 +695,20 @@ public class ScreenshotBot {
         shot(5, "95_ajustes");
         step(2, () -> mc.setScreen(ConfigScreen.damage(mc.screen)));
         shot(5, "96_ajustes_dano");
+        step(1, () -> {
+            mc.screen.mouseClicked(200, 70, 0);
+            mc.screen.mouseReleased(200, 70, 0);
+            mc.screen.onClose();
+        });
+        step(5, () -> {
+            Element74.LOG.info("AJUSTES sierra={}", Config.get().discDamage);
+            mc.setScreen(ConfigScreen.damage(null));
+        });
+        shot(5, "96b_ajustes_cambiado");
+        step(1, () -> {
+            Config.load();
+            Element74.LOG.info("AJUSTES sierra en el archivo={}", Config.get().discDamage);
+        });
         step(2, () -> mc.setScreen(ConfigScreen.rules(null)));
         shot(5, "97_ajustes_reglas");
         step(2, () -> mc.setScreen(ConfigScreen.display(null)));

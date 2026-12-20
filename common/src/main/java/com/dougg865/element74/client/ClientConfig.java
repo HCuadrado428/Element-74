@@ -18,7 +18,7 @@ public final class ClientConfig {
     public boolean ammoCounter = true;
     public boolean boostDots = true;
     public boolean parryCue = true;
-    /** Contorno de tus minas y discos a través de las paredes. */
+    /** Contorno de tus minas ocultas cuando llevas una en la mano. */
     public boolean outlines = true;
     /** Zumbido de discos, escudo, dron y planeo. */
     public boolean hums = true;

@@ -62,6 +62,7 @@ public class StickyMineItem extends Item {
         ItemTooltip.append(lines, "sticky_mine",
                 ItemTooltip.line("sticky_mine", "throw"),
                 ItemTooltip.line("sticky_mine", "step"),
+                ItemTooltip.line("sticky_mine", "take"),
                 ItemTooltip.line("sticky_mine", "hide"),
                 ItemTooltip.line("sticky_mine", "detonate", Component.keybind("key.element74.detonate")),
                 ItemTooltip.line("sticky_mine", "chain", Component.keybind("key.element74.detonate")),

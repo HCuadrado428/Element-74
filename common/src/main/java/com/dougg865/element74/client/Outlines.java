@@ -1,13 +1,12 @@
 package com.dougg865.element74.client;
 
 import com.dougg865.element74.entity.StickyMineEntity;
-import com.dougg865.element74.item.GauntletItem;
 import com.dougg865.element74.item.StickyMineItem;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 
-/** Contorno de lo tuyo mientras llevas en la mano el objeto que lo usa. Solo lo ves tú. */
+/** Contorno de tus minas ocultas mientras llevas una en la mano. Solo lo ves tú. */
 public final class Outlines {
     /** Con miles puestas, marcarlas todas sería un muro de color. */
     private static final double HIDDEN_RANGE = 24;
@@ -23,13 +22,10 @@ public final class Outlines {
         StickyMineEntity.clientViewer = holds(player, StickyMineItem.class) ? player.getUUID() : null;
     }
 
+    /** Solo las ocultas: lo demás ya se ve a simple vista. */
     public static boolean shows(LocalPlayer player, Entity entity) {
-        if (player == null || !ClientConfig.get().outlines) return false;
-        if (entity instanceof StickyMineEntity mine) {
-            if (mine.isHidden()) return seesHidden(mine) && mine.distanceToSqr(player) < HIDDEN_RANGE * HIDDEN_RANGE;
-            return (mine.isAttached() || mine.isPrimed()) && mine.isOwnedBy(player.getUUID()) && (holds(player, StickyMineItem.class) || holds(player, GauntletItem.class));
-        }
-        return false;
+        return player != null && ClientConfig.get().outlines && entity instanceof StickyMineEntity mine
+                && mine.isHidden() && seesHidden(mine) && mine.distanceToSqr(player) < HIDDEN_RANGE * HIDDEN_RANGE;
     }
 
     private static boolean holds(LocalPlayer player, Class<? extends Item> type) {

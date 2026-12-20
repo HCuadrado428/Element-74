@@ -251,5 +251,6 @@
   "item.element74.mine_legs": "Patas de mina",
   "item.element74.emitter_prongs": "Garras del emisor",
   "item.element74.emitter_core": "Núcleo del emisor",
-  "tooltip.element74.harpoon_gun.aim": "Clic derecho: apuntar con la mira"
+  "tooltip.element74.harpoon_gun.aim": "Clic derecho: apuntar con la mira",
+  "tooltip.element74.sticky_mine.take": "Clic derecho con la mano vacía: recogerla"
 }

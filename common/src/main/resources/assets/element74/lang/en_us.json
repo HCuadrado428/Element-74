@@ -251,5 +251,6 @@
   "item.element74.mine_legs": "Mine Legs",
   "item.element74.emitter_prongs": "Emitter Prongs",
   "item.element74.emitter_core": "Emitter Core",
-  "tooltip.element74.harpoon_gun.aim": "Right click: aim down the scope"
+  "tooltip.element74.harpoon_gun.aim": "Right click: aim down the scope",
+  "tooltip.element74.sticky_mine.take": "Right click with an empty hand: pick it up"
 }

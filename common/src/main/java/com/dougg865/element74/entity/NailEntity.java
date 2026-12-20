@@ -89,6 +89,7 @@ public class NailEntity extends OwnedProjectile {
             boolean gone = stuckIn == null || level().getBlockState(stuckIn).getCollisionShape(level(), stuckIn).isEmpty();
             if (gone) dropAsItem();
             else if (++stuckTicks > STUCK_TICKS) discard();
+            else pickUpNearby();
             return;
         }
         Vec3 from = position();

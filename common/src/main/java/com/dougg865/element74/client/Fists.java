@@ -19,6 +19,8 @@ public final class Fists {
     /** Por si el aviso de soltar no llega nunca. */
     private static final int LONGEST_CHARGE = 1200;
     private static final float SHOULDER = 5;
+    /** Lo que se recoge el brazo, en píxeles. */
+    private static final float PULL = 7;
 
     private record Fist(boolean quick, boolean charging, long since, int hold) {
         float age(float partialTick) {
@@ -86,30 +88,37 @@ public final class Fists {
         }
     }
 
-    /** Hombro atrás, codo doblado y puño junto al costado. Cargado del todo, tiembla. */
+    /** Puño recto a la altura del pecho, recogido hacia atrás como en boxeo. Cargado del todo, tiembla. */
     static void windUp(HumanoidModel<?> model, boolean right, float charge, float age) {
         float ease = 1 - (1 - charge) * (1 - charge);
         float shake = charge >= 1 ? Mth.sin(age * 2.5F) * 0.025F : 0;
         float side = right ? 1 : -1;
-        twist(model, 0.5F * ease * side, 1);
-        ModelPart arm = right ? model.rightArm : model.leftArm;
+        twist(model, 0.35F * ease * side, 1);
         ModelPart other = right ? model.leftArm : model.rightArm;
-        arm.xRot = Mth.lerp(ease, arm.xRot, 0.85F) + shake;
-        arm.yRot = Mth.lerp(ease, arm.yRot, 0.35F * side);
-        arm.zRot = Mth.lerp(ease, arm.zRot, 0.2F * side) + shake;
+        straight(model, right, ease, PULL * ease);
+        (right ? model.rightArm : model.leftArm).xRot += shake;
         // La otra mano por delante, en guardia.
         other.xRot = Mth.lerp(ease * 0.8F, other.xRot, -0.9F + model.head.xRot * 0.5F);
         other.yRot = Mth.lerp(ease * 0.8F, other.yRot, 0.35F * side);
     }
 
+    /** Sale en línea recta desde donde lo dejó la carga. */
     private static void punch(HumanoidModel<?> model, boolean right, float out, float weight) {
-        float side = right ? 1 : -1;
-        twist(model, Mth.lerp(out, 0.5F, -0.6F) * side, weight);
+        twist(model, Mth.lerp(out, 0.35F, -0.5F) * (right ? 1 : -1), weight);
+        straight(model, right, weight, Mth.lerp(out, PULL, 0) * weight);
+    }
+
+    /** Brazo estirado hacia donde mira. Para recogerlo, se desliza entero hacia atrás: los brazos del juego no tienen codo. */
+    private static void straight(HumanoidModel<?> model, boolean right, float weight, float back) {
         ModelPart arm = right ? model.rightArm : model.leftArm;
-        float yaw = Mth.wrapDegrees((model.head.yRot) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD;
-        arm.xRot = Mth.lerp(weight, arm.xRot, Mth.lerp(out, 0.85F, -Mth.HALF_PI + model.head.xRot));
-        arm.yRot = Mth.lerp(weight, arm.yRot, Mth.lerp(out, 0.35F * side, yaw - 0.12F * side));
+        float pitch = model.head.xRot;
+        float yaw = Mth.wrapDegrees(model.head.yRot * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD;
+        arm.xRot = Mth.lerp(weight, arm.xRot, -Mth.HALF_PI + pitch);
+        arm.yRot = Mth.lerp(weight, arm.yRot, yaw);
         arm.zRot = Mth.lerp(weight, arm.zRot, 0);
+        arm.x += Mth.sin(yaw) * Mth.cos(pitch) * back;
+        arm.y += 2 * weight - Mth.sin(pitch) * back;
+        arm.z += Mth.cos(yaw) * Mth.cos(pitch) * back;
     }
 
     /** Gira el tronco y lleva los hombros con él. En positivo, el hombro derecho va hacia atrás. */

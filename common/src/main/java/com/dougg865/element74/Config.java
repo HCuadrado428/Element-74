@@ -25,8 +25,8 @@ public final class Config {
     public int maxDiscsPerPlayer = 12;
     public float nailDamage = 3;
     public float gauntletMinDamage = 5;
-    public float gauntletMaxDamage = 14;
-    public float gauntletWallDamage = 8;
+    public float gauntletMaxDamage = 12;
+    public float gauntletWallDamage = 6;
     public float gauntletBowlingDamage = 6;
     public float mineDamage = 20;
     public float mineRadius = 4;
@@ -79,8 +79,7 @@ public final class Config {
             if (discGrindDamage == 3) discGrindDamage = 6;
             if (nailDamage == 2) nailDamage = 3;
             if (gauntletMinDamage == 4) gauntletMinDamage = 5;
-            if (gauntletMaxDamage == 10) gauntletMaxDamage = 14;
-            if (gauntletWallDamage == 6) gauntletWallDamage = 8;
+            if (gauntletMaxDamage == 10) gauntletMaxDamage = 12;
             if (gauntletBowlingDamage == 4) gauntletBowlingDamage = 6;
             if (mineDamage == 14) mineDamage = 20;
             if (shieldRollDamage == 6) shieldRollDamage = 8;

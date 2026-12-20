@@ -210,10 +210,11 @@ public class ScreenshotBot {
         step(30, () -> KeyMapping.click(mc.options.keyAttack.getDefaultKey()));
         shot(5, "12b_moneda_0");
         shot(5, "12b_moneda_1");
-        step(1, () -> mc.options.keyUse.setDown(true));
-        step(2, () -> mc.options.keyUse.setDown(false));
+        step(3, () -> mc.options.keyUse.setDown(true));
         shot(1, "12b_moneda_2");
-        shot(3, "12b_moneda_3");
+        shot(1, "12b_moneda_3");
+        shot(1, "12b_moneda_4");
+        step(1, () -> mc.options.keyUse.setDown(false));
         step(5, () -> {
             command("kill @e[type=!player]");
             command("item replace entity @p weapon.mainhand with minecraft:air");

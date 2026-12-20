@@ -584,7 +584,7 @@ public class ModGameTests {
 
     private static void tokenSparesFriends(GameTestHelper helper) {
         ServerPlayer player = distantPlayer(helper);
-        Mob villager = mob(helper, EntityType.VILLAGER, 5.5, 6.5);
+        Mob villager = mob(helper, EntityType.VILLAGER, 3.5, 4.5);
         Mob cow = mob(helper, EntityType.COW, 5.5, 9.5);
         TokenEntity token = token(helper, player, 5.5, 4, 2.5);
         nail(helper, player, 1.5, 4.2, 2.5, new Vec3(1, 0, 0));

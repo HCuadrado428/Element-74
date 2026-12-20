@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Moneda en el aire: los disparos de su dueño rebotan en ella hacia un enemigo. */
 public class TokenEntity extends OwnedProjectile implements Relay {
-    private static final double GRAVITY = 0.03;
+    private static final double GRAVITY = 0.025;
     private static final int MAX_TICKS = 200;
 
     public TokenEntity(EntityType<? extends TokenEntity> type, Level level) {
@@ -38,7 +38,7 @@ public class TokenEntity extends OwnedProjectile implements Relay {
         setPos(player.getX() + look.x * 0.5, player.getEyeY() - 0.2, player.getZ() + look.z * 0.5);
         // Sube poco y se queda delante, cerca de la mira. Lleva tu velocidad: corriendo no la adelantas.
         Vec3 own = player.getKnownMovement();
-        setDeltaMovement(look.scale(0.35).add(own.x, 0.3 + Math.max(0, own.y) * 0.5, own.z));
+        setDeltaMovement(look.scale(0.42).add(own.x, 0.2 + Math.max(0, own.y) * 0.5, own.z));
     }
 
     @Override

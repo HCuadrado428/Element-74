@@ -8,14 +8,12 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
-/** El guantelete en primera persona: el brazo del juego, tal cual, con el guantelete puesto como se ve desde fuera. */
+/** El guantelete en primera persona, colocado donde iría la mano vacía del juego. El brazo no se dibuja. */
 public final class GauntletArm {
     private GauntletArm() {}
 
@@ -38,13 +36,6 @@ public final class GauntletArm {
         pose.translate(side * 5.6F, 0, 0);
 
         ModelPart arm = right ? model.rightArm : model.leftArm;
-        if (!player.isInvisible()) {
-            var skin = player.getSkin().texture();
-            part(arm, pose, buffers, RenderType.entitySolid(skin), light);
-            if (player.isModelPartShown(right ? PlayerModelPart.RIGHT_SLEEVE : PlayerModelPart.LEFT_SLEEVE)) {
-                part(right ? model.rightSleeve : model.leftSleeve, pose, buffers, RenderType.entityTranslucent(skin), light);
-            }
-        }
         PartPose before = arm.storePose();
         arm.resetPose();
         arm.translateAndRotate(pose);
@@ -54,16 +45,5 @@ public final class GauntletArm {
         pose.translate(side / 16, 0.125F, -0.625F);
         Minecraft.getInstance().getItemRenderer().renderStatic(player, stack, right ? ItemDisplayContext.THIRD_PERSON_RIGHT_HAND : ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
                 !right, pose, buffers, player.level(), light, OverlayTexture.NO_OVERLAY, player.getId());
-    }
-
-    /** En la postura de reposo, y dejando el modelo como estaba. */
-    private static void part(ModelPart part, PoseStack pose, MultiBufferSource buffers, RenderType type, int light) {
-        PartPose before = part.storePose();
-        boolean visible = part.visible;
-        part.resetPose();
-        part.visible = true;
-        part.render(pose, buffers.getBuffer(type), light, OverlayTexture.NO_OVERLAY);
-        part.visible = visible;
-        part.loadPose(before);
     }
 }

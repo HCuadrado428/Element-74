@@ -113,6 +113,7 @@ public class ModGameTests {
         add(tests, "mine_pulls_nails", ModGameTests::mineNails);
         add(tests, "shield_holds_and_returns_shots", ModGameTests::shieldHolds);
         add(tests, "discs_tour_mine_group", ModGameTests::mineGroup);
+        add(tests, "mine_tour_smooth_in_old_worlds", ModGameTests::tourOldWorld);
         add(tests, "coin_catches_near_misses", ModGameTests::coinAssist);
         add(tests, "magnet_pulls_stuck_discs", ModGameTests::magnetStuck);
         add(tests, "discs_cut_whoever_wears_the_mine", ModGameTests::discsOnHost);
@@ -479,6 +480,23 @@ public class ModGameTests {
             helper.assertTrue(shooter.getHealth() < shooter.getMaxHealth(), "No le da a quien lo lanzó: " + nail.position() + " " + shooter.position());
             finish(helper, player);
         });
+    }
+
+    /** En un mundo con muchas horas, la sierra no puede saltar de un lado a otro de la ruta. */
+    private static void tourOldWorld(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = distantPlayer(helper);
+        List<StickyMineEntity> group = List.of(mineOnFloor(helper, player, 2, 5), mineOnFloor(helper, player, 10, 5));
+        for (long start : new long[]{400, 2_000_000, 90_000_000}) {
+            Vec3 last = SawDiscEntity.tourTarget(group, start, 0.25, false);
+            for (long t = start + 1; t < start + 120; t++) {
+                Vec3 at = SawDiscEntity.tourTarget(group, t, 0.25, false);
+                double step = at.distanceTo(last);
+                helper.assertTrue(step < 2, "Salta " + String.format("%.1f", step) + " bloques en el tick " + t);
+                last = at;
+            }
+        }
+        helper.succeed();
     }
 
     private static void mineGroup(GameTestHelper helper) {

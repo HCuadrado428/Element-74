@@ -133,8 +133,22 @@ public class SawDiscEntity extends OwnedProjectile {
     private double orbitRadius(StickyMineEntity mine) {
         LivingEntity host = mine.host();
         if (host != null) return host.getBbWidth() / 2 + (isBig() ? 0.8 : 0.3);
-        double open = 1 - PULSE * (0.5 + 0.5 * Math.sin(level().getGameTime() * PULSE_SPEED));
-        return (isBig() ? ORBIT_RADIUS + 0.7 : ORBIT_RADIUS) * open;
+        return baseRadius(isBig()) * open(level().getGameTime());
+    }
+
+    private static double baseRadius(boolean big) {
+        return big ? ORBIT_RADIUS + 0.7 : ORBIT_RADIUS;
+    }
+
+    /** El campo de la mina se abre y se cierra despacio. */
+    private static double open(long time) {
+        return 1 - PULSE * (0.5 + 0.5 * Math.sin(time * PULSE_SPEED));
+    }
+
+    /** Dónde va una sierra que recorre varias minas en este momento. */
+    public static Vec3 tourTarget(List<StickyMineEntity> group, long time, double share, boolean big) {
+        double radius = baseRadius(big) * open(time);
+        return MineTour.at(group, radius, time * ORBIT_SPEED * radius, share);
     }
 
     private double scrapeMargin() {
@@ -449,7 +463,7 @@ public class SawDiscEntity extends OwnedProjectile {
         Vec3 target = center.add(spoke.scale(radius));
         List<StickyMineEntity> group = group(mine);
         boolean touring = group.size() > 1;
-        if (touring) target = MineTour.at(group, radius, level().getGameTime() * ORBIT_SPEED * radius, phase / (2 * Math.PI));
+        if (touring) target = tourTarget(group, level().getGameTime(), phase / (2 * Math.PI), isBig());
         // Si hay un bloque en medio, la órbita se aplasta y el disco recorre la pared.
         BlockHitResult wall = clip(center, center.add(spoke.scale(radius + scrapeMargin())));
         boolean scraping = !touring && wall.getType() != HitResult.Type.MISS;

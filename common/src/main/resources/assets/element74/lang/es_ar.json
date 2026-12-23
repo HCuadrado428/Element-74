@@ -93,7 +93,7 @@
   "tooltip.element74.jetpack": "Impulsos en el aire y planeo",
   "message.element74.no_discs": "Sin discos",
   "message.element74.no_nails": "Sin clavos",
-  "tooltip.element74.sticky_mine.step": "En el suelo estalla al pisarla (agachado, no con las tuyas)",
+  "tooltip.element74.sticky_mine.step": "En el suelo estalla al pisarla. Las tuyas no, si vas agachado",
   "enchantment.element74.rebound": "Rebote",
   "enchantment.element74.rebound.desc": "2 rebotes más por nivel",
   "enchantment.element74.bfs": "BFS",
@@ -196,7 +196,7 @@
   "message.element74.no_harpoons": "Sin arpones",
   "tooltip.element74.harpoon_gun": "Ensarta a un enemigo y suelta gas donde se clava",
   "tooltip.element74.harpoon_gun.fire": "Clic izquierdo: disparar",
-  "tooltip.element74.harpoon_gun.gas": "El gas confunde, y baja a los agujeros",
+  "tooltip.element74.harpoon_gun.gas": "El gas marea y se cuela por los agujeros",
   "tooltip.element74.harpoon_gun.spark": "Si el gas toca fuego, explota",
   "tooltip.element74.napalm_launcher": "Un tiro: fuego pegajoso que no quema bloques",
   "tooltip.element74.disposable.fire": "Mantener clic derecho: desplegar. Soltar: disparar",
@@ -278,5 +278,7 @@
   "element74.settings.display": "Mi pantalla",
   "element74.settings.locked": "Solo un operador puede cambiar el daño y los límites",
   "tooltip.element74.hydraulic_gauntlet.drive": "A un ensartado en la pared, le hunde el arpón",
-  "tooltip.element74.saw_launcher.fire_heat": "Si cruza fuego, se pone al rojo"
+  "tooltip.element74.saw_launcher.fire_heat": "Si cruza fuego, se pone al rojo",
+  "tooltip.element74.sticky_mine.magnet": "Tus sierras y clavos que pasan cerca se quedan girando a su alrededor",
+  "tooltip.element74.shield_emitter.hold": "Se queda lo que para. Al cerrarse, lo dispara hacia fuera"
 }

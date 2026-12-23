@@ -58,6 +58,7 @@ public class ShieldEmitterItem extends Item {
         ItemTooltip.append(lines, "shield_emitter",
                 ItemTooltip.line("shield_emitter", "deploy"),
                 ItemTooltip.line("shield_emitter", "around"),
+                ItemTooltip.line("shield_emitter", "hold"),
                 ItemTooltip.line("shield_emitter", "roll"));
     }
 }

@@ -93,7 +93,7 @@
   "tooltip.element74.jetpack": "Mid-air boosts and gliding",
   "message.element74.no_discs": "No blades",
   "message.element74.no_nails": "No nails",
-  "tooltip.element74.sticky_mine.step": "On the floor, explodes when stepped on (not yours while sneaking)",
+  "tooltip.element74.sticky_mine.step": "On the floor, it blows when stepped on. Yours won't if you sneak",
   "enchantment.element74.rebound": "Rebound",
   "enchantment.element74.rebound.desc": "2 more bounces per level",
   "enchantment.element74.bfs": "BFS",
@@ -196,7 +196,7 @@
   "message.element74.no_harpoons": "No harpoons",
   "tooltip.element74.harpoon_gun": "Skewers an enemy and releases gas where it lands",
   "tooltip.element74.harpoon_gun.fire": "Left click: fire",
-  "tooltip.element74.harpoon_gun.gas": "The gas confuses, and sinks into holes",
+  "tooltip.element74.harpoon_gun.gas": "The gas makes you dizzy and seeps into holes",
   "tooltip.element74.harpoon_gun.spark": "If the gas touches fire, it explodes",
   "tooltip.element74.napalm_launcher": "One shot: sticky fire that never burns blocks",
   "tooltip.element74.disposable.fire": "Hold right click: unfold. Release: fire",
@@ -278,5 +278,7 @@
   "element74.settings.display": "My screen",
   "element74.settings.locked": "Only an operator can change damage and limits",
   "tooltip.element74.hydraulic_gauntlet.drive": "Drives the harpoon deeper into a pinned enemy",
-  "tooltip.element74.saw_launcher.fire_heat": "Flying through fire makes it red-hot"
+  "tooltip.element74.saw_launcher.fire_heat": "Flying through fire makes it red-hot",
+  "tooltip.element74.sticky_mine.magnet": "Your saws and nails flying past get caught circling it",
+  "tooltip.element74.shield_emitter.hold": "Keeps what it stops. When it closes, fires it all back out"
 }

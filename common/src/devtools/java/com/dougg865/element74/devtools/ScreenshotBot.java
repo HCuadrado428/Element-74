@@ -146,24 +146,30 @@ public class ScreenshotBot {
             });
         });
         shot(30, "05_orbita");
-        step(2, () -> {
-            command("kill @e[type=!player]");
-            camera(CameraType.FIRST_PERSON);
-            command("tp @p 1.5 -51 -10.5 0 90");
-            server((level, player) -> {
-                orbit(level, player, new Vec3(-4.5, -60, -14.5), Direction.UP, new BlockPos(-5, -61, -15));
-                orbit(level, player, new Vec3(7.5, -60, -12.5), Direction.UP, new BlockPos(7, -61, -13));
-                orbit(level, player, new Vec3(1.5, -60, -5.5), Direction.UP, new BlockPos(1, -61, -6));
+        // Misma escena en tres sitios: delante, detrás y vista desde arriba.
+        String[][] places = {{"delante", "4", "0.5 -57 -6 0 22"}, {"detras", "-14", "0.5 -57 -24 0 22"}, {"arriba", "4", "0.5 -50 8.5 0 89"}};
+        for (String[] place : places) {
+            int z = Integer.parseInt(place[1]);
+            step(2, () -> {
+                command("kill @e[type=!player]");
+                camera(CameraType.FIRST_PERSON);
+                command("tp @p " + place[2]);
+                server((level, player) -> {
+                    orbit(level, player, new Vec3(-4.5, -60, z + 0.5), Direction.UP, new BlockPos(-5, -61, z));
+                    orbit(level, player, new Vec3(5.5, -60, z + 2.5), Direction.UP, new BlockPos(5, -61, z + 2));
+                    orbit(level, player, new Vec3(0.5, -60, z + 8.5), Direction.UP, new BlockPos(0, -61, z + 8));
+                });
             });
-        });
-        step(20, () -> server((level, player) -> level.getAllEntities().forEach(e -> {
-            if (e instanceof StickyMineEntity || e instanceof SawDiscEntity) Element74.LOG.info("RUTA {} {} {}", e.getClass().getSimpleName(), e.position(), e instanceof SawDiscEntity d && d.isOrbiting());
-        })));
-        shot(40, "05b_ruta_minas_0");
-        shot(4, "05b_ruta_minas_1");
-        shot(4, "05b_ruta_minas_2");
-        step(2, () -> command("tp @p 2.5 -58 -6 0 25"));
-        shot(4, "05b_ruta_minas_lado");
+            step(40, () -> {
+                long mines = 0, discs = 0;
+                for (var e : mc.level.entitiesForRendering()) {
+                    if (e instanceof StickyMineEntity) mines++;
+                    if (e instanceof SawDiscEntity) discs++;
+                }
+                Element74.LOG.info("CAMARA {} cliente ve {} minas y {} sierras; camara en {}", place[0], mines, discs, mc.gameRenderer.getMainCamera().getPosition());
+            });
+            shot(1, "05b_ruta_" + place[0]);
+        }
         step(90, () -> {
             command("kill @e[type=!player]");
             command("tp @p 0.5 -60 0.5 0 10");

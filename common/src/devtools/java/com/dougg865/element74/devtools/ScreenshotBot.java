@@ -156,6 +156,9 @@ public class ScreenshotBot {
                 orbit(level, player, new Vec3(1.5, -60, -5.5), Direction.UP, new BlockPos(1, -61, -6));
             });
         });
+        step(20, () -> server((level, player) -> level.getAllEntities().forEach(e -> {
+            if (e instanceof StickyMineEntity || e instanceof SawDiscEntity) Element74.LOG.info("RUTA {} {} {}", e.getClass().getSimpleName(), e.position(), e instanceof SawDiscEntity d && d.isOrbiting());
+        })));
         shot(40, "05b_ruta_minas_0");
         shot(4, "05b_ruta_minas_1");
         shot(4, "05b_ruta_minas_2");

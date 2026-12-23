@@ -149,11 +149,11 @@ public class ScreenshotBot {
         step(2, () -> {
             command("kill @e[type=!player]");
             camera(CameraType.FIRST_PERSON);
-            command("tp @p 2.5 -44 6.5 0 90");
+            command("tp @p 1.5 -51 -10.5 0 90");
             server((level, player) -> {
-                orbit(level, player, new Vec3(-4.5, -60, 2.5), Direction.UP, new BlockPos(-5, -61, 2));
-                orbit(level, player, new Vec3(7.5, -60, 4.5), Direction.UP, new BlockPos(7, -61, 4));
-                orbit(level, player, new Vec3(1.5, -60, 11.5), Direction.UP, new BlockPos(1, -61, 11));
+                orbit(level, player, new Vec3(-4.5, -60, -14.5), Direction.UP, new BlockPos(-5, -61, -15));
+                orbit(level, player, new Vec3(7.5, -60, -12.5), Direction.UP, new BlockPos(7, -61, -13));
+                orbit(level, player, new Vec3(1.5, -60, -5.5), Direction.UP, new BlockPos(1, -61, -6));
             });
         });
         shot(40, "05b_ruta_minas_0");

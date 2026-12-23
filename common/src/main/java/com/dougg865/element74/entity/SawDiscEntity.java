@@ -441,7 +441,7 @@ public class SawDiscEntity extends OwnedProjectile {
         Vec3 target = center.add(spoke.scale(radius));
         List<StickyMineEntity> group = group(mine);
         boolean touring = group.size() > 1;
-        if (touring) target = MineTour.at(group, radius, level().getGameTime() * ORBIT_SPEED * radius + phase / (2 * Math.PI));
+        if (touring) target = MineTour.at(group, radius, level().getGameTime() * ORBIT_SPEED * radius, phase / (2 * Math.PI));
         // Si hay un bloque en medio, la órbita se aplasta y el disco recorre la pared.
         BlockHitResult wall = clip(center, center.add(spoke.scale(radius + scrapeMargin())));
         boolean scraping = !touring && wall.getType() != HitResult.Type.MISS;
@@ -465,7 +465,7 @@ public class SawDiscEntity extends OwnedProjectile {
         }
     }
 
-    /** Minas tuyas cuyos campos se tocan: las sierras las recorren todas en una sola vuelta. */
+    /** Minas tuyas pegadas hacia el mismo lado y cuyos campos se tocan: las sierras las recorren todas en una sola vuelta. */
     private List<StickyMineEntity> group(StickyMineEntity mine) {
         List<StickyMineEntity> group = new ArrayList<>();
         group.add(mine);
@@ -473,7 +473,7 @@ public class SawDiscEntity extends OwnedProjectile {
         for (int i = 0; i < group.size() && group.size() < MineTour.MAX; i++) {
             StickyMineEntity from = group.get(i);
             for (StickyMineEntity other : level().getEntitiesOfClass(StickyMineEntity.class, from.getBoundingBox().inflate(GROUP_RANGE),
-                    m -> m.isAttached() && !m.isHidden() && m.host() == null && m.isOwnedBy(ownerId()) && m.distanceToSqr(from) <= GROUP_RANGE * GROUP_RANGE)) {
+                    m -> m.isAttached() && !m.isHidden() && m.host() == null && m.face() == mine.face() && m.isOwnedBy(ownerId()) && m.distanceToSqr(from) <= GROUP_RANGE * GROUP_RANGE)) {
                 if (!group.contains(other)) group.add(other);
             }
         }

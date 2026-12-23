@@ -12,12 +12,12 @@ final class MineTour {
 
     private MineTour() {}
 
-    /** Punto de la ruta a cierta distancia recorrida desde su comienzo. Vuelve a empezar al terminar. */
-    static Vec3 at(List<StickyMineEntity> mines, double radius, double travelled) {
+    /** Punto de la ruta: lo recorrido, más la parte de la vuelta que le toca a cada sierra. */
+    static Vec3 at(List<StickyMineEntity> mines, double radius, double travelled, double share) {
         List<Vec3> path = path(mines, radius);
         double length = 0;
         for (int i = 0; i < path.size(); i++) length += path.get(i).distanceTo(path.get((i + 1) % path.size()));
-        double left = travelled % length;
+        double left = (travelled + share * length) % length;
         if (left < 0) left += length;
         for (int i = 0; i < path.size(); i++) {
             Vec3 a = path.get(i);
@@ -73,7 +73,7 @@ final class MineTour {
         return path;
     }
 
-    /** Envolvente convexa en sentido horario (cadena monótona). Índices de las esquinas. */
+    /** Envolvente convexa en sentido antihorario (cadena monótona). Índices de las esquinas. */
     private static int[] hull(double[] x, double[] y) {
         int n = x.length;
         Integer[] order = new Integer[n];
@@ -85,7 +85,7 @@ final class MineTour {
             int start = k;
             for (int j = 0; j < n; j++) {
                 int i = order[pass == 0 ? j : n - 1 - j];
-                while (k >= start + 2 && cross(x, y, out[k - 2], out[k - 1], i) >= 0) k--;
+                while (k >= start + 2 && cross(x, y, out[k - 2], out[k - 1], i) <= 0) k--;
                 out[k++] = i;
             }
             k--;

@@ -163,6 +163,31 @@ public class ScreenshotBot {
             step(40, () -> {});
             shot(1, "05b_ruta_" + place[0]);
         }
+        // Dos minas juntas: ¿la sierra va igual en el servidor que en pantalla?
+        step(2, () -> {
+            command("kill @e[type=!player]");
+            command("tp @p 0.5 -54 -2 0 55");
+            server((level, player) -> {
+                orbit(level, player, new Vec3(-2.5, -60, 4.5), Direction.UP, new BlockPos(-3, -61, 4));
+                orbit(level, player, new Vec3(3.5, -60, 4.5), Direction.UP, new BlockPos(3, -61, 4));
+            });
+        });
+        for (int t = 0; t < 60; t++) {
+            int tick = t;
+            step(1, () -> {
+                var server = mc.getSingleplayerServer().overworld();
+                StringBuilder line = new StringBuilder();
+                for (var e : mc.level.entitiesForRendering()) {
+                    if (!(e instanceof SawDiscEntity disc)) continue;
+                    var real = server.getEntity(disc.getId()) instanceof SawDiscEntity d ? d : null;
+                    line.append(String.format(" [%d %s c%.1f,%.1f s%s ruta c%d s%d]", disc.getId(), disc.isOrbiting() ? "O" : "-", disc.getX(), disc.getZ(),
+                            real == null ? "?" : String.format("%.1f,%.1f d%.2f", real.getX(), real.getZ(), real.position().distanceTo(disc.position())),
+                            disc.tourSize(), real == null ? -1 : real.tourSize()));
+                }
+                Element74.LOG.info("SIERRAS t{}{}", tick, line);
+            });
+            if (t % 15 == 14) shot(0, "05c_dos_minas_" + t);
+        }
         step(90, () -> {
             command("kill @e[type=!player]");
             command("tp @p 0.5 -60 0.5 0 10");

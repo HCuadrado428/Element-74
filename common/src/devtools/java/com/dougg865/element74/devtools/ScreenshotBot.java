@@ -146,6 +146,21 @@ public class ScreenshotBot {
             });
         });
         shot(30, "05_orbita");
+        step(2, () -> {
+            command("kill @e[type=!player]");
+            camera(CameraType.FIRST_PERSON);
+            command("tp @p 2.5 -44 6.5 0 90");
+            server((level, player) -> {
+                orbit(level, player, new Vec3(-4.5, -60, 2.5), Direction.UP, new BlockPos(-5, -61, 2));
+                orbit(level, player, new Vec3(7.5, -60, 4.5), Direction.UP, new BlockPos(7, -61, 4));
+                orbit(level, player, new Vec3(1.5, -60, 11.5), Direction.UP, new BlockPos(1, -61, 11));
+            });
+        });
+        shot(40, "05b_ruta_minas_0");
+        shot(4, "05b_ruta_minas_1");
+        shot(4, "05b_ruta_minas_2");
+        step(2, () -> command("tp @p 2.5 -58 -6 0 25"));
+        shot(4, "05b_ruta_minas_lado");
         step(90, () -> {
             command("kill @e[type=!player]");
             command("tp @p 0.5 -60 0.5 0 10");

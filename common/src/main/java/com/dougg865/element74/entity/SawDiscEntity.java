@@ -473,6 +473,12 @@ public class SawDiscEntity extends OwnedProjectile {
         }
     }
 
+    /** Cuántas minas recorre ahora mismo: 1 si solo gira alrededor de una. */
+    public int tourSize() {
+        StickyMineEntity mine = orbitedMine();
+        return mine == null ? 0 : group(mine).size();
+    }
+
     /** Minas tuyas pegadas hacia el mismo lado y cuyos campos se tocan: las sierras las recorren todas en una sola vuelta. */
     private List<StickyMineEntity> group(StickyMineEntity mine) {
         List<StickyMineEntity> group = new ArrayList<>();

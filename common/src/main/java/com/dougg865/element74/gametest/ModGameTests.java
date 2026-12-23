@@ -488,14 +488,17 @@ public class ModGameTests {
         StickyMineEntity b = mineOnFloor(helper, player, 10, 5);
         SawDiscEntity disc = disc(helper, player.getUUID(), 6.5, 3.5, 5.5, new Vec3(0, 0, 1));
         double[] closest = {99, 99};
+        int[] seen = {-1, 0};
         helper.onEachTick(() -> {
             if (!disc.isOrbiting()) return;
+            if (seen[0] < 0) seen[0] = (int) helper.getTick();
+            seen[1] = Math.max(seen[1], disc.tourSize());
             closest[0] = Math.min(closest[0], disc.position().distanceTo(a.center()));
             closest[1] = Math.min(closest[1], disc.position().distanceTo(b.center()));
         });
         helper.runAfterDelay(120, () -> {
             helper.assertTrue(disc.isOrbiting(), "No orbita");
-            helper.assertTrue(closest[0] < SawDiscEntity.ORBIT_RADIUS + 1 && closest[1] < SawDiscEntity.ORBIT_RADIUS + 1, "No pasa por las dos: " + closest[0] + " " + closest[1]);
+            helper.assertTrue(closest[0] < SawDiscEntity.ORBIT_RADIUS + 1 && closest[1] < SawDiscEntity.ORBIT_RADIUS + 1, "No pasa por las dos: " + closest[0] + " " + closest[1] + ", orbita desde " + seen[0] + ", minas " + seen[1]);
             disc.discard();
             finish(helper, player);
         });

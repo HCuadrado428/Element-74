@@ -173,18 +173,8 @@ public class ScreenshotBot {
             });
         });
         for (int t = 0; t < 60; t++) {
-            int tick = t;
-            step(1, () -> {
-                var server = mc.getSingleplayerServer().overworld();
-                StringBuilder line = new StringBuilder(String.format(" reloj c%d s%d", mc.level.getGameTime(), server.getGameTime()));
-                for (var e : mc.level.entitiesForRendering()) {
-                    if (!(e instanceof SawDiscEntity disc) || disc.getId() % 3 != 0) continue;
-                    line.append(String.format(" [%d paso %.2f y%.1f]", disc.getId(), disc.position().distanceTo(new Vec3(disc.xo, disc.yo, disc.zo)), disc.getY()));
-                }
-                Element74.LOG.info("SIERRAS t{}{}", tick, line);
-            });
+            step(1, () -> {});
             if (t % 15 == 14) shot(0, "05c_dos_minas_" + t);
-            else step(0, () -> {});
         }
         step(90, () -> {
             command("kill @e[type=!player]");

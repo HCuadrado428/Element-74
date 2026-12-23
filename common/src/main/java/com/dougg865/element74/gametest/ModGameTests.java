@@ -110,6 +110,8 @@ public class ModGameTests {
         add(tests, "extra_mine_drops_oldest", ModGameTests::extraMine);
         add(tests, "settings_are_kept_and_clamped", ModGameTests::settings);
         add(tests, "disc_orbits_own_mine", ModGameTests::discOrbits, SawDiscEntity.ORBIT_TICKS + 100);
+        add(tests, "discs_tour_mine_group", ModGameTests::mineGroup);
+        add(tests, "coin_catches_near_misses", ModGameTests::coinAssist);
         add(tests, "magnet_pulls_stuck_discs", ModGameTests::magnetStuck);
         add(tests, "discs_cut_whoever_wears_the_mine", ModGameTests::discsOnHost);
         add(tests, "disc_ignores_other_mine", ModGameTests::discIgnoresOther);
@@ -431,6 +433,48 @@ public class ModGameTests {
         helper.runAfterDelay(SawDiscEntity.ORBIT_TICKS + 20, () -> {
             helper.assertFalse(disc.isAlive() && disc.isOrbiting(), "Sigue orbitando");
             disc.discard();
+            finish(helper, player);
+        });
+    }
+
+    private static void mineGroup(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = distantPlayer(helper);
+        StickyMineEntity a = mineOnFloor(helper, player, 2, 5);
+        StickyMineEntity b = mineOnFloor(helper, player, 10, 5);
+        SawDiscEntity disc = disc(helper, player.getUUID(), 6.5, 3.5, 5.5, new Vec3(0, 0, 1));
+        double[] closest = {99, 99};
+        helper.onEachTick(() -> {
+            if (!disc.isOrbiting()) return;
+            closest[0] = Math.min(closest[0], disc.position().distanceTo(a.center()));
+            closest[1] = Math.min(closest[1], disc.position().distanceTo(b.center()));
+        });
+        helper.runAfterDelay(120, () -> {
+            helper.assertTrue(disc.isOrbiting(), "No orbita");
+            helper.assertTrue(closest[0] < SawDiscEntity.ORBIT_RADIUS + 1 && closest[1] < SawDiscEntity.ORBIT_RADIUS + 1, "No pasa por las dos: " + closest[0] + " " + closest[1]);
+            disc.discard();
+            finish(helper, player);
+        });
+    }
+
+    private static void coinAssist(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = player(helper);
+        player.moveTo(helper.absoluteVec(new Vec3(1.5, 2, 1.5)));
+        Mob target = mob(helper, EntityType.HUSK, 6.5, 9.5);
+        TokenEntity token = token(helper, player, 5.5, 4.6, 1.5);
+        // Mira un poco al lado de la moneda: sin ayuda el clavo pasaría de largo.
+        Vec3 eye = player.getEyePosition();
+        Vec3 to = token.position().add(0, 0.6, 0.35).subtract(eye);
+        player.setYRot((float) (Math.toDegrees(Math.atan2(-to.x, to.z))));
+        player.setXRot((float) (-Math.toDegrees(Math.atan2(to.y, Math.sqrt(to.x * to.x + to.z * to.z)))));
+        player.setYHeadRot(player.getYRot());
+        NailEntity nail = new NailEntity(ModEntities.NAIL, helper.getLevel());
+        nail.shootFrom(player, false);
+        helper.getLevel().addFreshEntity(nail);
+        helper.runAfterDelay(14, () -> {
+            helper.assertTrue(token.isRemoved(), "El clavo no va a la moneda");
+            helper.assertTrue(target.getHealth() < target.getMaxHealth(), "No rebota al enemigo");
             finish(helper, player);
         });
     }

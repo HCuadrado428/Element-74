@@ -46,6 +46,7 @@ public class RocketEntity extends OwnedProjectile {
         Vec3 look = player.getLookAngle();
         setPos(player.getEyePosition().add(look.scale(0.8)).subtract(0, 0.15, 0));
         launch(look);
+        Ricochet.aimAtCoin(this, player);
     }
 
     public void launch(Vec3 direction) {

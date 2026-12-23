@@ -25,12 +25,34 @@ public final class Ricochet {
     private static final float BOOST = 2;
     private static final float MAX_POWER = 8;
 
+    /** Lo que se perdona al apuntar a una moneda, en grados. */
+    private static final double AIM_ASSIST = 7;
+    private static final double AIM_RANGE = 40;
+
     private Ricochet() {}
+
+    /** Al disparar con una moneda tuya cerca de la mira, el tiro va derecho a ella. */
+    public static void aimAtCoin(OwnedProjectile shot, Player shooter) {
+        Vec3 eye = shooter.getEyePosition();
+        Vec3 look = shooter.getLookAngle();
+        double best = Math.cos(Math.toRadians(AIM_ASSIST));
+        TokenEntity aimed = null;
+        for (TokenEntity token : shooter.level().getEntitiesOfClass(TokenEntity.class, shooter.getBoundingBox().inflate(AIM_RANGE), t -> t.isAlive() && t.isOwnedBy(shooter.getUUID()))) {
+            Vec3 to = token.getBoundingBox().getCenter().subtract(eye);
+            double dot = to.normalize().dot(look);
+            if (dot <= best || to.lengthSqr() > AIM_RANGE * AIM_RANGE || !shot.isClear(eye, token.getBoundingBox().getCenter())) continue;
+            best = dot;
+            aimed = token;
+        }
+        if (aimed == null) return;
+        shot.setDeltaMovement(aimed.getBoundingBox().getCenter().subtract(shot.position()).normalize().scale(shot.getDeltaMovement().length()));
+        shot.seek(aimed);
+    }
 
     public static boolean redirect(OwnedProjectile shot, Vec3 from, Vec3 to) {
         if (shot.ownerId() == null) return false;
         for (TokenEntity token : shot.level().getEntitiesOfClass(TokenEntity.class, new AABB(from, to).inflate(1), t -> t.relays(shot))) {
-            AABB box = token.getBoundingBox().inflate(0.6);
+            AABB box = token.getBoundingBox().inflate(0.8);
             if (!box.contains(from) && box.clip(from, to).isEmpty()) continue;
             Vec3 center = token.getBoundingBox().getCenter();
             Entity target = nextTarget(shot, token, center);

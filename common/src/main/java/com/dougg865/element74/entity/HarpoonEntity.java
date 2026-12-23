@@ -74,6 +74,7 @@ public class HarpoonEntity extends OwnedProjectile {
         this.recoverable = recoverable;
         setPos(player.getX(), player.getEyeY() - 0.2, player.getZ());
         launch(player.getLookAngle());
+        Ricochet.aimAtCoin(this, player);
     }
 
     public void launch(Vec3 direction) {

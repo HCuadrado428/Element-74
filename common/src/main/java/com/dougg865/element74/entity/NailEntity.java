@@ -57,6 +57,7 @@ public class NailEntity extends OwnedProjectile {
         this.recoverable = recoverable;
         setPos(player.getX(), player.getEyeY() - 0.15, player.getZ());
         launch(player.getLookAngle().add(random.nextGaussian() * 0.012, random.nextGaussian() * 0.012, random.nextGaussian() * 0.012));
+        Ricochet.aimAtCoin(this, player);
     }
 
     public void applyEnchantments(ItemStack gun) {

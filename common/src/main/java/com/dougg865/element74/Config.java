@@ -19,7 +19,7 @@ public final class Config {
     /** No tocar: sirve para actualizar los valores por defecto que cambian entre versiones. */
     public int version = 0;
     public float discDamage = 8;
-    public float discOrbitDamage = 3;
+    public float discOrbitDamage = 5;
     public float discGrindDamage = 6;
     /** Parte del daño que te hacen tus propios discos. 0 lo desactiva. */
     public float discSelfDamageFactor = 0.5F;
@@ -98,7 +98,8 @@ public final class Config {
             if (shieldSeconds == 10) shieldSeconds = 15;
             if (shieldCooldownSeconds == 45) shieldCooldownSeconds = 30;
         }
-        version = 4;
+        if (version < 5 && discOrbitDamage == 3) discOrbitDamage = 5;
+        version = 5;
     }
 
     private static Path file() {

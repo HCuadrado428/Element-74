@@ -1,5 +1,8 @@
 package com.dougg865.element74.entity;
 
+import java.util.List;
+import java.util.Comparator;
+import java.util.ArrayList;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.BlockTags;
@@ -59,6 +62,8 @@ public class SawDiscEntity extends OwnedProjectile {
     private static final double PULSE_SPEED = 0.07;
     private static final double PULSE = 0.3;
     private static final int MAGNET_CHECK = 10;
+    /** Dos campos se tocan si las minas están a menos del doble de su alcance. */
+    private static final double GROUP_RANGE = ATTRACT_RANGE * 2;
     /** Distancia del centro del disco a la pared cuando la roza. */
     private static final double SCRAPE_MARGIN = 0.45;
 
@@ -107,6 +112,7 @@ public class SawDiscEntity extends OwnedProjectile {
         this.recoverable = recoverable;
         setPos(player.getX(), player.getEyeY() - 0.3, player.getZ());
         launch(player.getLookAngle());
+        Ricochet.aimAtCoin(this, player);
     }
 
     /** Encantamientos del lanzasierras. Antes de dispararlo. */
@@ -433,9 +439,12 @@ public class SawDiscEntity extends OwnedProjectile {
         Vec3 center = orbitCenter(mine);
         double radius = orbitRadius(mine);
         Vec3 target = center.add(spoke.scale(radius));
+        List<StickyMineEntity> group = group(mine);
+        boolean touring = group.size() > 1;
+        if (touring) target = MineTour.at(group, radius, level().getGameTime() * ORBIT_SPEED * radius + phase / (2 * Math.PI));
         // Si hay un bloque en medio, la órbita se aplasta y el disco recorre la pared.
         BlockHitResult wall = clip(center, center.add(spoke.scale(radius + scrapeMargin())));
-        boolean scraping = wall.getType() != HitResult.Type.MISS;
+        boolean scraping = !touring && wall.getType() != HitResult.Type.MISS;
         if (scraping) target = center.add(spoke.scale(Math.max(0, center.distanceTo(wall.getLocation()) - scrapeMargin())));
 
         Vec3 from = position();
@@ -449,18 +458,36 @@ public class SawDiscEntity extends OwnedProjectile {
         if (level() instanceof ServerLevel server) touchFire(server, from, next);
         if (scraping) scrape(wall);
         if (!level().isClientSide) {
-            hitAlong(clear ? from : next, next, Config.get().discOrbitDamage);
+            hitAlong(clear ? from : next, next, Config.get().discOrbitDamage, isBig() ? 1.4 : 0.9);
             if (modeTicks == 20 && mine.host() != null && level().getEntitiesOfClass(SawDiscEntity.class, mine.getBoundingBox().inflate(4), d -> d.orbitedMine() == mine).size() >= 3) {
                 Feats.award(getOwner(), Feats.BLENDER);
             }
         }
     }
 
+    /** Minas tuyas cuyos campos se tocan: las sierras las recorren todas en una sola vuelta. */
+    private List<StickyMineEntity> group(StickyMineEntity mine) {
+        List<StickyMineEntity> group = new ArrayList<>();
+        group.add(mine);
+        if (mine.host() != null || ownerId() == null) return group;
+        for (int i = 0; i < group.size() && group.size() < MineTour.MAX; i++) {
+            StickyMineEntity from = group.get(i);
+            for (StickyMineEntity other : level().getEntitiesOfClass(StickyMineEntity.class, from.getBoundingBox().inflate(GROUP_RANGE),
+                    m -> m.isAttached() && !m.isHidden() && m.host() == null && m.isOwnedBy(ownerId()) && m.distanceToSqr(from) <= GROUP_RANGE * GROUP_RANGE)) {
+                if (!group.contains(other)) group.add(other);
+            }
+        }
+        // Siempre en el mismo orden, para que todas las sierras calculen la misma ruta.
+        group.sort(Comparator.comparingInt(Entity::getId));
+        return group;
+    }
+
     /** Reparto a partes iguales: tres discos, uno cada 120 grados. */
     private void takeSlot(StickyMineEntity mine) {
         int before = 0;
         int total = 0;
-        for (SawDiscEntity disc : level().getEntitiesOfClass(SawDiscEntity.class, mine.getBoundingBox().inflate(ATTRACT_RANGE + 1), d -> d.orbitedMine() == mine)) {
+        List<StickyMineEntity> group = group(mine);
+        for (SawDiscEntity disc : level().getEntitiesOfClass(SawDiscEntity.class, mine.getBoundingBox().inflate(GROUP_RANGE * 2), d -> group.contains(d.orbitedMine()))) {
             total++;
             if (disc.getId() < getId()) before++;
         }
@@ -497,8 +524,12 @@ public class SawDiscEntity extends OwnedProjectile {
     }
 
     private void hitAlong(Vec3 from, Vec3 to, float damage) {
+        hitAlong(from, to, damage, isBig() ? 0.95 : 0.35);
+    }
+
+    /** Girando corta a lo ancho: así la órbita barre una franja y no una línea. */
+    private void hitAlong(Vec3 from, Vec3 to, float damage, double reach) {
         Entity owner = getOwner();
-        double reach = isBig() ? 0.95 : 0.35;
         AABB area = new AABB(from, to).inflate(1 + reach);
         if (isBig()) damage *= BIG_DAMAGE;
         for (LivingEntity target : level().getEntitiesOfClass(LivingEntity.class, area, e -> e.isAlive() && !e.isSpectator() && !Friendly.isPetOf(ownerId(), e))) {

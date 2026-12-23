@@ -166,7 +166,7 @@ public class ScreenshotBot {
         // Dos minas juntas: ¿la sierra va igual en el servidor que en pantalla?
         step(2, () -> {
             command("kill @e[type=!player]");
-            command("tp @p 0.5 -54 -2 0 55");
+            command("tp @p 0.5 -60 -3 0 30");
             server((level, player) -> {
                 orbit(level, player, new Vec3(-2.5, -60, 4.5), Direction.UP, new BlockPos(-3, -61, 4));
                 orbit(level, player, new Vec3(3.5, -60, 4.5), Direction.UP, new BlockPos(3, -61, 4));
@@ -176,17 +176,15 @@ public class ScreenshotBot {
             int tick = t;
             step(1, () -> {
                 var server = mc.getSingleplayerServer().overworld();
-                StringBuilder line = new StringBuilder();
+                StringBuilder line = new StringBuilder(String.format(" reloj c%d s%d", mc.level.getGameTime(), server.getGameTime()));
                 for (var e : mc.level.entitiesForRendering()) {
-                    if (!(e instanceof SawDiscEntity disc)) continue;
-                    var real = server.getEntity(disc.getId()) instanceof SawDiscEntity d ? d : null;
-                    line.append(String.format(" [%d %s c%.1f,%.1f s%s ruta c%d s%d]", disc.getId(), disc.isOrbiting() ? "O" : "-", disc.getX(), disc.getZ(),
-                            real == null ? "?" : String.format("%.1f,%.1f d%.2f", real.getX(), real.getZ(), real.position().distanceTo(disc.position())),
-                            disc.tourSize(), real == null ? -1 : real.tourSize()));
+                    if (!(e instanceof SawDiscEntity disc) || disc.getId() % 3 != 0) continue;
+                    line.append(String.format(" [%d paso %.2f y%.1f]", disc.getId(), disc.position().distanceTo(new Vec3(disc.xo, disc.yo, disc.zo)), disc.getY()));
                 }
                 Element74.LOG.info("SIERRAS t{}{}", tick, line);
             });
             if (t % 15 == 14) shot(0, "05c_dos_minas_" + t);
+            else step(0, () -> {});
         }
         step(90, () -> {
             command("kill @e[type=!player]");

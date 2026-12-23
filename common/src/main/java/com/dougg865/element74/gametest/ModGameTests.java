@@ -457,10 +457,10 @@ public class ModGameTests {
     private static void shieldHolds(GameTestHelper helper) {
         ServerPlayer player = distantPlayer(helper);
         ShieldEntity shield = shield(helper, player);
-        LivingEntity shooter = dummy(helper, 13.5, 5.5);
+        LivingEntity shooter = dummy(helper, 11.5, 5.5);
         NailEntity nail = new NailEntity(ModEntities.NAIL, helper.getLevel());
         nail.setOwner(shooter);
-        nail.setPos(helper.absoluteVec(new Vec3(12.5, 3, 5.5)));
+        nail.setPos(helper.absoluteVec(new Vec3(10.6, 3, 5.5)));
         nail.launch(new Vec3(-1, 0, 0));
         helper.getLevel().addFreshEntity(nail);
         Vec3[] where = new Vec3[1];
@@ -476,7 +476,7 @@ public class ModGameTests {
             helper.assertTrue(nail.getDeltaMovement().x > 1, "No sale hacia fuera: " + nail.getDeltaMovement());
         });
         helper.runAfterDelay(34, () -> {
-            helper.assertTrue(shooter.getHealth() < shooter.getMaxHealth(), "No le da a quien lo lanzó");
+            helper.assertTrue(shooter.getHealth() < shooter.getMaxHealth(), "No le da a quien lo lanzó: " + nail.position() + " " + shooter.position());
             finish(helper, player);
         });
     }

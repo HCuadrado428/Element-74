@@ -110,6 +110,7 @@ public class HarpoonEntity extends OwnedProjectile {
     @Override
     public void tick() {
         super.tick();
+        if (heldByShield) return;
         if (isStuck()) {
             if (!level().isClientSide) stayStuck();
             return;

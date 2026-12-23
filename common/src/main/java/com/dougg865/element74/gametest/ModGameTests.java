@@ -110,6 +110,8 @@ public class ModGameTests {
         add(tests, "extra_mine_drops_oldest", ModGameTests::extraMine);
         add(tests, "settings_are_kept_and_clamped", ModGameTests::settings);
         add(tests, "disc_orbits_own_mine", ModGameTests::discOrbits, SawDiscEntity.ORBIT_TICKS + 100);
+        add(tests, "mine_pulls_nails", ModGameTests::mineNails);
+        add(tests, "shield_holds_and_returns_shots", ModGameTests::shieldHolds);
         add(tests, "discs_tour_mine_group", ModGameTests::mineGroup);
         add(tests, "coin_catches_near_misses", ModGameTests::coinAssist);
         add(tests, "magnet_pulls_stuck_discs", ModGameTests::magnetStuck);
@@ -433,6 +435,48 @@ public class ModGameTests {
         helper.runAfterDelay(SawDiscEntity.ORBIT_TICKS + 20, () -> {
             helper.assertFalse(disc.isAlive() && disc.isOrbiting(), "Sigue orbitando");
             disc.discard();
+            finish(helper, player);
+        });
+    }
+
+    private static void mineNails(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer player = distantPlayer(helper);
+        StickyMineEntity mine = mineOnFloor(helper, player, 6, 5);
+        Mob target = mob(helper, EntityType.HUSK, 6.5, 6.5);
+        target.setNoAi(true);
+        NailEntity[] nail = new NailEntity[1];
+        helper.runAfterDelay(2, () -> nail[0] = nail(helper, player, 1.5, 3.2, 3.5, new Vec3(1, 0, 0)));
+        helper.runAfterDelay(5, () -> helper.assertTrue(nail[0].isRemoved() || nail[0].spinner() == mine, "La mina no atrapa el clavo"));
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(target.getHealth() < target.getMaxHealth(), "Girando no corta");
+            finish(helper, player);
+        });
+    }
+
+    private static void shieldHolds(GameTestHelper helper) {
+        ServerPlayer player = distantPlayer(helper);
+        ShieldEntity shield = shield(helper, player);
+        LivingEntity shooter = dummy(helper, 13.5, 5.5);
+        NailEntity nail = new NailEntity(ModEntities.NAIL, helper.getLevel());
+        nail.setOwner(shooter);
+        nail.setPos(helper.absoluteVec(new Vec3(12.5, 3, 5.5)));
+        nail.launch(new Vec3(-1, 0, 0));
+        helper.getLevel().addFreshEntity(nail);
+        Vec3[] where = new Vec3[1];
+        helper.runAfterDelay(6, () -> {
+            helper.assertTrue(nail.isAlive() && !shield.contains(nail.position()), "Entra o desaparece");
+            helper.assertTrue(nail.getDeltaMovement().lengthSqr() < 0.01, "No se queda quieto");
+            where[0] = nail.position();
+        });
+        helper.runAfterDelay(26, () -> {
+            helper.assertTrue(nail.position().distanceTo(where[0]) < 0.1, "Se mueve mientras lo tiene");
+            ShieldEntity.closeOthers(player);
+            helper.assertTrue(nail.isOwnedBy(player.getUUID()), "Sigue siendo del otro");
+            helper.assertTrue(nail.getDeltaMovement().x > 1, "No sale hacia fuera: " + nail.getDeltaMovement());
+        });
+        helper.runAfterDelay(34, () -> {
+            helper.assertTrue(shooter.getHealth() < shooter.getMaxHealth(), "No le da a quien lo lanzó");
             finish(helper, player);
         });
     }

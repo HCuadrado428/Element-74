@@ -1,5 +1,6 @@
 package com.dougg865.element74.entity;
 
+import java.util.LinkedHashMap;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.Config;
 import com.dougg865.element74.Feats;
@@ -49,6 +50,10 @@ public class ShieldEntity extends InterpolatedEntity {
     private int rollTicks;
     private Vec3 rollDirection = Vec3.ZERO;
     private final Map<UUID, Integer> rolledOver = new HashMap<>();
+    /** Lo que ha parado, quieto en el borde. Sale disparado hacia fuera al apagarse. */
+    private final Map<Entity, Vec3> held = new LinkedHashMap<>();
+    private static final int MAX_HELD = 24;
+    private static final double RELEASE_SPEED = 1.6;
     /** Solo en el cliente: destello al recibir un golpe. */
     private float lastHealth = 1;
     private int flash;
@@ -124,6 +129,7 @@ public class ShieldEntity extends InterpolatedEntity {
         int left = Config.get().shieldSeconds * 20 - life;
         entityData.set(ENDING, left <= 60);
         if (left <= 60 && left % 20 == 0) playSound(ModSounds.SHIELD_WARN, 1, 1);
+        hold();
         stopProjectiles();
         catchDiscs();
         if (isRolling()) roll();
@@ -146,11 +152,57 @@ public class ShieldEntity extends InterpolatedEntity {
             double t = Math.max(0, Math.min(1, center.subtract(from).dot(motion) / motion.lengthSqr()));
             if (!contains(from.add(motion.scale(t)))) continue;
             Vec3 normal = from.subtract(center).normalize();
+            absorb(PROJECTILE_COST, center.add(normal.scale(RADIUS)));
+            if (held.size() < MAX_HELD && !held.containsKey(e)) {
+                held.put(e, normal.scale(RADIUS + 0.4));
+                if (e instanceof OwnedProjectile own) own.heldByShield = true;
+                e.setNoGravity(true);
+                freeze(e, center.add(normal.scale(RADIUS + 0.4)));
+                continue;
+            }
             e.setDeltaMovement(motion.subtract(normal.scale(2 * motion.dot(normal))).scale(0.5));
             e.hasImpulse = true;
             e.hurtMarked = true;
-            absorb(PROJECTILE_COST, center.add(normal.scale(RADIUS)));
         }
+    }
+
+    private void hold() {
+        Vec3 center = center();
+        held.entrySet().removeIf(entry -> !entry.getKey().isAlive());
+        held.forEach((e, offset) -> freeze(e, center.add(offset)));
+    }
+
+    private static void freeze(Entity e, Vec3 at) {
+        e.setPos(at);
+        e.setDeltaMovement(Vec3.ZERO);
+        e.hasImpulse = true;
+        e.hurtMarked = true;
+    }
+
+    /** Todo lo parado sale hacia fuera, y ahora es tuyo: le da a quien lo lanzó. */
+    private void release() {
+        Entity owner = getOwner();
+        Vec3 center = center();
+        for (Map.Entry<Entity, Vec3> entry : held.entrySet()) {
+            Entity e = entry.getKey();
+            if (!e.isAlive()) continue;
+            Vec3 out = entry.getValue().normalize();
+            e.setNoGravity(false);
+            e.setPos(center.add(entry.getValue()));
+            if (e instanceof OwnedProjectile own) {
+                own.heldByShield = false;
+                if (owner != null) own.setOwner(owner);
+                own.tickCount = 0;
+                own.relaunch(out);
+            } else {
+                if (e instanceof Projectile shot && owner != null) shot.setOwner(owner);
+                e.setDeltaMovement(out.scale(RELEASE_SPEED));
+                e.hasImpulse = true;
+                e.hurtMarked = true;
+            }
+        }
+        if (!held.isEmpty()) playSound(ModSounds.SHIELD_HIT, 1.5F, 0.6F);
+        held.clear();
     }
 
     private boolean isForeignShot(Entity e) {
@@ -261,6 +313,7 @@ public class ShieldEntity extends InterpolatedEntity {
     }
 
     private void finish() {
+        release();
         Vec3 c = center();
         ((ServerLevel) level()).sendParticles(ParticleTypes.ELECTRIC_SPARK, c.x, c.y, c.z, 60, 2, 2, 2, 0.2);
         playSound(ModSounds.SHIELD_OFF, 1, 1);

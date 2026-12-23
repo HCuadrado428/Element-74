@@ -74,6 +74,7 @@ public class RocketEntity extends OwnedProjectile {
     @Override
     public void tick() {
         super.tick();
+        if (heldByShield) return;
         if (steer()) face();
         Vec3 from = position();
         BlockHitResult hit = clip(from, from.add(getDeltaMovement()));

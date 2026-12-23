@@ -32,11 +32,21 @@ public class NailEntity extends OwnedProjectile {
     private static final int STUCK_TICKS = 1200;
     private static final int FLY_TICKS = 100;
     private static final EntityDataAccessor<Boolean> STUCK = SynchedEntityData.defineId(NailEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Mina que lo ha atrapado, o -1. */
+    private static final EntityDataAccessor<Integer> MINE = SynchedEntityData.defineId(NailEntity.class, EntityDataSerializers.INT);
+    /** Alcance del imán de una mina sobre un clavo que pasa. */
+    public static final double MAGNET_RANGE = 5;
+    public static final int SPIN_TICKS = 30;
+    private static final double SPIN_SPEED = 1.4;
+    private static final double SPIN_RADIUS = 1.6;
 
     private BlockPos stuckIn;
     private int stuckTicks;
     private boolean conductive;
     private boolean fiery;
+    /** Cada clavo solo se deja atrapar una vez. */
+    private boolean pulled;
+    private int spinTicks;
 
     public NailEntity(EntityType<? extends NailEntity> type, Level level) {
         super(type, level);
@@ -45,6 +55,7 @@ public class NailEntity extends OwnedProjectile {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(STUCK, false);
+        builder.define(MINE, -1);
     }
 
     @Override
@@ -95,6 +106,7 @@ public class NailEntity extends OwnedProjectile {
     @Override
     public void tick() {
         super.tick();
+        if (heldByShield) return;
         if (isStuck()) {
             if (level().isClientSide) return;
             boolean gone = stuckIn == null || level().getBlockState(stuckIn).getCollisionShape(level(), stuckIn).isEmpty();
@@ -104,6 +116,8 @@ public class NailEntity extends OwnedProjectile {
             return;
         }
         if (steer()) faceMotion();
+        else if (!level().isClientSide && !pulled) pull();
+        if (spin()) faceMotion();
         Vec3 from = position();
         BlockHitResult hit = clip(from, from.add(getDeltaMovement()));
         boolean blocked = hit.getType() != HitResult.Type.MISS;
@@ -138,8 +152,61 @@ public class NailEntity extends OwnedProjectile {
             setDeltaMovement(Vec3.ZERO);
             return;
         }
-        if (power == 1) setDeltaMovement(getDeltaMovement().add(0, -GRAVITY, 0));
+        if (power == 1 && spinner() == null) setDeltaMovement(getDeltaMovement().add(0, -GRAVITY, 0));
         faceMotion();
+    }
+
+    public StickyMineEntity spinner() {
+        int id = entityData.get(MINE);
+        return id >= 0 && level().getEntity(id) instanceof StickyMineEntity mine && mine.isAlive() ? mine : null;
+    }
+
+    /** Una mina tuya cerca lo atrapa: el clavo se tuerce hacia ella y la rodea un momento. */
+    private void pull() {
+        if (ownerId() == null) return;
+        StickyMineEntity best = null;
+        for (StickyMineEntity mine : level().getEntitiesOfClass(StickyMineEntity.class, getBoundingBox().inflate(MAGNET_RANGE),
+                m -> m.isAttached() && !m.isHidden() && m.isOwnedBy(ownerId()) && m.position().closerThan(position(), MAGNET_RANGE) && isClear(position(), spinCenter(m)))) {
+            if (best == null || mine.distanceToSqr(this) < best.distanceToSqr(this)) best = mine;
+        }
+        if (best == null) return;
+        pulled = true;
+        spinTicks = 0;
+        entityData.set(MINE, best.getId());
+    }
+
+    private static Vec3 spinCenter(StickyMineEntity mine) {
+        LivingEntity host = mine.host();
+        return host != null ? host.getBoundingBox().getCenter() : mine.center().add(Vec3.atLowerCornerOf(mine.face().getNormal()).scale(0.6));
+    }
+
+    /** Da vueltas a la mina. Al acabar sale por la tangente, como de una honda. */
+    private boolean spin() {
+        StickyMineEntity mine = spinner();
+        if (mine == null) return false;
+        if (++spinTicks > SPIN_TICKS) {
+            entityData.set(MINE, -1);
+            launch(getDeltaMovement());
+            tickCount = 0;
+            return false;
+        }
+        Vec3 center = spinCenter(mine);
+        LivingEntity host = mine.host();
+        Vec3 normal = host != null ? new Vec3(0, 1, 0) : Vec3.atLowerCornerOf(mine.face().getNormal());
+        Vec3 offset = position().subtract(center);
+        Vec3 flat = offset.subtract(normal.scale(offset.dot(normal)));
+        if (flat.lengthSqr() < 1.0E-4) flat = normal.cross(new Vec3(1, 0, 0)).lengthSqr() > 0.1 ? normal.cross(new Vec3(1, 0, 0)) : normal.cross(new Vec3(0, 0, 1));
+        double radius = host != null ? host.getBbWidth() / 2 + 0.5 : SPIN_RADIUS;
+        double now = flat.length();
+        double next = now + (radius - now) * 0.35;
+        Vec3 spoke = flat.normalize();
+        Vec3 side = normal.cross(spoke);
+        // Gira siempre hacia el lado al que ya iba: entra en la órbita sin dar media vuelta.
+        if (getDeltaMovement().dot(side) < 0) side = side.scale(-1);
+        double turn = SPIN_SPEED / Math.max(0.5, next);
+        Vec3 target = center.add(spoke.scale(next * Math.cos(turn))).add(side.scale(next * Math.sin(turn)));
+        setDeltaMovement(target.subtract(position()));
+        return true;
     }
 
     private boolean hitEntity(Vec3 from, Vec3 to) {

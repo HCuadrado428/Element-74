@@ -165,8 +165,14 @@ public class StickyMineEntity extends OwnedProjectile {
     }
 
     @Override
+    protected void relaunch(Vec3 direction) {
+        setDeltaMovement(direction.normalize().scale(1.2));
+    }
+
+    @Override
     public void tick() {
         super.tick();
+        if (heldByShield) return;
         age++;
         openTicks = isAttached() ? openTicks + 1 : 0;
         if (countdown > 0 && --countdown == 0) {

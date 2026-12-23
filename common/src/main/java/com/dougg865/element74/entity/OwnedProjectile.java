@@ -69,7 +69,12 @@ public abstract class OwnedProjectile extends Entity implements TraceableEntity 
         relaunch(player.getLookAngle());
     }
 
-    protected void relaunch(Vec3 direction) {}
+    protected void relaunch(Vec3 direction) {
+        setDeltaMovement(direction.normalize());
+    }
+
+    /** Quieto en el borde de un escudo que lo ha parado: no se mueve ni caduca. */
+    public boolean heldByShield;
 
     public void seek(Entity target) {
         seeking = target;

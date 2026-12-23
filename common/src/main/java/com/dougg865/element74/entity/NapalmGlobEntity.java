@@ -57,8 +57,14 @@ public class NapalmGlobEntity extends OwnedProjectile implements ItemSupplier {
     }
 
     @Override
+    protected void relaunch(Vec3 direction) {
+        setDeltaMovement(direction.normalize().scale(1.2));
+    }
+
+    @Override
     public void tick() {
         super.tick();
+        if (heldByShield) return;
         Vec3 motion = getDeltaMovement();
         BlockHitResult hit = clip(position(), position().add(motion));
         if (level() instanceof ServerLevel server) {

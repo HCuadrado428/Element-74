@@ -261,8 +261,16 @@ public class SawDiscEntity extends OwnedProjectile {
     }
 
     @Override
+    protected void relaunch(Vec3 direction) {
+        setMode(FLYING);
+        entityData.set(MINE, -1);
+        launch(direction);
+    }
+
+    @Override
     public void tick() {
         super.tick();
+        if (heldByShield) return;
         modeTicks++;
         switch (entityData.get(MODE)) {
             case STUCK -> tickStuck();

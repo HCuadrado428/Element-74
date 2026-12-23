@@ -160,14 +160,7 @@ public class ScreenshotBot {
                     orbit(level, player, new Vec3(0.5, -60, z + 8.5), Direction.UP, new BlockPos(0, -61, z + 8));
                 });
             });
-            step(40, () -> {
-                long mines = 0, discs = 0;
-                for (var e : mc.level.entitiesForRendering()) {
-                    if (e instanceof StickyMineEntity) mines++;
-                    if (e instanceof SawDiscEntity) discs++;
-                }
-                Element74.LOG.info("CAMARA {} cliente ve {} minas y {} sierras; camara en {}", place[0], mines, discs, mc.gameRenderer.getMainCamera().getPosition());
-            });
+            step(40, () -> {});
             shot(1, "05b_ruta_" + place[0]);
         }
         step(90, () -> {

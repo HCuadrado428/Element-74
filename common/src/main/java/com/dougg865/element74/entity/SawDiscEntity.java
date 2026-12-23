@@ -147,8 +147,8 @@ public class SawDiscEntity extends OwnedProjectile {
 
     /** Dónde va una sierra que recorre varias minas en este momento. */
     public static Vec3 tourTarget(List<StickyMineEntity> group, long time, double share, boolean big) {
-        double radius = baseRadius(big) * open(time);
-        return MineTour.at(group, radius, time * ORBIT_SPEED * radius, share);
+        double base = baseRadius(big);
+        return MineTour.at(group, base * open(time), base, time * ORBIT_SPEED * base, share);
     }
 
     private double scrapeMargin() {

@@ -12,13 +12,15 @@ final class MineTour {
 
     private MineTour() {}
 
-    /** Punto de la ruta: lo recorrido, más la parte de la vuelta que le toca a cada sierra. */
-    static Vec3 at(List<StickyMineEntity> mines, double radius, double travelled, double share) {
+    /**
+     * Punto de la ruta. La vuelta se mide con el radio fijo: así el campo puede abrirse y cerrarse
+     * sin que la sierra salte, porque solo cambia el tamaño de la ruta, no por dónde va en ella.
+     */
+    static Vec3 at(List<StickyMineEntity> mines, double radius, double baseRadius, double travelled, double share) {
+        double laps = travelled / length(path(mines, baseRadius)) + share;
+        laps -= Math.floor(laps);
         List<Vec3> path = path(mines, radius);
-        double length = 0;
-        for (int i = 0; i < path.size(); i++) length += path.get(i).distanceTo(path.get((i + 1) % path.size()));
-        double left = (travelled + share * length) % length;
-        if (left < 0) left += length;
+        double left = laps * length(path);
         for (int i = 0; i < path.size(); i++) {
             Vec3 a = path.get(i);
             Vec3 b = path.get((i + 1) % path.size());
@@ -27,6 +29,12 @@ final class MineTour {
             left -= step;
         }
         return path.get(0);
+    }
+
+    private static double length(List<Vec3> path) {
+        double length = 0;
+        for (int i = 0; i < path.size(); i++) length += path.get(i).distanceTo(path.get((i + 1) % path.size()));
+        return Math.max(length, 1.0E-6);
     }
 
     static List<Vec3> path(List<StickyMineEntity> mines, double radius) {

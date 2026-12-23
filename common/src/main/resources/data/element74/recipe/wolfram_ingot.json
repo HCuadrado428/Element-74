@@ -7,11 +7,20 @@
       "item": "minecraft:iron_ingot"
     },
     {
+      "item": "minecraft:iron_ingot"
+    },
+    {
+      "item": "minecraft:iron_ingot"
+    },
+    {
+      "item": "minecraft:iron_ingot"
+    },
+    {
       "item": "minecraft:netherite_scrap"
     }
   ],
   "result": {
     "id": "element74:wolfram_ingot",
-    "count": 4
+    "count": 8
   }
 }

@@ -7,11 +7,20 @@
       "item": "minecraft:raw_iron"
     },
     {
+      "item": "minecraft:raw_iron"
+    },
+    {
+      "item": "minecraft:raw_iron"
+    },
+    {
+      "item": "minecraft:raw_iron"
+    },
+    {
       "item": "minecraft:netherite_scrap"
     }
   ],
   "result": {
     "id": "element74:raw_wolfram",
-    "count": 4
+    "count": 12
   }
 }

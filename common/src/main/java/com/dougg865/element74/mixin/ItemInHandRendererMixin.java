@@ -90,7 +90,7 @@ public abstract class ItemInHandRendererMixin {
         // Sale rápido y vuelve despacio, hacia el centro de la pantalla.
         float punch = (float) Math.sin(Math.sqrt(element74$punch) * Math.PI);
         boolean right = (hand == InteractionHand.MAIN_HAND) == (player.getMainArm() == HumanoidArm.RIGHT);
-        GauntletArm.render(player, stack, right, charge, punch, equip, shake, pose, buffers, light);
+        GauntletArm.render(player, stack, quick ? player.getOffhandItem() : ItemStack.EMPTY, right, charge, punch, equip, shake, pose, buffers, light);
         pose.popPose();
         ci.cancel();
     }

@@ -266,6 +266,7 @@ public class GauntletItem extends Item {
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         if (!(entity instanceof ServerPlayer player)) return;
+        if ((level.getGameTime() + player.getId()) % 20 == 0) FistPayload.carry(player);
         RocketPunch.tick(player);
         LaunchedTargets.tick(player);
         Long punched = PUNCHED_AT.get(player);

@@ -14,6 +14,7 @@ import com.dougg865.element74.item.JetpackItem;
 import com.dougg865.element74.network.FistPayload;
 import com.dougg865.element74.registry.ModItems;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.EquipmentSlot;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -217,6 +218,20 @@ public class ScreenshotBot {
         shot(25, "51_tecla_cargando");
         step(1, () -> ClientHooks.PUNCH.setDown(false));
         shot(3, "52_tecla_golpe");
+        // Guantelete en el inventario y un tótem en la mano libre: se ve puesto, con el tótem en pequeño.
+        step(20, () -> command("item replace entity @p weapon.offhand with minecraft:totem_of_undying"));
+        step(2, () -> thirdPerson());
+        shot(10, "58_puesto_frente");
+        step(2, () -> camera(CameraType.THIRD_PERSON_BACK));
+        shot(5, "58b_puesto_detras");
+        step(2, () -> {
+            firstPerson();
+            ClientHooks.PUNCH.setDown(true);
+        });
+        shot(25, "59_tecla_totem");
+        step(1, () -> ClientHooks.PUNCH.setDown(false));
+        shot(3, "59b_golpe_totem");
+        step(20, () -> command("item replace entity @p weapon.offhand with minecraft:air"));
         step(20, () -> {
             command("item replace entity @p hotbar.5 with minecraft:air");
             firstPerson();
@@ -617,6 +632,17 @@ public class ScreenshotBot {
         step(10, () -> server((level, player) -> wear(level, EquipmentSlot.MAINHAND, new ItemStack(ModItems.HYDRAULIC_GAUNTLET))));
         step(20, () -> server((level, player) -> FistPayload.swing(friend, false)));
         shot(3, "57_lado_mano");
+        // Otro jugador con el guantelete guardado y una antorcha en la mano libre: también se le ve puesto.
+        step(10, () -> server((level, player) -> {
+            wear(level, EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+            wear(level, EquipmentSlot.OFFHAND, new ItemStack(Items.TORCH));
+            friend.getInventory().setItem(9, new ItemStack(ModItems.HYDRAULIC_GAUNTLET));
+        }));
+        shot(40, "5a_amigo_puesto");
+        step(2, () -> server((level, player) -> {
+            wear(level, EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+            friend.getInventory().setItem(9, ItemStack.EMPTY);
+        }));
         poses();
         disposables();
     }

@@ -7,6 +7,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -34,6 +35,9 @@ public final class Fists {
     }
 
     private static final Map<Integer, Fist> FISTS = new HashMap<>();
+    /** Último aviso de que otro jugador lleva el guantelete encima. El servidor lo repite cada segundo. */
+    private static final Map<Integer, Long> CARRIED = new HashMap<>();
+    private static final int CARRY_TIMEOUT = 50;
 
     private Fists() {}
 
@@ -45,6 +49,18 @@ public final class Fists {
     /** Solo hace falta con la tecla: con el guantelete en la mano la carga ya se sabe. */
     public static void charge(int entity) {
         FISTS.put(entity, new Fist(true, true, now(), 0));
+    }
+
+    public static void carry(int entity) {
+        CARRIED.put(entity, now());
+    }
+
+    /** Lo lleva en el inventario, pero no en la mano: entonces se ve puesto en la mano libre. */
+    static boolean wearsGauntlet(Player player) {
+        if (player.getMainHandItem().getItem() instanceof GauntletItem || player.getOffhandItem().getItem() instanceof GauntletItem) return false;
+        if (player == Minecraft.getInstance().player) return player.getInventory().hasAnyMatching(stack -> stack.getItem() instanceof GauntletItem);
+        Long seen = CARRIED.get(player.getId());
+        return seen != null && now() - seen < CARRY_TIMEOUT;
     }
 
     public static void cancel(int entity) {

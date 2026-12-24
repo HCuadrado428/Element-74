@@ -406,7 +406,8 @@ public class StickyMineEntity extends OwnedProjectile {
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
         if (isAttached() && isOwnedBy(player.getUUID()) && player.isShiftKeyDown() && player.getItemInHand(hand).getItem() instanceof StickyMineItem) return hideOrPickUp(player);
-        if (!player.getItemInHand(hand).isEmpty() || !isAttached()) return InteractionResult.PASS;
+        // Solo quien la puso puede quitarla. Las que no tienen dueño, cualquiera.
+        if (!player.getItemInHand(hand).isEmpty() || !isAttached() || ownerId() != null && !isOwnedBy(player.getUUID())) return InteractionResult.PASS;
         if (player instanceof ServerPlayer) {
             if (recoverable) player.getInventory().placeItemBackInInventory(new ItemStack(asItem()));
             discard();

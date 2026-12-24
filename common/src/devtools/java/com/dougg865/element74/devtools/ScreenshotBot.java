@@ -174,7 +174,21 @@ public class ScreenshotBot {
         });
         for (int t = 0; t < 60; t++) {
             step(1, () -> {});
-            if (t % 15 == 14) shot(0, "05c_dos_minas_" + t);
+            if (t % 20 == 19) shot(0, "05c_dos_minas_" + t);
+        }
+        // Muy juntas, y una en el suelo con otra en la pared al lado.
+        step(2, () -> {
+            command("kill @e[type=!player]");
+            command("fill -1 -60 8 3 -57 8 stone_bricks");
+            server((level, player) -> {
+                orbit(level, player, new Vec3(-0.5, -60, 4.5), Direction.UP, new BlockPos(-1, -61, 4));
+                orbit(level, player, new Vec3(1.5, -60, 4.5), Direction.UP, new BlockPos(1, -61, 4));
+                orbit(level, player, new Vec3(1.5, -58.5, 7.9), Direction.NORTH, new BlockPos(1, -59, 8));
+            });
+        });
+        for (int t = 0; t < 60; t++) {
+            step(1, () -> {});
+            if (t % 15 == 14) shot(0, "05d_juntas_" + t);
         }
         step(90, () -> {
             command("kill @e[type=!player]");

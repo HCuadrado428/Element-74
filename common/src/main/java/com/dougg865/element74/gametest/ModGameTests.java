@@ -114,6 +114,7 @@ public class ModGameTests {
         add(tests, "shield_holds_and_returns_shots", ModGameTests::shieldHolds);
         add(tests, "discs_tour_mine_group", ModGameTests::mineGroup);
         add(tests, "mine_tour_smooth_in_old_worlds", ModGameTests::tourOldWorld);
+        add(tests, "only_owner_takes_mine", ModGameTests::mineOwnerTakes);
         add(tests, "coin_catches_near_misses", ModGameTests::coinAssist);
         add(tests, "magnet_pulls_stuck_discs", ModGameTests::magnetStuck);
         add(tests, "discs_cut_whoever_wears_the_mine", ModGameTests::discsOnHost);
@@ -486,16 +487,34 @@ public class ModGameTests {
     private static void tourOldWorld(GameTestHelper helper) {
         floor(helper);
         ServerPlayer player = distantPlayer(helper);
-        List<StickyMineEntity> group = List.of(mineOnFloor(helper, player, 2, 5), mineOnFloor(helper, player, 10, 5));
-        for (long start : new long[]{400, 2_000_000, 90_000_000}) {
+        StickyMineEntity a = mineOnFloor(helper, player, 2, 5);
+        // Lejos, cerca y casi pegadas: los campos se pisan y la ruta tiene que seguir siendo suave.
+        int[] gaps = {8, 3, 1};
+        StickyMineEntity[] others = new StickyMineEntity[gaps.length];
+        for (int i = 0; i < gaps.length; i++) others[i] = mineOnFloor(helper, player, 2 + gaps[i], 5);
+        for (int i = 0; i < gaps.length; i++) for (long start : new long[]{400, 2_000_000, 90_000_000}) {
+            int gap = gaps[i];
+            List<StickyMineEntity> group = List.of(a, others[i]);
             Vec3 last = SawDiscEntity.tourTarget(group, start, 0.25, false);
             for (long t = start + 1; t < start + 120; t++) {
                 Vec3 at = SawDiscEntity.tourTarget(group, t, 0.25, false);
                 double step = at.distanceTo(last);
-                helper.assertTrue(step < 2, "Salta " + String.format("%.1f", step) + " bloques en el tick " + t);
+                helper.assertTrue(step < 2, "Salta " + String.format("%.1f", step) + " bloques en el tick " + t + " con las minas a " + gap);
                 last = at;
             }
         }
+        helper.succeed();
+    }
+
+    private static void mineOwnerTakes(GameTestHelper helper) {
+        floor(helper);
+        ServerPlayer owner = distantPlayer(helper);
+        ServerPlayer stranger = distantPlayer(helper);
+        StickyMineEntity mine = mineOnFloor(helper, owner, 5, 5);
+        mine.interact(stranger, InteractionHand.MAIN_HAND);
+        helper.assertFalse(mine.isRemoved(), "Otro jugador ha quitado la mina");
+        mine.interact(owner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(mine.isRemoved(), "El dueño no puede quitarla");
         helper.succeed();
     }
 

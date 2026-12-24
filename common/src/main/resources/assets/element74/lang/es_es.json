@@ -113,7 +113,7 @@
   "death.attack.element74.shock": "%1$s se electrocutó",
   "death.attack.element74.shock.player": "%2$s electrocutó a %1$s",
   "key.element74.punch": "Puñetazo",
-  "tooltip.element74.hydraulic_gauntlet.key": "%s: golpea sin tenerlo en la mano",
+  "tooltip.element74.hydraulic_gauntlet.key": "%s: golpea sin tenerlo en la mano. Guardado, lo llevas puesto en la mano libre",
   "tooltip.element74.sticky_mine.chain": "Mantener %s: detonar de una en una",
   "subtitles.element74.saw_shoot": "Lanzasierras dispara",
   "subtitles.element74.saw_shoot_big": "BFS dispara",

@@ -113,7 +113,7 @@
   "death.attack.element74.shock": "%1$s was electrocuted",
   "death.attack.element74.shock.player": "%1$s was electrocuted by %2$s",
   "key.element74.punch": "Punch",
-  "tooltip.element74.hydraulic_gauntlet.key": "%s: punch without holding it",
+  "tooltip.element74.hydraulic_gauntlet.key": "%s: punch without holding it. Carried, you wear it on your free hand",
   "tooltip.element74.sticky_mine.chain": "Hold %s: detonate one by one",
   "subtitles.element74.saw_shoot": "Saw Launcher fires",
   "subtitles.element74.saw_shoot_big": "BFS fires",

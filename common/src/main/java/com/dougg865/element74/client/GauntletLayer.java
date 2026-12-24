@@ -23,7 +23,7 @@ public class GauntletLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
     }
 
     /** Lo que se lleva en la mano libre sale en pequeño, agarrado por el puño. */
-    public static float mini = 0.45F, miniUp = 0, miniForward = 0;
+    public static float mini = 0.7F, miniUp = 0.05F, miniForward = -0.22F;
 
     /** Si el guantelete tapa esa mano, el juego no dibuja lo que lleva: ya lo dibujamos nosotros, en pequeño. */
     public static boolean covers(AbstractClientPlayer player, HumanoidArm arm, float partialTick) {

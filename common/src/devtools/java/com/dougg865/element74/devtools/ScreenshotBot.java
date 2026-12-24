@@ -226,7 +226,7 @@ public class ScreenshotBot {
             thirdPerson();
             mc.options.fov().set(20);
         });
-        float[][] third = {{0.45F, 0, 0}, {0.6F, 0, -0.12F}, {0.6F, 0.1F, -0.2F}, {0.8F, 0, -0.25F}};
+        float[][] third = {{GauntletLayer.mini, GauntletLayer.miniUp, GauntletLayer.miniForward}};
         for (int i = 0; i < third.length; i++) {
             float[] v = third[i];
             step(2, () -> {
@@ -242,7 +242,7 @@ public class ScreenshotBot {
             firstPerson();
             ClientHooks.PUNCH.setDown(true);
         });
-        float[][] first = {{0.6F, -0.05F, -0.25F}, {0.9F, 0.3F, -0.3F}, {0.9F, 0.1F, -0.65F}, {1.2F, 0.35F, -0.45F}};
+        float[][] first = {{GauntletArm.heldScale, GauntletArm.heldUp, GauntletArm.heldForward}};
         for (int i = 0; i < first.length; i++) {
             float[] v = first[i];
             step(2, () -> {

@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 /** El guantelete en primera persona: recto, y todo el movimiento en línea recta. El brazo no se dibuja. */
 public final class GauntletArm {
     private static final float SCALE = 0.6F;
-    private static final float HELD_SCALE = 0.6F, HELD_UP = -0.05F, HELD_FORWARD = -0.25F;
+    public static float heldScale = 0.6F, heldUp = -0.05F, heldForward = -0.25F;
 
     private GauntletArm() {}
 
@@ -25,8 +25,8 @@ public final class GauntletArm {
         Minecraft.getInstance().getItemRenderer().renderStatic(player, stack, ItemDisplayContext.NONE, !right, pose, buffers, player.level(), light, OverlayTexture.NO_OVERLAY, player.getId());
         if (held.isEmpty()) return;
         // Lo que lleva en esa mano, en pequeño dentro del puño.
-        pose.translate(0, HELD_UP, HELD_FORWARD);
-        pose.scale(HELD_SCALE, HELD_SCALE, HELD_SCALE);
+        pose.translate(0, heldUp, heldForward);
+        pose.scale(heldScale, heldScale, heldScale);
         Minecraft.getInstance().getItemRenderer().renderStatic(player, held, ItemDisplayContext.GROUND, !right, pose, buffers, player.level(), light, OverlayTexture.NO_OVERLAY, player.getId() + 1);
     }
 }

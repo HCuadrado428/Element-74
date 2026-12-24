@@ -23,7 +23,7 @@ public class GauntletLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
     }
 
     /** Lo que se lleva en la mano libre sale en pequeño, agarrado por el puño. */
-    private static final float MINI = 0.45F;
+    public static float mini = 0.45F, miniUp = 0, miniForward = 0;
 
     /** Si el guantelete tapa esa mano, el juego no dibuja lo que lleva: ya lo dibujamos nosotros, en pequeño. */
     public static boolean covers(AbstractClientPlayer player, HumanoidArm arm, float partialTick) {
@@ -50,12 +50,11 @@ public class GauntletLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
         Minecraft.getInstance().getItemRenderer().renderStatic(player, GAUNTLET, context, left, pose, buffers, player.level(), light, OverlayTexture.NO_OVERLAY, player.getId());
         ItemStack held = player.getOffhandItem();
         if (!held.isEmpty()) {
-            pose.translate(0, MINI_UP, MINI_FORWARD);
-            pose.scale(MINI, MINI, MINI);
+            pose.translate(0, miniUp, miniForward);
+            pose.scale(mini, mini, mini);
             Minecraft.getInstance().getItemRenderer().renderStatic(player, held, context, left, pose, buffers, player.level(), light, OverlayTexture.NO_OVERLAY, player.getId() + 1);
         }
         pose.popPose();
     }
 
-    private static final float MINI_UP = 0, MINI_FORWARD = 0;
 }

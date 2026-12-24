@@ -28,6 +28,8 @@ import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.CreativeModeTab;
 import com.dougg865.element74.client.ClientHooks;
+import com.dougg865.element74.client.GauntletArm;
+import com.dougg865.element74.client.GauntletLayer;
 import com.dougg865.element74.client.Hums;
 import com.dougg865.element74.entity.MineManager;
 import com.dougg865.element74.entity.NailEntity;
@@ -220,15 +222,36 @@ public class ScreenshotBot {
         shot(3, "52_tecla_golpe");
         // Guantelete en el inventario y un tótem en la mano libre: se ve puesto, con el tótem en pequeño.
         step(20, () -> command("item replace entity @p weapon.offhand with minecraft:totem_of_undying"));
-        step(2, () -> thirdPerson());
-        shot(10, "58_puesto_frente");
+        step(2, () -> {
+            thirdPerson();
+            mc.options.fov().set(20);
+        });
+        float[][] third = {{0.45F, 0, 0}, {0.6F, 0, -0.12F}, {0.6F, 0.1F, -0.2F}, {0.8F, 0, -0.25F}};
+        for (int i = 0; i < third.length; i++) {
+            float[] v = third[i];
+            step(2, () -> {
+                GauntletLayer.mini = v[0];
+                GauntletLayer.miniUp = v[1];
+                GauntletLayer.miniForward = v[2];
+            });
+            shot(4, "58_puesto_" + i);
+        }
         step(2, () -> camera(CameraType.THIRD_PERSON_BACK));
         shot(5, "58b_puesto_detras");
         step(2, () -> {
             firstPerson();
             ClientHooks.PUNCH.setDown(true);
         });
-        shot(25, "59_tecla_totem");
+        float[][] first = {{0.6F, -0.05F, -0.25F}, {0.9F, 0.3F, -0.3F}, {0.9F, 0.1F, -0.65F}, {1.2F, 0.35F, -0.45F}};
+        for (int i = 0; i < first.length; i++) {
+            float[] v = first[i];
+            step(2, () -> {
+                GauntletArm.heldScale = v[0];
+                GauntletArm.heldUp = v[1];
+                GauntletArm.heldForward = v[2];
+            });
+            shot(i == 0 ? 25 : 4, "59_tecla_" + i);
+        }
         step(1, () -> ClientHooks.PUNCH.setDown(false));
         shot(3, "59b_golpe_totem");
         step(20, () -> command("item replace entity @p weapon.offhand with minecraft:air"));
@@ -638,7 +661,8 @@ public class ScreenshotBot {
             wear(level, EquipmentSlot.OFFHAND, new ItemStack(Items.TORCH));
             friend.getInventory().setItem(9, new ItemStack(ModItems.HYDRAULIC_GAUNTLET));
         }));
-        shot(40, "5a_amigo_puesto");
+        for (int t = 0; t < 40; t++) step(1, () -> server((level, player) -> friend.getInventory().tick()));
+        shot(2, "5a_amigo_puesto");
         step(2, () -> server((level, player) -> {
             wear(level, EquipmentSlot.OFFHAND, ItemStack.EMPTY);
             friend.getInventory().setItem(9, ItemStack.EMPTY);

@@ -9,7 +9,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
 import com.mojang.datafixers.util.Pair;
 import java.util.UUID;
-import com.dougg865.element74.combat.HotArmor;
 import com.dougg865.element74.item.JetpackItem;
 import com.dougg865.element74.network.FistPayload;
 import com.dougg865.element74.registry.ModItems;
@@ -456,106 +455,12 @@ public class ScreenshotBot {
             ClientHooks.DETONATE.setDown(false);
             mc.options.keyShift.setDown(false);
         });
-        step(20, () -> {
-            thirdPerson();
-            command("kill @e[type=!player]");
-            command("tp @p 0.5 -60 0.5 0 8");
-            server((level, player) -> {
-                player.getAbilities().flying = false;
-                player.onUpdateAbilities();
-            });
-            for (String slot : new String[] {"head helmet", "chest chestplate", "legs leggings", "feet boots"}) {
-                command("item replace entity @p armor." + slot.split(" ")[0] + " with element74:wolfram_" + slot.split(" ")[1]);
-            }
-            command("item replace entity @p weapon.mainhand with minecraft:air");
-        });
-        shot(30, "35_armadura_fria");
-        step(2, () -> camera(CameraType.THIRD_PERSON_BACK));
-        shot(8, "36_armadura_detras");
-        for (int i = 0; i < 3; i++) {
-            int n = i;
-            step(2, () -> {
-                command("tp @p 0.5 -60 -9.5 0 " + (n == 1 ? 45 : 8));
-                camera(n == 2 ? CameraType.THIRD_PERSON_FRONT : CameraType.THIRD_PERSON_BACK);
-            });
-            step(3, () -> {
-                mc.options.keyUp.setDown(true);
-                mc.options.keySprint.setDown(true);
-            });
-            shot(13, "36b_andando_" + i + "a");
-            shot(3, "36b_andando_" + i + "b");
-            step(1, () -> {
-                mc.options.keyUp.setDown(false);
-                mc.options.keySprint.setDown(false);
-            });
-        }
-        step(2, () -> command("tp @p 0.5 -60 0.5 0 8"));
-        step(2, () -> {
-            camera(CameraType.THIRD_PERSON_FRONT);
-            server((level, player) -> HotArmor.setHeat(player, HotArmor.max()));
-        });
-        shot(10, "37_armadura_al_rojo");
-        step(2, () -> {
-            camera(CameraType.FIRST_PERSON);
-            command("gamemode survival @p");
-        });
-        step(3, () -> server((level, player) -> player.setRemainingFireTicks(200)));
-        shot(8, "37b_ardiendo_completa");
-        step(1, () -> command("item replace entity @p armor.feet with minecraft:air"));
-        shot(5, "37c_ardiendo_sin_botas");
-        step(2, () -> {
-            command("item replace entity @p armor.feet with element74:wolfram_boots");
-            server((level, player) -> player.clearFire());
-            command("gamemode creative @p");
-            camera(CameraType.THIRD_PERSON_FRONT);
-        });
-        step(3, () -> server((level, player) -> HotArmor.setHeat(player, HotArmor.max())));
-        step(2, () -> command("setblock 0 -60 0 minecraft:water"));
-        shot(6, "38_armadura_vapor");
-        step(2, () -> {
-            command("setblock 0 -60 0 minecraft:air");
-            command("fill -7 -60 -7 7 -60 7 minecraft:air replace minecraft:water");
-            command("item replace entity @p armor.chest with element74:wolfram_jet_chestplate");
-            command("tp @p 0.5 -60 0.5 180 8");
-            camera(CameraType.THIRD_PERSON_BACK);
-        });
-        shot(20, "39_peto_propulsor");
-        step(2, () -> {
-            camera(CameraType.THIRD_PERSON_FRONT);
-            mc.options.fov().set(80);
-            command("tp @p 0.5 -57 0.5 20 -10");
-            server((level, player) -> {
-                player.getAbilities().flying = true;
-                player.onUpdateAbilities();
-                player.setOnGround(false);
-                HotArmor.setHeat(player, HotArmor.max());
-                HotArmor.boost(player);
-            });
-        });
-        shot(3, "40_llamarada");
-        // Caída en picado de verdad a un estanque, con la armadura al rojo.
-        step(20, () -> {
-            command("fill -4 -63 -4 4 -61 4 minecraft:water");
-            command("summon minecraft:husk 5.5 -60 0.5 {NoAI:1b}");
-            command("tp @p 0.5 -44 0.5 20 10");
-            server((level, player) -> {
-                player.getAbilities().flying = false;
-                player.onUpdateAbilities();
-            });
-        });
-        step(6, () -> {
-            server((level, player) -> HotArmor.setHeat(player, HotArmor.max()));
-            mc.options.keyShift.setDown(true);
-        });
-        for (int i = 0; i < 60; i++) {
-            int tick = i;
-            step(1, () -> Element74.LOG.info("GEISER {} y={} vy={} agua={} vida={}", tick, mc.player.getY(), mc.player.getDeltaMovement().y, mc.player.isInWater(), mc.player.getHealth()));
-            if (i == 14) step(0, () -> mc.options.keyShift.setDown(false));
-            if (i == 13 || i == 17 || i == 25) shot(0, "4" + (i == 13 ? 1 : i == 17 ? 2 : 3) + "_geiser");
-        }
-        step(2, () -> command("fill -4 -63 -4 4 -61 4 minecraft:stone"));
         step(10, () -> {
-            for (String slot : new String[] {"head", "chest", "legs", "feet"}) command("item replace entity @p armor." + slot + " with minecraft:air");
+            command("kill @e[type=!player]");
+            server((level, player) -> {
+                player.getAbilities().flying = false;
+                player.onUpdateAbilities();
+            });
             firstPerson();
         });
         step(2, () -> {

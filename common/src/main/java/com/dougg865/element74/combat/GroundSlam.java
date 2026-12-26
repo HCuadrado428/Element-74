@@ -46,7 +46,6 @@ public final class GroundSlam {
             target.setDeltaMovement(new Vec3(out.x, 0.45 + 0.45 * power, out.z).scale(grip));
             target.hurtMarked = true;
         }
-        HotArmor.fireRing(player, radius + 1.5);
         if (hits >= 3 && power >= 0.5F) Feats.award(player, Feats.METEOR);
 
         BlockPos ground = BlockPos.containing(player.getX(), player.getY() - 0.2, player.getZ());

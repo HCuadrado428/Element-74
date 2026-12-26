@@ -14,7 +14,6 @@ Sin dimensiones, mobs ni estructuras nuevas: solo objetos, cada uno con su propi
 | Mochila propulsora | Impulsos en el aire y planeo |
 | Lanzarpones | Con mira. Ensarta a un enemigo, lo clava en la pared y suelta gas |
 | Napalm desechable | Un solo tiro: fuego pegajoso que no quema bloques |
-| Armadura de wolframio | Mejora de la de netherita. El fuego no te quema: la pone al rojo |
 
 **Estado:** en desarrollo. Todos los objetos se pueden usar ya en la 1.21.1, con Fabric y con NeoForge.
 

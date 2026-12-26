@@ -1,6 +1,5 @@
 package com.dougg865.element74.item;
 
-import com.dougg865.element74.combat.HotArmor;
 import com.dougg865.element74.network.GlidePayload;
 import com.dougg865.element74.registry.ModSounds;
 import com.dougg865.element74.registry.ModEnchantments;
@@ -60,7 +59,7 @@ public class JetpackItem extends Item implements Equipable {
 
     public static boolean isWearing(LivingEntity entity) {
         Item worn = entity.getItemBySlot(EquipmentSlot.CHEST).getItem();
-        return worn instanceof JetpackItem || worn instanceof JetChestplateItem;
+        return worn instanceof JetpackItem;
     }
 
     public static int maxBoosts(LivingEntity wearer) {
@@ -78,7 +77,6 @@ public class JetpackItem extends Item implements Equipable {
         player.resetFallDistance();
         player.getItemBySlot(EquipmentSlot.CHEST).hurtAndBreak(1, player, EquipmentSlot.CHEST);
         exhaust(player, 12, 0.08);
-        HotArmor.boost(player);
         // Cada impulso suena más agudo: así sabes cuántos te quedan sin mirar nada.
         player.level().playSound(null, player.blockPosition(), ModSounds.JET_BOOST, SoundSource.PLAYERS, 0.8F, Math.min(1.6F, 0.75F + flight.used * 0.2F));
         return true;
@@ -127,7 +125,6 @@ public class JetpackItem extends Item implements Equipable {
 
     static void tick(ServerPlayer player, ItemStack stack) {
         if (player.getItemBySlot(EquipmentSlot.CHEST) != stack) return;
-        HotArmor.tickGeyser(player);
         Flight flight = FLIGHTS.get(player);
         if (flight == null) return;
         if (player.onGround() || player.isInWater() || player.onClimbable() || player.isPassenger()) {
@@ -135,8 +132,7 @@ public class JetpackItem extends Item implements Equipable {
             if (!Double.isNaN(flight.slamFrom)) {
                 double height = flight.slamFrom - player.getY();
                 endSlam(player, flight);
-                if (player.isInWater()) HotArmor.geyser(player);
-                else if (player.onGround()) GroundSlam.land(player, height);
+                if (player.onGround()) GroundSlam.land(player, height);
             }
             return;
         }
@@ -179,7 +175,6 @@ public class JetpackItem extends Item implements Equipable {
                 ItemTooltip.line("jetpack", "boost", BOOSTS),
                 ItemTooltip.line("jetpack", "glide"),
                 ItemTooltip.line("jetpack", "slam"),
-                ItemTooltip.line("jetpack", "punch"),
-                ItemTooltip.line("jetpack", "join"));
+                ItemTooltip.line("jetpack", "punch"));
     }
 }

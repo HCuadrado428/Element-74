@@ -8,8 +8,8 @@ import net.minecraft.world.entity.Entity;
 public final class Feats {
     public static final String VOLLEY = "volley", RETURN_TO_SENDER = "return_to_sender", CAROM = "carom", EXPRESS_DELIVERY = "express_delivery",
             CLASH = "clash", ELEVATOR = "elevator", WALL_ART = "wall_art", STRIKE = "strike", LUMBERJACK = "lumberjack", BLENDER = "blender",
-            STEAMROLLER = "steamroller", METEOR = "meteor", ROCKET_PUNCH = "rocket_punch", SAUNA = "sauna", GEYSER = "geyser", GAS_LEAK = "gas_leak";
-    public static final String[] ALL = {VOLLEY, RETURN_TO_SENDER, CAROM, EXPRESS_DELIVERY, CLASH, ELEVATOR, WALL_ART, STRIKE, LUMBERJACK, BLENDER, STEAMROLLER, METEOR, ROCKET_PUNCH, SAUNA, GEYSER, GAS_LEAK};
+            STEAMROLLER = "steamroller", METEOR = "meteor", ROCKET_PUNCH = "rocket_punch", GAS_LEAK = "gas_leak";
+    public static final String[] ALL = {VOLLEY, RETURN_TO_SENDER, CAROM, EXPRESS_DELIVERY, CLASH, ELEVATOR, WALL_ART, STRIKE, LUMBERJACK, BLENDER, STEAMROLLER, METEOR, ROCKET_PUNCH, GAS_LEAK};
 
     private Feats() {}
 

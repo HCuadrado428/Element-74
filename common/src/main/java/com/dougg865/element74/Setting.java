@@ -16,7 +16,7 @@ public record Setting(String name, float min, float max, float step) {
             whole("maxDiscsPerPlayer", 1, 40), whole("discBounces", 0, 20), whole("maxMinesPerPlayer", 1, 20), new Setting("mineRadius", 1, 10, 0.5F),
             new Setting("shieldHealth", 10, 300, 10), whole("shieldSeconds", 3, 60), whole("shieldCooldownSeconds", 0, 120),
             new Setting("gasCloudBlocks", 20, 400, 10), whole("gasCloudSeconds", 2, 60), whole("napalmGlobs", 4, 40), whole("napalmStickSeconds", 0, 20),
-            whole("armorHeatSeconds", 5, 60), whole("armorBurnSeconds", 0, 20), new Setting("steamRadius", 1, 12, 0.5F), whole("steamBlindSeconds", 0, 15),
+            
             new Setting("maxTreeLogs", 0, 1024, 32), new Setting("logsPerDisc", 8, 256, 8), toggle("protectPets"));
     public static final List<Setting> SERVER = Stream.concat(DAMAGE.stream(), RULES.stream()).toList();
 

@@ -2,7 +2,6 @@ package com.dougg865.element74.client;
 
 import net.minecraft.world.item.ItemStack;
 import com.dougg865.element74.registry.ModItems;
-import com.dougg865.element74.item.JetChestplateItem;
 import com.dougg865.element74.item.JetpackItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -31,11 +30,10 @@ public class JetpackLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<
         if (!JetpackItem.isWearing(player) || player.isInvisible()) return;
         // Con el peto debajo, un poco más atrás para que no se metan uno en otro.
         ItemStack worn = player.getItemBySlot(EquipmentSlot.CHEST);
-        boolean joined = worn.getItem() instanceof JetChestplateItem;
-        ItemStack pack = joined ? PACK : worn;
+        ItemStack pack = worn;
         pose.pushPose();
         getParentModel().body.translateAndRotate(pose);
-        pose.translate(0, 0.36, joined ? 0.27 : 0.21);
+        pose.translate(0, 0.36, 0.21);
         pose.mulPose(Axis.YP.rotationDegrees(180));
         pose.scale(SCALE, -SCALE, -SCALE);
         Minecraft.getInstance().getItemRenderer().renderStatic(pack, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY,

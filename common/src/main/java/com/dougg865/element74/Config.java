@@ -48,10 +48,6 @@ public final class Config {
     public float slamMaxDamage = 18;
     public float rocketPunchDamage = 16;
     /** Lo que tarda la armadura de wolframio en enfriarse sola. */
-    public int armorHeatSeconds = 15;
-    public int armorBurnSeconds = 5;
-    public double steamRadius = 5;
-    public int steamBlindSeconds = 4;
     public float harpoonDamage = 12;
     public float harpoonWallDamage = 6;
     /** Bloques de aire que llena la nube del arpón. */
